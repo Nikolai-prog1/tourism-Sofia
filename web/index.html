@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>София Туризъм · Храмовете на София в 3D</title>
+  <meta name="description" content="Регистър на храмовете в София с местоположение и 3D модел на сградата им по кадастъра.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prata&family=Manrope:wght@400;500;700&display=swap&subset=cyrillic" rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#register">Към регистъра</a>
+
+  <header class="nav" id="top">
+    <a class="wordmark" href="#top">София Туризъм</a>
+    <nav aria-label="Основна навигация">
+      <ul>
+        <li><a href="#register">Регистър</a></li>
+        <li><a href="#method">Как е направено</a></li>
+      </ul>
+    </nav>
+    <button class="btn btn--secondary nav__map" type="button" data-explore>Карта</button>
+  </header>
+
+  <main>
+    <!-- Начало: самата 3D карта е героят -->
+    <section class="stage" id="stage" aria-label="3D карта на храмовете">
+      <div class="map" id="map" role="application" aria-label="Интерактивна 3D карта на храмовете в София. Списъкът с храмове е в слой „Храмове“ и в регистъра по-долу."></div>
+      <noscript><p class="noscript">Картата изисква JavaScript. Регистърът на храмовете по-долу работи и без него.</p></noscript>
+
+      <div class="hero" id="hero">
+        <h1>Храмовете на София, издигнати от кадастъра.</h1>
+        <p class="lead">Осемнайсет храма, всеки върху контура на сградата си в 3D.</p>
+        <div class="hero__actions">
+          <button class="btn btn--primary" type="button" data-explore>Разгледай картата</button>
+          <a class="btn btn--secondary" href="#register">Към регистъра</a>
+        </div>
+      </div>
+
+      <!-- Слоеве -->
+      <aside class="panel panel--layers" id="layers" aria-label="Слоеве" hidden>
+        <div class="panel__head">
+          <h2 class="panel__title">Слоеве</h2>
+          <button class="iconbtn" type="button" id="exit-explore" aria-label="Затвори картата и се върни към началото">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+          </button>
+        </div>
+
+        <fieldset class="group">
+          <legend class="group__legend">
+            <label class="switch switch--major">
+              <input type="checkbox" id="lyr-temples" checked>
+              <span class="switch__track" aria-hidden="true"></span>
+              <span>Храмове</span>
+            </label>
+          </legend>
+          <div class="group__body" id="temples-sub">
+            <label class="switch"><input type="checkbox" data-layer="temples-3d" checked><span class="switch__track" aria-hidden="true"></span><span>3D сгради, three.js</span></label>
+            <label class="switch"><input type="checkbox" data-layer="temples-points" checked><span class="switch__track" aria-hidden="true"></span><span>Точки и имена</span></label>
+            <label class="switch"><input type="checkbox" data-layer="temples-outline" checked><span class="switch__track" aria-hidden="true"></span><span>Контур от кадастъра</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend class="visually-hidden">Контекст</legend>
+          <label class="switch"><input type="checkbox" data-layer="context" checked><span class="switch__track" aria-hidden="true"></span><span>Околни сгради, КАИС</span></label>
+          <label class="switch"><input type="checkbox" data-layer="basemap-labels" checked><span class="switch__track" aria-hidden="true"></span><span>Надписи на картата</span></label>
+        </fieldset>
+
+        <div class="range">
+          <label for="exag">Височина <output id="exag-out" for="exag">1×</output></label>
+          <input type="range" id="exag" min="1" max="6" step="0.5" value="1">
+          <p class="hint">Умножава височините от кадастъра. 1× е реалната стойност по етажността.</p>
+        </div>
+
+        <div class="finder">
+          <label for="q">Търси храм</label>
+          <input type="search" id="q" placeholder="напр. Неделя" autocomplete="off">
+          <ol class="finder__list" id="finder-list"></ol>
+        </div>
+      </aside>
+
+      <!-- Детайли за избрания храм -->
+      <aside class="panel panel--detail" id="detail" aria-live="polite" aria-label="Избран храм" hidden>
+        <div class="panel__head">
+          <p class="detail__district" id="d-district"></p>
+          <button class="iconbtn" type="button" id="d-close" aria-label="Затвори описанието">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+          </button>
+        </div>
+        <h2 class="detail__name" id="d-name"></h2>
+        <p class="detail__addr" id="d-addr"></p>
+        <div class="viewer" id="viewer" aria-label="3D модел на сградата, завърти с мишката"></div>
+        <dl class="facts" id="d-facts"></dl>
+        <p class="detail__text" id="d-desc"></p>
+        <details class="detail__more">
+          <summary>История</summary>
+          <p id="d-hist"></p>
+        </details>
+        <div class="detail__nav">
+          <button class="btn btn--secondary" type="button" id="d-prev">Предишен</button>
+          <button class="btn btn--secondary" type="button" id="d-next">Следващ</button>
+          <a class="detail__src" id="d-src" href="#" target="_blank" rel="noopener">Visit Sofia</a>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Регистър -->
+    <section class="section" id="register" aria-labelledby="register-h">
+      <div class="container">
+        <div class="section__head">
+          <h2 id="register-h">Регистър на храмовете</h2>
+          <p class="lead">По данни на Visit Sofia, със сградата от кадастъра под всяка точка.</p>
+        </div>
+        <ol class="index" id="index">
+          <!--gen:register-->
+          <li class="index__row"><button class="index__btn" type="button" data-id="1311"><span class="index__name">Боянска църква „Св. св. Никола и Пантелеймон“</span><span class="index__meta">район Витоша<br>ул.&quot;Боянско езеро&quot; 1-3</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="2679"><span class="index__name">Джамия Баня Баши</span><span class="index__meta">район Оборище<br>бул.&quot;Княгиня Мария Луиза&quot; 18</span><span class="index__h">9 м<span class="visually-hidden">, 3 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="2678"><span class="index__name">Катедрален храм Света Неделя</span><span class="index__meta">район Средец<br>София, пл. &quot;Света Неделя&quot; 20</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="1315"><span class="index__name">Католическа църква „Св. Йосиф“</span><span class="index__meta">район Възраждане<br>ул.&quot;Κняз Борис I&quot; 146</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="1310"><span class="index__name">Румънска православна църква Света Троица</span><span class="index__meta">район Възраждане<br>София, ул. Княз Борис I 152</span><span class="index__h">6 м<span class="visually-hidden">, 2 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="1322"><span class="index__name">Софийска Синагога</span><span class="index__meta">район Възраждане<br>ул.”Екзарх Йосиф” 16</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="1324"><span class="index__name">Храм Преображение Господне</span><span class="index__meta">район Лозенец<br>София, кв. Лозенец, ул. &quot;Ралица&quot;2</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="2760"><span class="index__name">Храм Света Петка Самарджийска</span><span class="index__meta">район Оборище<br>София, ул. “Съборна”, Подлеза до ЦУМ</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="1321"><span class="index__name">Храм Свети вмчк. Георги Победоносец</span><span class="index__meta">район Младост<br>бул.&quot;П. Евтимий&quot; 90</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="2276"><span class="index__name">Храм-паметник Св. Александър Невски</span><span class="index__meta">район Оборище<br>София, пл. &quot;Св. Александър Невски&quot;</span><span class="index__h">9 м<span class="visually-hidden">, 3 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="2756"><span class="index__name">Църква „Св. Андрей Първозваний“</span><span class="index__meta">район Сердика<br>ул.&quot;Опълченска&quot; 112</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="2761"><span class="index__name">Църква „Св. Св. Кирил и Методий“</span><span class="index__meta">район Възраждане<br>ул.„Г.Вашингтон“ 47</span><span class="index__h">6 м<span class="visually-hidden">, 2 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="2321"><span class="index__name">Църква &quot;Света Параскева&quot;</span><span class="index__meta">район Оборище<br>бул.„Г. С. Раковски” 58</span><span class="index__h">6 м<span class="visually-hidden">, 2 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="1323"><span class="index__name">Църква Света София</span><span class="index__meta">район Оборище<br>София, ул. &quot;Париж&quot; 2</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="3128"><span class="index__name">Църква „Свети Николай Софийски“</span><span class="index__meta">район Възраждане<br>ул.„Пиротска“ 76</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="2758"><span class="index__name">Църква Свети Николай Чудотворец - Руската църква</span><span class="index__meta">район Средец<br>бул.“Цар Освободител” 3</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="2757"><span class="index__name">Църква Свети Седмочисленици</span><span class="index__meta">район Средец<br>ул.&quot;Граф Игнатиев&quot; 25</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <li class="index__row"><button class="index__btn" type="button" data-id="2759"><span class="index__name">Църквата Св. Георги - Ротонда</span><span class="index__meta">район Средец<br>София 1123, &quot;Княз Ал. Дондуков&quot; 2</span><span class="index__h">3 м<span class="visually-hidden">, 1 ет.</span></span><span class="index__go">Покажи</span></button></li>
+          <!--/gen:register-->
+        </ol>
+      </div>
+    </section>
+
+    <!-- Числата -->
+    <section class="band" aria-label="Данните накратко">
+      <div class="container figures" id="figures"><!--gen:figures-->
+        <div class="figures__cell"><span class="figure figure--accent">18</span><span class="figures__label">храма в слоя</span></div>
+        <div class="figures__cell"><span class="figure">18</span><span class="figures__label">свързани със сграда</span></div>
+        <div class="figures__cell"><span class="figure">266 038</span><span class="figures__label">сгради от КАИС</span></div>
+        <div class="figures__cell"><span class="figure">3 м</span><span class="figures__label">на етаж</span></div>
+      <!--/gen:figures--></div>
+    </section>
+
+    <!-- Методика -->
+    <section class="band band--cream" id="method" aria-labelledby="method-h">
+      <div class="container method">
+        <h2 id="method-h">От точка до обем, в три стъпки.</h2>
+        <ol class="steps">
+          <li>
+            <h3>Точката</h3>
+            <p>Координатите на храма от GeoJSON се проектират в БГС2005, системата на кадастъра.</p>
+          </li>
+          <li>
+            <h3>Сградата</h3>
+            <p>Търси се контурът, в който точката попада. При отместване печели религиозна сграда на същия адрес.</p>
+            <p class="steps__note" id="method-counts"><!--gen:counts-->13 в контура, 4 по адрес, 1 най-близки<!--/gen:counts--></p>
+          </li>
+          <li>
+            <h3>Височината</h3>
+            <p>Етажността от атрибутите на сградата по 3 м на етаж, защото кадастърът не описва височина на етаж. После three.js изтегля контура.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p class="wordmark">София Туризъм</p>
+      <ul class="footer__links">
+        <li><a href="https://visitsofia.bg" target="_blank" rel="noopener">Обекти: Visit Sofia</a></li>
+        <li><a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">Сгради: КАИС, АГКК</a></li>
+        <li><a href="https://openfreemap.org" target="_blank" rel="noopener">Карта: OpenFreeMap</a>, данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></li>
+        <li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> и <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
