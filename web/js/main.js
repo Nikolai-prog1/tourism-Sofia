@@ -229,8 +229,8 @@ function wireMapEvents() {
         const s = document.createElement('strong'); s.textContent = t.name;
         const sp = document.createElement('span'); sp.textContent = FAITH[t.faith];
         const ph = wiki[t.id]?.photo;
-        if (ph?.thumb) {
-          const im = document.createElement('img'); im.src = ph.thumb; im.alt = ''; im.width = 220; im.height = Math.round((220 * ph.height) / ph.width);
+        if (ph?.src) {
+          const im = document.createElement('img'); im.src = ph.src; im.alt = ''; im.width = 220; im.height = Math.round((220 * ph.height) / ph.width);
           tip.append(im);
         }
         tip.append(s, sp);
@@ -347,11 +347,11 @@ function select(i) {
   // снимка от Wikimedia Commons с автор и лиценз
   const fig = $('#d-photo');
   const ph = w.photo;
-  fig.hidden = !ph?.thumb;
-  if (ph?.thumb) {
+  fig.hidden = !ph?.src;
+  if (ph?.src) {
     let img = fig.querySelector('img');
     if (!img) { img = document.createElement('img'); img.decoding = 'async'; fig.prepend(img); }
-    img.src = ph.thumb; img.width = ph.width; img.height = ph.height; img.alt = t.name;
+    img.src = ph.src; img.width = ph.width; img.height = ph.height; img.alt = t.name;
     const cap = $('#d-credit');
     const a = document.createElement('a'); a.href = ph.page; a.target = '_blank'; a.rel = 'noopener';
     a.textContent = `Снимка: ${ph.author || 'Wikimedia Commons'}${ph.license ? `, ${ph.license}` : ''}`;

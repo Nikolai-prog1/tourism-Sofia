@@ -339,9 +339,24 @@ def render_html(layer_id):
     ) + nl + "      "
     cnt = {k: sum(1 for f in d["features"] if f["match"]["method"] == k) for k in ("inside", "address", "nearest", "none")}
     counts = f'{cnt["inside"]} в контура, {cnt["address"]} по адрес, {cnt["nearest"]} най-близки' + (f', {cnt["none"]} без сграда' if cnt["none"] else "")
+    # авторите и лицензите на снимките (от scripts/fetch_wikidata.py)
+    credits = ""
+    wiki_path = OUT / f"{layer_id}_wiki.json"
+    if wiki_path.exists():
+        wiki = json.loads(wiki_path.read_text(encoding="utf-8"))
+        names = {str(f["id"]): f["name"] for f in d["features"]}
+        items = []
+        for tid, rec in sorted(wiki.items(), key=lambda kv: names.get(kv[0], "")):
+            ph = rec.get("photo")
+            if not ph or not ph.get("src"):
+                continue
+            who = esc(ph.get("author") or "автор неизвестен")
+            lic = esc(ph.get("license") or "")
+            items.append(f'<li>{esc(names.get(tid, tid))}: <a href="{esc(ph["page"])}" target="_blank" rel="noopener">{who}</a>{", " + lic if lic else ""}, Wikimedia Commons</li>')
+        credits = nl + "              " + (nl + "              ").join(items) + nl + "            "
     html = page.read_text(encoding="utf-8")
     reg = nl + "          " + (nl + "          ").join(rows) + nl + "          "
-    for key, val in (("register", reg), ("figures", figures), ("counts", counts)):
+    for key, val in (("register", reg), ("figures", figures), ("counts", counts), ("credits", credits)):
         html = re.sub(rf"<!--gen:{key}-->.*?<!--/gen:{key}-->", lambda _m: f"<!--gen:{key}-->{val}<!--/gen:{key}-->", html, flags=re.S)
     page.write_text(html, encoding="utf-8")
     print(f"index.html: {len(rows)} реда в регистъра")

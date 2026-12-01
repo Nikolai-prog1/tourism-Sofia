@@ -14,7 +14,8 @@ web/js/models.js        архитектурното описание на вс�
 web/js/city.js          околните сгради: стени с прозорци по етажите, фасади и покриви (слети в една геометрия)
 web/js/geom.js          проекция lon/lat → метри
 web/css/                tokens.css, base.css, app.css
-web/data/               генерирани данни (не се редактират на ръка)
+web/data/               генерирани данни (не се редактират на ръка), web/data/photos/ = снимките
+web/vendor/             MapLibre 5.6, three.js r170, шрифтовете Prata и Manrope (с лицензите им)
 ```
 
 ## Данни и метод
@@ -39,4 +40,11 @@ python scripts/build_data.py --html-only  # само списъка и числ�
 python -m http.server 8765 --directory web
 ```
 
-Базова карта: OpenFreeMap (без ключ). Данни © OpenStreetMap, КАИС/АГКК, Visit Sofia.
+Базова карта: OpenFreeMap (без ключ). Данни © OpenStreetMap, КАИС/АГКК, Visit Sofia, Wikidata.
+
+## Поверителност
+
+Библиотеките, шрифтовете и снимките се сервират от сайта (`web/vendor`, `web/data/photos`).
+Единствената външна услуга при зареждане е OpenFreeMap (плочки и надписи на базовата карта).
+Източниците и лицензите са в раздела „Източници и лицензи“ на страницата; авторите на снимките
+се генерират от `hramove_wiki.json` при `python scripts/build_data.py --html-only`.

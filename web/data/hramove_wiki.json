@@ -19,7 +19,8 @@
    "page": "https://commons.wikimedia.org/wiki/File:05158-Banyaba%C5%9F%C4%B1_Mosque,_Sofia_(8269331286).jpg",
    "author": "xiquinhosilva from Cacau",
    "license": "CC BY 2.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "src": "data/photos/2679.jpg"
   }
  },
  "1311": {
@@ -40,7 +41,8 @@
    "page": "https://commons.wikimedia.org/wiki/File:Boyana_Church_2_TB.JPG",
    "author": "Todor Bozhinov / Тодор Божинов",
    "license": "CC BY-SA 3.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "src": "data/photos/1311.jpg"
   }
  },
  "2760": {
@@ -59,7 +61,8 @@
    "page": "https://commons.wikimedia.org/wiki/File:%C3%89glise_Sveta_Petka_Samardjiiska_4.JPG",
    "author": "Manastirile",
    "license": "CC BY-SA 3.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "src": "data/photos/2760.jpg"
   }
  },
  "2758": {
@@ -82,7 +85,8 @@
    "page": "https://commons.wikimedia.org/wiki/File:The_Russian_Church_in_Sofia.jpg",
    "author": "Dudva",
    "license": "CC BY-SA 3.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "src": "data/photos/2758.jpg"
   }
  },
  "1323": {
@@ -104,7 +108,8 @@
    "page": "https://commons.wikimedia.org/wiki/File:Basilica_of_Hagia_Sofia,_Bulgaria.jpg",
    "author": "Klearchos Kapoutsis from Paleo Faliro, Greece",
    "license": "CC BY 2.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "src": "data/photos/1323.jpg"
   }
  },
  "1322": {
@@ -127,7 +132,8 @@
    "page": "https://commons.wikimedia.org/wiki/File:Sofia_Synagogue_11c.jpg",
    "author": "Plamen Agov (Пламен Агов)",
    "license": "CC BY-SA 3.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "src": "data/photos/1322.jpg"
   }
  },
  "2276": {
@@ -150,7 +156,8 @@
    "page": "https://commons.wikimedia.org/wiki/File:AlexanderNevskyCathedral-Sofia-6.jpg",
    "author": "Plamen Agov (user:MrPanyGoff)",
    "license": "CC BY-SA 4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "src": "data/photos/2276.jpg"
   }
  },
  "2678": {
@@ -173,7 +180,8 @@
    "page": "https://commons.wikimedia.org/wiki/File:P7120041.JPG",
    "author": "Radi SADEK",
    "license": "CC BY-SA 3.0",
-   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "src": "data/photos/2678.jpg"
   }
  },
  "2759": {
@@ -196,7 +204,8 @@
    "page": "https://commons.wikimedia.org/wiki/File:StGeorgeRotundaSofia.JPG",
    "author": "",
    "license": "Public domain",
-   "licenseUrl": null
+   "licenseUrl": null,
+   "src": "data/photos/2759.jpg"
   }
  },
  "2757": {
@@ -219,7 +228,8 @@
    "page": "https://commons.wikimedia.org/wiki/File:SvetiSedmochislenitsiChurch-Sofia-3.jpg",
    "author": "Plamen Agov (Пламен Агов)",
    "license": "CC BY-SA 3.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "src": "data/photos/2757.jpg"
   }
  }
 }

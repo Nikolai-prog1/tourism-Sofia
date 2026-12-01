@@ -7,7 +7,7 @@
      статут на паметник (P1435), вероизповедание (P140), сайт (P856), страница в Уикипедия;
   3. за снимката взема умалена версия, автор и лиценз от Commons (за задължителния надпис).
 
-Изход: web/data/hramove_wiki.json. Заглавията за търсене са в TITLES и PREFIXES.
+Изход: web/data/hramove_wiki.json и снимките в web/data/photos/ (сайтът не зарежда нищо от Wikimedia). Заглавията за търсене са в TITLES и PREFIXES.
 Пускане:  python scripts/fetch_wikidata.py
 """
 
@@ -236,7 +236,31 @@ def ids_of(e, p):
     return [v["id"] for v in vals(e, p) if isinstance(v, dict) and "id" in v]
 
 
+def download_photos(out):
+    """Снимките се пазят в сайта (web/data/photos), за да не зарежда браузърът нищо от Wikimedia."""
+    folder = DATA / "photos"
+    folder.mkdir(exist_ok=True)
+    for tid, rec in out.items():
+        ph = rec.get("photo")
+        if not ph or not ph.get("thumb"):
+            continue
+        dest = folder / f"{tid}.jpg"
+        if not dest.exists():
+            req = urllib.request.Request(ph["thumb"], headers=UA)
+            with urllib.request.urlopen(req, timeout=60) as r:
+                dest.write_bytes(r.read())
+            time.sleep(1.0)
+        ph["src"] = f"data/photos/{tid}.jpg"
+
+
 def main():
+    import sys
+    if "--photos-only" in sys.argv:  # само сваля снимките за готовия hramove_wiki.json
+        out = json.loads((DATA / "hramove_wiki.json").read_text(encoding="utf-8"))
+        download_photos(out)
+        (DATA / "hramove_wiki.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"{sum(1 for r in out.values() if (r.get('photo') or {}).get('src'))} снимки в web/data/photos")
+        return
     temples = json.loads((DATA / "hramove.json").read_text(encoding="utf-8"))["features"]
     per = candidates(temples)
     found = {}
@@ -264,6 +288,7 @@ def main():
             "website": next(iter(vals(e, "P856")), None), "wikipedia": wiki_link(e),
             "photo": info.get(img) if img else None,
         }
+    download_photos(out)
     (DATA / "hramove_wiki.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(out)}/{len(temples)} в Wikidata, {sum(1 for r in out.values() if r['photo'])} със снимка")
 

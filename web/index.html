@@ -5,15 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Храмовете на София в 3D · София Туризъм</title>
   <meta name="description" content="Интерактивна 3D карта на храмовете в София: православни, католически, джамия и синагога, с описание, история и маршрут до всеки.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Prata&family=Manrope:wght@400;500;700&display=swap&subset=cyrillic" rel="stylesheet">
-  <link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+  <link href="vendor/fonts/fonts.css" rel="stylesheet">
+  <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet">
   <link href="css/app.css" rel="stylesheet">
   <script type="importmap">
     { "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
     } }
   </script>
 </head>
@@ -186,6 +184,53 @@
         </ol>
       </div>
     </section>
+
+    <!-- Източници и лицензи -->
+    <section class="section sources" id="sources" aria-labelledby="sources-h">
+      <div class="container">
+        <div class="section__head">
+          <h2 id="sources-h">Източници и лицензи</h2>
+          <p class="lead">Откъде са данните, снимките и софтуерът, и какво зарежда страницата.</p>
+        </div>
+        <div class="sources__grid">
+          <div>
+            <h3>Данни</h3>
+            <ul>
+              <li>Храмове, описания и история: <a href="https://visitsofia.bg" target="_blank" rel="noopener">Visit Sofia</a></li>
+              <li>Сгради: <a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">КАИС, Агенция по геодезия, картография и кадастър</a>, отворени данни</li>
+              <li>Основаване, архитект, стил, статут: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>, CC0</li>
+              <li>Базова карта: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">сътрудниците на OpenStreetMap</a>, ODbL</li>
+              <li>3D моделите на храмовете са стилизирани и създадени за тази карта.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Снимки</h3>
+            <ul id="credits"><!--gen:credits-->
+              <li>Боянска църква „Св. св. Никола и Пантелеймон“: <a href="https://commons.wikimedia.org/wiki/File:Boyana_Church_2_TB.JPG" target="_blank" rel="noopener">Todor Bozhinov / Тодор Божинов</a>, CC BY-SA 3.0, Wikimedia Commons</li>
+              <li>Джамия Баня Баши: <a href="https://commons.wikimedia.org/wiki/File:05158-Banyaba%C5%9F%C4%B1_Mosque,_Sofia_(8269331286).jpg" target="_blank" rel="noopener">xiquinhosilva from Cacau</a>, CC BY 2.0, Wikimedia Commons</li>
+              <li>Катедрален храм Света Неделя: <a href="https://commons.wikimedia.org/wiki/File:P7120041.JPG" target="_blank" rel="noopener">Radi SADEK</a>, CC BY-SA 3.0, Wikimedia Commons</li>
+              <li>Софийска Синагога: <a href="https://commons.wikimedia.org/wiki/File:Sofia_Synagogue_11c.jpg" target="_blank" rel="noopener">Plamen Agov (Пламен Агов)</a>, CC BY-SA 3.0, Wikimedia Commons</li>
+              <li>Храм Света Петка Самарджийска: <a href="https://commons.wikimedia.org/wiki/File:%C3%89glise_Sveta_Petka_Samardjiiska_4.JPG" target="_blank" rel="noopener">Manastirile</a>, CC BY-SA 3.0, Wikimedia Commons</li>
+              <li>Храм-паметник Св. Александър Невски: <a href="https://commons.wikimedia.org/wiki/File:AlexanderNevskyCathedral-Sofia-6.jpg" target="_blank" rel="noopener">Plamen Agov (user:MrPanyGoff)</a>, CC BY-SA 4.0, Wikimedia Commons</li>
+              <li>Църква Света София: <a href="https://commons.wikimedia.org/wiki/File:Basilica_of_Hagia_Sofia,_Bulgaria.jpg" target="_blank" rel="noopener">Klearchos Kapoutsis from Paleo Faliro, Greece</a>, CC BY 2.0, Wikimedia Commons</li>
+              <li>Църква Свети Николай Чудотворец - Руската църква: <a href="https://commons.wikimedia.org/wiki/File:The_Russian_Church_in_Sofia.jpg" target="_blank" rel="noopener">Dudva</a>, CC BY-SA 3.0, Wikimedia Commons</li>
+              <li>Църква Свети Седмочисленици: <a href="https://commons.wikimedia.org/wiki/File:SvetiSedmochislenitsiChurch-Sofia-3.jpg" target="_blank" rel="noopener">Plamen Agov (Пламен Агов)</a>, CC BY-SA 3.0, Wikimedia Commons</li>
+              <li>Църквата Св. Георги - Ротонда: <a href="https://commons.wikimedia.org/wiki/File:StGeorgeRotundaSofia.JPG" target="_blank" rel="noopener">автор неизвестен</a>, Public domain, Wikimedia Commons</li>
+            <!--/gen:credits--></ul>
+          </div>
+          <div>
+            <h3>Софтуер и шрифтове</h3>
+            <ul>
+              <li><a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre GL JS</a> 5.6, лиценз BSD-3-Clause</li>
+              <li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r170, лиценз MIT</li>
+              <li>Шрифтове Prata и Manrope, SIL Open Font License 1.1</li>
+            </ul>
+            <h3>Поверителност</h3>
+            <p>Страницата не ползва бисквитки и не събира лични данни. Шрифтовете, библиотеките и снимките се зареждат от този сайт. Единствената външна услуга е OpenFreeMap: тя доставя плочките и надписите на базовата карта и така вижда IP адреса на браузъра. Връзките към Visit Sofia, Уикипедия и Google Maps водят навън само при щракване.</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -195,12 +240,12 @@
         <li><a href="https://visitsofia.bg" target="_blank" rel="noopener">Обекти: Visit Sofia</a></li>
         <li><a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">Сгради: КАИС, АГКК</a></li>
         <li><a href="https://openfreemap.org" target="_blank" rel="noopener">Карта: OpenFreeMap</a>, данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></li>
-        <li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> и <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a></li>
+        <li><a href="#sources">Всички източници и лицензи</a></li>
       </ul>
     </div>
   </footer>
 
-  <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+  <script src="vendor/maplibre/maplibre-gl.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
