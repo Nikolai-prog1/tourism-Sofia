@@ -31,13 +31,35 @@ function windowTexture() {
   return wallTex;
 }
 
+let belfryTex;
+function belfryTexture() {
+  if (belfryTex) return belfryTex;
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 256);
+  g.fillStyle = '#efe9e3'; g.fillRect(0, 0, 128, 20);
+  g.fillStyle = '#2f2a35';                                           // отворена арка на камбанарията
+  g.beginPath();
+  g.moveTo(26, 236); g.lineTo(26, 100); g.arc(64, 100, 38, Math.PI, 0); g.lineTo(102, 236); g.closePath(); g.fill();
+  g.fillStyle = '#ffffff'; g.fillRect(20, 228, 88, 8);
+  belfryTex = new THREE.CanvasTexture(c);
+  belfryTex.wrapS = belfryTex.wrapT = THREE.RepeatWrapping;
+  belfryTex.colorSpace = THREE.SRGBColorSpace;
+  belfryTex.anisotropy = 4;
+  return belfryTex;
+}
+
 const cache = new Map();
 function mat(color, kind = 'plain') {
   const key = color + kind;
   if (cache.has(key)) return cache.get(key);
   const hex = COLORS[color] || color;
   let m;
-  if (kind === 'wall') m = new THREE.MeshStandardMaterial({ color: hex, map: windowTexture(), roughness: 0.92, side: THREE.DoubleSide });
+  // само стените от walls() имат цвят по върховете (засенчването), затова vertexColors е само тук
+  if (kind === 'wall') m = new THREE.MeshStandardMaterial({ color: hex, map: windowTexture(), vertexColors: true, roughness: 0.92, side: THREE.DoubleSide });
+  else if (kind === 'belfry') m = new THREE.MeshStandardMaterial({ color: hex, map: belfryTexture(), vertexColors: true, roughness: 0.92, side: THREE.DoubleSide });
+  else if (kind === 'facet') m = new THREE.MeshStandardMaterial({ color: hex, metalness: color === 'gold' ? 0.85 : 0.35, roughness: color === 'gold' ? 0.28 : 0.55, flatShading: true, side: THREE.DoubleSide });
   else if (color === 'gold') m = new THREE.MeshStandardMaterial({ color: hex, metalness: 0.85, roughness: 0.28, side: THREE.DoubleSide });
   else if (color === 'green' || color === 'lead') m = new THREE.MeshStandardMaterial({ color: hex, metalness: 0.35, roughness: 0.55, side: THREE.DoubleSide });
   else m = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85, side: THREE.DoubleSide });
@@ -48,13 +70,14 @@ const edgeMat = new THREE.LineBasicMaterial({ color: '#5b5060', transparent: tru
 
 /* ---------- примитиви ---------- */
 /** Стени по затворен контур [[x,y],...]: UV в „полета“ по ~4 м, така прозорците не се разтягат. */
-function walls(ring, z0, z1, material, bay = 4.2) {
+function walls(ring, z0, z1, material, bay = 4.2, closed = true) {
   const H = z1 - z0;
   const tiers = Math.max(1, Math.round(H / 7));
-  const pos = [], uv = [], idx = [];
+  const pos = [], uv = [], idx = [], col = [];
+  const ao = (z) => 0.74 + 0.26 * Math.min(1, z / 7); // по-тъмно до земята: евтино „околно засенчване“
   let acc = 0;
   const n = ring.length;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
     const a = ring[i], b = ring[(i + 1) % n];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (len < 1e-3) continue;
@@ -62,15 +85,49 @@ function walls(ring, z0, z1, material, bay = 4.2) {
     pos.push(a[0], a[1], z0, b[0], b[1], z0, b[0], b[1], z1, a[0], a[1], z1);
     const u0 = acc / bay, u1 = (acc + len) / bay;
     uv.push(u0, 0, u1, 0, u1, tiers, u0, tiers);
+    for (const z of [z0, z0, z1, z1]) { const c = ao(z); col.push(c, c, c); }
     idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
     acc += len;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
   return new THREE.Mesh(g, material);
+}
+
+/** Контурът, изместен навън с d метра (митра по ъглите, ограничена), за цокъл и корниз. */
+function offsetRing(ring, d) {
+  let area = 0;
+  for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; area += a[0] * b[1] - b[0] * a[1]; }
+  const sgn = area > 0 ? 1 : -1; // при обратен ред на върховете „навън“ е от другата страна
+  const n = ring.length;
+  const normal = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [(dy / l) * sgn, (-dx / l) * sgn]; };
+  return ring.map((p, i) => {
+    const n1 = normal(ring[(i - 1 + n) % n], p), n2 = normal(p, ring[(i + 1) % n]);
+    const dot = n1[0] * n2[0] + n1[1] * n2[1];
+    const k = d / Math.max(0.35, 1 + dot);
+    return [p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k];
+  });
+}
+
+let shadowTex;
+function contactShadow(radius) {
+  if (!shadowTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(40,30,50,0.42)'); gr.addColorStop(0.55, 'rgba(40,30,50,0.22)'); gr.addColorStop(1, 'rgba(40,30,50,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    shadowTex = new THREE.CanvasTexture(c);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+  m.position.z = 0.04;
+  m.renderOrder = -1;
+  return m;
 }
 
 function cap(ring, z, material) {
@@ -150,9 +207,11 @@ function cupola({ r, drum = 0, shape = 'hemi', color = 'lead', finial: fin = 'cr
     const corn = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.1, r * 1.1, 0.35, sides), mat(color === 'gold' ? 'lead' : color));
     corn.rotation.x = Math.PI / 2; corn.position.z = drum; g.add(corn);
   }
-  const lathe = new THREE.LatheGeometry(domeProfile(r, shape), 32);
+  // металните куполи са на ребра (по-малко сегменти + плоско осветяване), за да блестят на ивици
+  const ribbed = color === 'gold' || color === 'green' || color === 'lead';
+  const lathe = new THREE.LatheGeometry(domeProfile(r, shape), ribbed ? (r > 4 ? 24 : 16) : 32);
   lathe.rotateX(Math.PI / 2);
-  const dome = new THREE.Mesh(lathe, mat(color));
+  const dome = new THREE.Mesh(lathe, mat(color, ribbed ? 'facet' : 'plain'));
   dome.position.z = drum + 0.17;
   g.add(dome);
   const top = drum + 0.17 + domeHeight(r, shape);
@@ -165,7 +224,13 @@ function cupola({ r, drum = 0, shape = 'hemi', color = 'lead', finial: fin = 'cr
 
 function tower({ w, h, wall, top = {} }) {
   const g = new THREE.Group();
-  g.add(walls(rect(w, w), 0, h, mat(wall, 'wall'), w / 2));
+  const bh = Math.min(w * 1.15, h * 0.3); // камбанното ниво с отворени арки
+  g.add(walls(rect(w, w), 0, h - bh, mat(wall, 'wall'), w / 2));
+  const bel = walls(rect(w, w), h - bh, h, mat(wall, 'belfry'), w);
+  bel.geometry.attributes.uv.array.forEach((v, k, arr) => { if (k % 2) arr[k] = v > 0 ? 1 : 0; }); // една арка на етаж
+  g.add(bel);
+  const ledge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, w + 0.35, 0.3), mat(wall));
+  ledge.position.z = h - bh; g.add(ledge);
   g.add(cap(rect(w, w), h, mat(top.color || 'lead')));
   const corn = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, w + 0.5, 0.4), mat(wall));
   corn.position.z = h - 0.2; g.add(corn);
@@ -206,6 +271,46 @@ function minaret({ r, h, wall = 'stone' }) {
   const s = new THREE.Mesh(spire, mat('lead')); s.position.z = h * 0.9 + h * 0.09; g.add(s);
   const f = finial('crescent', r * 0.9); f.position.z = h * 1.08; g.add(f);
   g.userData.h = h * 1.08 + f.userData.h;
+  return g;
+}
+
+/** Полукръгла апсида с полукупол; изпъква по +x на групата (изток, ако rot = 0). */
+function apse({ r, h, wall, color = 'lead' }) {
+  const g = new THREE.Group();
+  const arc = Array.from({ length: 13 }, (_, i) => { const a = -Math.PI / 2 + (i / 12) * Math.PI; return [Math.cos(a) * r, Math.sin(a) * r]; });
+  g.add(walls(arc, 0, h, mat(wall, 'wall'), 3.2, false));
+  const half = new THREE.SphereGeometry(r * 1.04, 20, 10, Math.PI / 2, Math.PI, 0, Math.PI / 2);
+  half.rotateX(Math.PI / 2);
+  const d = new THREE.Mesh(half, mat(color)); d.position.z = h; d.scale.z = 0.75; g.add(d);
+  g.userData.h = h + r * 0.78;
+  return g;
+}
+
+/** Портик с колони, корниз и (по желание) триъгълен фронтон; лицето гледа към -x (запад). */
+function portico({ depth, width, h, cols = 4, wall, color = 'lead', pediment = true }) {
+  const g = new THREE.Group();
+  const cr = Math.min(0.45, width / (cols * 5));
+  for (let i = 0; i < cols; i++) {
+    const y = -width / 2 + cr * 2 + (i * (width - cr * 4)) / Math.max(1, cols - 1);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(cr, cr * 1.1, h, 12), mat(wall));
+    c.rotation.x = Math.PI / 2; c.position.set(-depth / 2 + cr * 1.5, y, h / 2); g.add(c);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(cr * 2.6, cr * 2.6, 0.3), mat(wall)); base.position.set(-depth / 2 + cr * 1.5, y, 0.15); g.add(base);
+  }
+  const ent = new THREE.Mesh(new THREE.BoxGeometry(depth, width, 0.9), mat(wall)); ent.position.z = h + 0.45; g.add(ent);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(depth + 0.6, width + 0.6, 0.35), mat('stone')); floor.position.z = 0.17; g.add(floor);
+  let top = h + 0.9;
+  if (pediment) {
+    const ph = Math.min(width * 0.22, 3.5);
+    // фронтонът: билото е напречно на фасадата, триъгълникът в цвета на стената гледа на запад
+    const tri = new THREE.Shape([new THREE.Vector2(-width / 2, 0), new THREE.Vector2(width / 2, 0), new THREE.Vector2(0, ph)]);
+    const tg = new THREE.ShapeGeometry(tri); tg.rotateX(Math.PI / 2); tg.rotateZ(Math.PI / 2);
+    const tm = new THREE.Mesh(tg, mat(wall)); tm.position.set(-depth / 2 - 0.36, 0, top); g.add(tm);
+    const rr = roof(depth, width, ph, 'gable', mat(color)); rr.position.z = top; g.add(rr);
+    top += ph;
+  } else {
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(depth + 0.4, width + 0.4, 0.3), mat(color)); slab.position.z = top + 0.15; g.add(slab);
+  }
+  g.userData.h = top;
   return g;
 }
 
@@ -255,8 +360,19 @@ export function buildTemple(ring, t) {
   let top = spec.wallH;
 
   // основният обем: стените следват кадастралния контур
+  const shadow = contactShadow(Math.hypot(F.L, F.W) * 0.62);
+  shadow.position.x = F.cx; shadow.position.y = F.cy;
+  shadow.scale.set(1, F.W / F.L + 0.35, 1);
+  shadow.rotation.z = F.a;
+  root.add(shadow);
   const wm = walls(ring, 0, spec.wallH, mat(spec.wall, 'wall'));
   root.add(wm);
+  // каменен цокъл и корниз: тънки ленти малко навън от стената
+  const plinth = offsetRing(ring, 0.25);
+  root.add(walls(plinth, 0, Math.min(0.9, spec.wallH * 0.12), mat('stone'), 50));
+  root.add(cap(plinth, Math.min(0.9, spec.wallH * 0.12), mat('stone')));
+  const corn = offsetRing(ring, 0.4);
+  root.add(walls(corn, spec.wallH - 0.45, spec.wallH, mat(spec.wall), 50));
   root.add(new THREE.LineSegments(new THREE.EdgesGeometry(wm.geometry, 30), edgeMat));
   root.add(cap(ring, spec.wallH, mat(spec.capColor || spec.roof?.color || 'lead')));
   if (spec.roof && spec.roof.type !== 'flat') {
@@ -290,6 +406,15 @@ export function buildTemple(ring, t) {
     const g = tower({ ...tw, wall: tw.wall || spec.wall, top: { finial: spec.finial ?? 'cross', ...tw.top } });
     placed(g, tw);
     top = Math.max(top, g.userData.h);
+  }
+  for (const ap of spec.apses || []) {
+    const g = apse({ ...ap, wall: ap.wall || spec.wall });
+    placed(g, ap);
+    top = Math.max(top, (ap.z || 0) + g.userData.h);
+  }
+  for (const po of spec.porticos || []) {
+    const g = portico({ ...po, wall: po.wall || spec.wall });
+    placed(g, po);
   }
   for (const m of spec.minarets || []) {
     const g = minaret({ ...m, wall: m.wall || spec.wall });

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { makeProjector, cssVar } from './geom.js';
 import { buildTemple, addLights } from './temple.js';
-import { Viewer } from './viewer.js';
+import { buildCity } from './city.js';
 
 const maplibregl = window.maplibregl;
 if (location.hash.startsWith('#hram-')) history.scrollRestoration = 'manual';
@@ -30,6 +30,8 @@ const [data, context] = await Promise.all([
   fetch('data/hramove.json').then((r) => r.json()),
   fetch('data/hramove_context.json').then((r) => r.json()),
 ]);
+// снимки и атрибути от Wikidata / Wikimedia Commons (scripts/fetch_wikidata.py); без тях страницата пак работи
+const wiki = await fetch('data/hramove_wiki.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 state.data = data;
 state.context = context;
 const temples = data.features;
@@ -44,10 +46,6 @@ const templeFootprints = {
     type: 'Feature', id: temples.indexOf(t), properties: { i: temples.indexOf(t), faith: t.faith },
     geometry: { type: 'Polygon', coordinates: t.building.rings },
   })),
-};
-const contextGeo = {
-  type: 'FeatureCollection',
-  features: context.map((b) => ({ type: 'Feature', properties: { h: b.h, f: b.f, t: b.t }, geometry: { type: 'Polygon', coordinates: b.r } })),
 };
 
 /* ---------- карта ---------- */
@@ -97,41 +95,45 @@ const project = makeProjector(...ORIGIN);
 const localRing = (b) => { const p = makeProjector(...b.centroid); return b.rings[0].map(p); };
 const models = temples.map((t) => (t.building ? buildTemple(localRing(t.building), t) : null));
 
-const templeLayer = {
-  id: 'temples-3d',
-  type: 'custom',
-  renderingMode: '3d',
-  groups: [],
-  onAdd(m, gl) {
-    this.map = m;
-    this.camera = new THREE.Camera();
-    this.scene = new THREE.Scene();
-    this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
-    this.renderer.autoClear = false;
-    addLights(this.scene, this.renderer).then(() => m.triggerRepaint());
+/** MapLibre custom layer със собствена three.js сцена, в метри спрямо ORIGIN. */
+function threeLayer(id, populate) {
+  return {
+    id, type: 'custom', renderingMode: '3d',
+    onAdd(m, gl) {
+      this.map = m;
+      this.camera = new THREE.Camera();
+      this.scene = new THREE.Scene();
+      this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
+      this.renderer.autoClear = false;
+      addLights(this.scene, this.renderer).then(() => m.triggerRepaint());
+      populate(this.scene);
+    },
+    render(gl, args) {
+      const raw = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
+      const m = new THREE.Matrix4().fromArray(raw);
+      const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(mScale, -mScale, mScale));
+      this.camera.projectionMatrix = m.multiply(l);
+      this.renderer.resetState();
+      this.renderer.render(this.scene, this.camera);
+    },
+  };
+}
 
-    temples.forEach((t, i) => {
-      const g = models[i];
-      this.groups[i] = g;
-      if (!g) return;
-      const [x, y] = project(t.building.centroid);
-      g.position.set(x, y, 0);
-      this.scene.add(g);
-    });
-  },
-  render(gl, args) {
-    const raw = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
-    const m = new THREE.Matrix4().fromArray(raw);
-    const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(mScale, -mScale, mScale));
-    this.camera.projectionMatrix = m.multiply(l);
-    this.renderer.resetState();
-    this.renderer.render(this.scene, this.camera);
-  },
+const templeLayer = Object.assign(threeLayer('temples-3d', (scene) => {
+  temples.forEach((t, i) => {
+    const g = models[i];
+    if (!g) return;
+    const [x, y] = project(t.building.centroid);
+    g.position.set(x, y, 0);
+    scene.add(g);
+  });
+}), {
   restyle() {
-    this.groups.forEach((g, i) => { if (g) g.visible = state.faiths.has(temples[i].faith); });
+    models.forEach((g, i) => { if (g) g.visible = state.faiths.has(temples[i].faith); });
     this.map?.triggerRepaint();
   },
-};
+});
+const cityLayer = threeLayer('context', (scene) => scene.add(buildCity(context, project)));
 
 /* ---------- слоеве ---------- */
 // Слоевете се добавят веднага щом стилът е готов, без да чакат плочките на основата:
@@ -139,19 +141,10 @@ const templeLayer = {
 map.once('style.load', () => {
   recolorBase();
 
-  map.addSource('context', { type: 'geojson', data: contextGeo });
   map.addSource('temple-footprints', { type: 'geojson', data: templeFootprints });
   map.addSource('temple-points', { type: 'geojson', data: templePoints });
 
-  map.addLayer({
-    id: 'context', type: 'fill-extrusion', source: 'context',
-    paint: {
-      'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 3, C.context, 30, C.contextTop],
-      'fill-extrusion-height': ['get', 'h'],
-      'fill-extrusion-opacity': 0.78,
-      'fill-extrusion-vertical-gradient': true,
-    },
-  });
+  map.addLayer(cityLayer);
   map.addLayer({ id: 'temple-hit', type: 'fill', source: 'temple-footprints', paint: { 'fill-color': C.temple, 'fill-opacity': 0 } });
   map.addLayer({
     id: 'temples-outline', type: 'line', source: 'temple-footprints',
@@ -235,6 +228,11 @@ function wireMapEvents() {
         const tip = document.createElement('div');
         const s = document.createElement('strong'); s.textContent = t.name;
         const sp = document.createElement('span'); sp.textContent = FAITH[t.faith];
+        const ph = wiki[t.id]?.photo;
+        if (ph?.thumb) {
+          const im = document.createElement('img'); im.src = ph.thumb; im.alt = ''; im.width = 220; im.height = Math.round((220 * ph.height) / ph.width);
+          tip.append(im);
+        }
         tip.append(s, sp);
         popup.setLngLat(t.building ? t.building.centroid : [t.lon, t.lat]).setDOMContent(tip).addTo(map);
       } else popup.remove();
@@ -297,7 +295,6 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ---------- избор и детайли ---------- */
-const viewer = new Viewer($('#viewer'));
 const fmt = (n) => Number(n).toLocaleString('bg-BG', { maximumFractionDigits: 1 });
 const METHOD = { inside: 'точката на обекта е в контура ѝ', address: 'по адреса, на {d} м от точката', nearest: 'най-близката, на {d} м от точката', none: 'не е намерена' };
 const CENTER = [23.3215, 42.6965]; // пл. „Св. Неделя“
@@ -307,6 +304,8 @@ function fromCenter(t) {
   const walk = Math.max(1, Math.round((m * 1.3) / 80)); // ~1,3 пъти по-дълго от права линия, 80 м/мин
   return m < 150 ? 'в самия център' : `${fmt(m / 1000)} км, ~${walk} мин пеша`;
 }
+
+const roman = (n) => [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].reduce((acc, [v, r]) => { while (n >= v) { acc += r; n -= v; } return acc; }, '');
 
 function select(i) {
   const t = temples[i];
@@ -337,8 +336,34 @@ function select(i) {
     const v = document.createElement('dd'); v.textContent = dd; if (cls.includes('figure')) v.className = 'figure';
     d.append(a, v); list.append(d);
   };
+  const w = wiki[t.id] || {};
+  if (w.built) add(facts, 'Основан', w.built < 1500 ? `${roman(Math.ceil(w.built / 100))} век` : `${w.built} г.`, 'figure');
   if (model) add(facts, 'Височина, прибл.', `${model.userData.height} м`, 'figure');
-  add(facts, 'От пл. „Св. Неделя“', fromCenter(t));
+  add(facts, 'От пл. „Св. Неделя“', fromCenter(t), 'wide');
+  if (w.architects?.length) add(facts, w.architects.length > 1 ? 'Архитекти' : 'Архитект', w.architects.join(', '), 'wide');
+  if (w.styles?.length) add(facts, 'Стил', w.styles.join(', '), 'wide');
+  if (w.heritage?.length) add(facts, 'Статут', w.heritage.join(', '), 'wide');
+
+  // снимка от Wikimedia Commons с автор и лиценз
+  const fig = $('#d-photo');
+  const ph = w.photo;
+  fig.hidden = !ph?.thumb;
+  if (ph?.thumb) {
+    let img = fig.querySelector('img');
+    if (!img) { img = document.createElement('img'); img.decoding = 'async'; fig.prepend(img); }
+    img.src = ph.thumb; img.width = ph.width; img.height = ph.height; img.alt = t.name;
+    const cap = $('#d-credit');
+    const a = document.createElement('a'); a.href = ph.page; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = `Снимка: ${ph.author || 'Wikimedia Commons'}${ph.license ? `, ${ph.license}` : ''}`;
+    cap.replaceChildren(a);
+  }
+  const links = $('#d-links');
+  links.replaceChildren();
+  [[w.wikipedia, 'Статия в Уикипедия'], [w.website, 'Официален сайт']].forEach(([href, text]) => {
+    if (!href) return;
+    const li = document.createElement('li'); const a = document.createElement('a');
+    a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text; li.append(a); links.append(li);
+  });
 
   const data = $('#d-data');
   data.replaceChildren();
@@ -347,11 +372,12 @@ function select(i) {
     add(data, 'Етажи по кадастъра', String(b.floors));
     add(data, 'Кадастрален идентификатор', b.cadnum, 'wide');
     add(data, 'Сградата е намерена', METHOD[t.match.method].replace('{d}', fmt(t.match.distance)), 'wide');
+    if (w.wikidata) add(data, 'Wikidata', w.wikidata, 'wide');
   } else add(data, 'Сграда', 'не е намерена в кадастъра', 'wide');
 
   $('#detail').hidden = false;
   document.body.classList.add('has-detail');
-  viewer.show(t, model, state.context);
+  $('#detail').scrollTop = 0;
 
   if (b) {
     const w = window.innerWidth;
@@ -371,7 +397,6 @@ function closeDetail() {
   state.selected = -1;
   $('#detail').hidden = true;
   document.body.classList.remove('has-detail');
-  viewer.hide();
   document.querySelectorAll('#finder-list button').forEach((el) => el.setAttribute('aria-current', 'false'));
   if (location.hash.startsWith('#hram-')) history.replaceState(null, '', location.pathname);
 }
