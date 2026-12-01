@@ -47,6 +47,20 @@ FLOOR_HEIGHT_FIELDS = ("flrheight", "floorhgt", "flr_h", "floor_h", "visetaj", "
 
 STATS: dict = {}
 
+FAITHS = {"orthodox": "Православен храм", "catholic": "Католически храм", "islam": "Джамия", "jewish": "Синагога"}
+
+
+def faith_of(name: str) -> str:
+    """Вероизповедание по името на обекта (за филтъра и цвета на картата)."""
+    n = name.lower()
+    if "джамия" in n:
+        return "islam"
+    if "синагога" in n:
+        return "jewish"
+    if "католическ" in n:
+        return "catholic"
+    return "orthodox"
+
 LAYERS = {
     "hramove": {"title": "Храмове", "file": "hramove.geojson"},
 }
@@ -198,6 +212,7 @@ def build_layer(layer_id, cfg, data_dir, geoms, attrs, tree, tr, tr_inv):
         item = {
             "id": f.get("id", idx),
             "name": props.get("name", ""),
+            "faith": faith_of(props.get("name", "")),
             "address": props.get("address", ""),
             "description": props.get("description", ""),
             "history": props.get("historical_information", ""),
@@ -296,22 +311,26 @@ def render_html(layer_id):
     rows = []
     for f in feats:
         b = f["building"]
-        district = esc((b or {}).get("district") or "")
-        h = f'{_fmt_num(b["height"])} м' if b else "без сграда"
-        floors = f'{b["floors"]} ет.' if b else ""
+        faith = f.get("faith") or faith_of(f["name"])
         rows.append(
             f'<li class="index__row"><button class="index__btn" type="button" data-id="{f["id"]}">'
             f'<span class="index__name">{esc(f["name"])}</span>'
-            f'<span class="index__meta">{district}<br>{esc(f["address"])}</span>'
-            f'<span class="index__h">{h}<span class="visually-hidden">, {floors}</span></span>'
-            f'<span class="index__go">Покажи</span></button></li>'
+            f'<span class="index__meta">{esc(f["address"])}</span>'
+            f'<span class="tag tag--{faith}">{FAITHS[faith]}</span>'
+            f'<span class="index__go">Покажи на картата</span></button></li>'
         )
-    m = d["meta"]
+    faiths = {f.get("faith") or faith_of(f["name"]) for f in d["features"]}
+    # в центъра: най-близкият до пл. „Св. Неделя“ храм от всяко вероизповедание
+    def dist(a, b):
+        k = math.cos(math.radians(a[1]))
+        return math.hypot((a[0] - b[0]) * 111320 * k, (a[1] - b[1]) * 110574)
+    center = (23.3215, 42.6965)
+    nearest = [min((f for f in d["features"] if (f.get("faith") or faith_of(f["name"])) == fa), key=lambda f: dist((f["lon"], f["lat"]), center)) for fa in faiths]
+    spread = max(dist((a["lon"], a["lat"]), (b["lon"], b["lat"])) for a in nearest for b in nearest)
     cells = [
-        (m["count"], "храма в слоя", " figure--accent"),
-        (m["matched"], "свързани със сграда", ""),
-        (_fmt_int(m["buildingsScanned"]), "сгради от КАИС", ""),
-        (f'{_fmt_num(m["floorHeightDefault"])} м', "на етаж", ""),
+        (len(d["features"]), "храма на картата", " figure--accent"),
+        (len(faiths), "вероизповедания", ""),
+        (f"{math.ceil(spread / 50) * 50} м", "делят техните храмове в центъра", ""),
     ]
     nl = chr(10)
     figures = "".join(
@@ -331,7 +350,11 @@ def render_html(layer_id):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=DEFAULT_DATA)
+    ap.add_argument("--html-only", action="store_true", help="само пренаписва index.html от готовите JSON")
     args = ap.parse_args()
+    if args.html_only:
+        render_html("hramove")
+        return
     geoms, attrs, crs = load_buildings(args.data / "KAIS")
     tree = STRtree(geoms)
     tr = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
