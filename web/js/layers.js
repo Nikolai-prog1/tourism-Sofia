@@ -193,7 +193,10 @@ export function buildPanel(root, T, onChange) {
     subs.forEach((i) => i.addEventListener('change', sync));
     g.sync = sync;
     g.inputs = subs;
-    body.classList.add('is-off');
+    // начално състояние от каталога (`visible`, както в webgis-kit)
+    g.layers.forEach((l, k) => { subs[k].checked = !!l.visible; if (l.visible) T.on.add(l.id); });
+    major.input.checked = subs.some((i) => i.checked);
+    body.classList.toggle('is-off', !major.input.checked);
   }
 }
 
