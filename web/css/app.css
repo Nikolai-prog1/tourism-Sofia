@@ -26,6 +26,13 @@
   --faith-catholic: #0060A8;
   --faith-islam: #3E8E2E;
   --faith-jewish: #D79A00;
+  /* тематични слоеве (data/layers.json) */
+  --layer-culture: #A8308F;
+  --layer-heritage: #E04E1B;
+  --layer-faith: #B0124A;
+  --layer-routes: #0F0472;
+  --layer-nature: #3E8E2E;
+  --layer-info: #0060A8;
   --nav-h: 64px;
 }
 
@@ -118,6 +125,24 @@ body { font-size: 17px; line-height: 1.6; }
 .key--catholic, .tag--catholic { --faith: var(--faith-catholic); }
 .key--islam, .tag--islam { --faith: var(--faith-islam); }
 .key--jewish, .tag--jewish { --faith: var(--faith-jewish); }
+/* форми на ключовете за тематичните слоеве: същите като иконите на картата */
+.key--shape { width: 11px; height: 11px; }
+.key--square { border-radius: 1px; }
+.key--diamond { border-radius: 1px; transform: rotate(45deg) scale(0.88); }
+.key--triangle { border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 100% 92%, 0 92%); }
+.select { display: grid; gap: var(--space-2xs); font-size: var(--text-sm); color: var(--color-ink-2); }
+.select select { width: 100%; min-height: 40px; padding: var(--space-2xs) var(--space-xs); background: var(--color-paper-2); color: var(--color-ink); border: var(--rule-hair) solid var(--color-muted); border-radius: 0; font: inherit; }
+.select select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
+.trip { margin-top: var(--space-lg); border-top: 1.5px solid var(--faith, var(--color-accent)); padding-top: var(--space-sm); }
+.trip__name { font-size: var(--text-lg); }
+.trip__desc { margin-top: var(--space-xs); color: var(--color-ink-2); font-size: var(--text-sm); line-height: 1.6; }
+.trip__stops { list-style: none; counter-reset: stop; margin: var(--space-sm) 0 var(--space-md); padding: 0; display: grid; gap: var(--space-2xs); font-size: var(--text-sm); }
+.trip__stops li { display: grid; grid-template-columns: 1.8em minmax(0, 1fr); counter-increment: stop; }
+.trip__stops li::before { content: counter(stop) "."; padding-top: var(--space-2xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.trip__stops button { display: block; width: 100%; vertical-align: top; background: none; border: 0; padding: var(--space-2xs) 0; text-align: left; color: var(--color-ink); cursor: pointer; font: inherit; transition: color var(--dur-short) var(--ease-out); }
+.trip__stops button:hover, .trip__stops button[aria-current="true"] { color: var(--color-accent); }
+.trip__stops button[aria-current="true"] { font-weight: 700; }
+.trip__stops button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .tag { display: inline-flex; align-items: center; gap: var(--space-xs); margin: 0; padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--faith, var(--color-accent)) 12%, var(--color-paper)); color: var(--color-ink); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
 .tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--faith, var(--color-accent)); }
 .detail__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-lg); }

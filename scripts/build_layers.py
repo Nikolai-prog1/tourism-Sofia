@@ -1,0 +1,162 @@
+"""Тематичните слоеве на картата: Data/Layers/*.geojson → web/data/layers/*.geojson.
+
+Каталогът web/data/layers.json казва кои слоеве има и как изглеждат (схемата следва
+webgis-kit). Скриптът чисти атрибутите, закръгля координатите, строи линиите на
+маршрутите от спирките им и проверява каталога срещу данните.
+
+    python scripts/build_layers.py [--data ../Data]
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_DATA = ROOT.parent / "Data"
+WEB = ROOT / "web"
+CATALOG = WEB / "data" / "layers.json"
+OUT = WEB / "data" / "layers"
+
+# атрибут в източника → име в сайта (останалите се изпускат)
+COMMON = {"name": "name", "address": "address", "description": "description", "historical_information": "history"}
+EXTRA = ["phone", "email", "website", "opening_hours", "price_range", "seating_capacity", "district", "public_transport"]
+PARK_KIND = {"Зп": "Парк", "Тго": "Градина", "Тзсп": "Специална зелена площ"}
+
+
+def text(v):
+    if v is None:
+        return None
+    s = re.sub(r"\s+", " ", str(v)).strip()
+    return s or None
+
+
+def website(v):
+    s = text(v)
+    if not s:
+        return None
+    return s if re.match(r"https?://", s) else "https://" + s.lstrip("/")
+
+
+def email(v):
+    s = text(v)
+    return s if s and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", s) else None
+
+
+def rnd(coords, nd):
+    if isinstance(coords[0], (int, float)):
+        return [round(coords[0], nd), round(coords[1], nd)]
+    out = [rnd(c, nd) for c in coords]
+    if out and isinstance(out[0][0], (int, float)):  # пръстен: без повторени съседни точки
+        out = [p for i, p in enumerate(out) if i == 0 or p != out[i - 1]]
+    return out
+
+
+def props_of(p, layer_id):
+    o = {COMMON[k]: text(p.get(k)) for k in COMMON}
+    for k in EXTRA:
+        if k in p:
+            o[k] = website(p[k]) if k == "website" else email(p[k]) if k == "email" else text(p[k])
+    if layer_id == "parkove":
+        kind = PARK_KIND.get(p.get("new_end"), "Зелена площ")
+        o["kind"] = kind
+        if not o["name"]:
+            o["name"] = kind
+            o["unnamed"] = True
+        area = p.get("area_kv_m") or p.get("area_m")
+        if area:
+            o["area"] = f"{area / 10000:.1f} ха".replace(".", ",") if area >= 10000 else f"{round(area):,} м²".replace(",", " ")
+        if p.get("perc_tree_massifs"):
+            o["trees"] = f"{round(p['perc_tree_massifs'])} % от площта"
+    if layer_id == "parkove_vhodove":
+        o["name"] = "Вход на парк"
+        o["note"] = text(p.get("note"))
+    if "route_id" in p:
+        o["route_id"] = p["route_id"]
+        o["route_name"] = text(p.get("route_name"))
+        o["stop"] = p.get("stop_order")
+        o["route_description"] = text(p.get("route_description"))
+    return {k: v for k, v in o.items() if v not in (None, "")}
+
+
+def build_layer(src, layer):
+    fc = json.loads(src.read_text(encoding="utf-8"))
+    lid, geom = layer["id"], layer["geometry"]
+    nd = 5 if geom == "polygon" else 6
+    feats = []
+    for i, f in enumerate(fc["features"]):
+        if not f.get("geometry"):
+            continue
+        feats.append({"type": "Feature", "id": i, "properties": props_of(f["properties"], lid),
+                      "geometry": {"type": f["geometry"]["type"], "coordinates": rnd(f["geometry"]["coordinates"], nd)}})
+    if geom == "route":
+        # линия на всеки маршрут: спирките по реда им (права линия между тях, не уличен маршрут)
+        routes = {}
+        for f in feats:
+            routes.setdefault(f["properties"]["route_id"], []).append(f)
+        for rid, stops in sorted(routes.items()):
+            stops.sort(key=lambda f: f["properties"].get("stop", 0))
+            for n, f in enumerate(stops, 1):
+                f["properties"]["stops"] = len(stops)
+                f["properties"]["n"] = n
+            if len(stops) > 1:
+                feats.append({"type": "Feature", "id": 100000 + rid,
+                              "properties": {"route_id": rid, "route_name": stops[0]["properties"]["route_name"], "line": True},
+                              "geometry": {"type": "LineString", "coordinates": [s["geometry"]["coordinates"] for s in stops]}})
+    return {"type": "FeatureCollection", "features": feats}
+
+
+def validate(catalog, built):
+    """Като `npm run validate` в webgis-kit: каталогът трябва да съвпада с данните."""
+    errors = []
+    ids = set()
+    for g in catalog["groups"]:
+        for l in g["layers"]:
+            if l["id"] in ids:
+                errors.append(f"повторен слой {l['id']}")
+            ids.add(l["id"])
+            fc = built.get(l["id"])
+            if not fc or not fc["features"]:
+                errors.append(f"{l['id']}: няма обекти")
+                continue
+            if l["geometry"] == "route" and not any(f["properties"].get("line") for f in fc["features"]):
+                errors.append(f"{l['id']}: няма линии на маршрути")
+        flt = g.get("filter")
+        if flt:
+            field = flt["field"]
+            if not any(field in f["properties"] for l in g["layers"] for f in built.get(l["id"], {"features": []})["features"]):
+                errors.append(f"{g['id']}: полето за филтър {field} липсва в данните")
+    known = set(catalog["fields"]) | {"name", "address", "description", "history", "note", "unnamed", "route_id",
+                                       "route_name", "stop", "stops", "n", "route_description", "line"}
+    for lid, fc in built.items():
+        for f in fc["features"]:
+            extra = set(f["properties"]) - known
+            if extra:
+                errors.append(f"{lid}: полета без етикет в каталога: {sorted(extra)}")
+                break
+    return errors
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", type=Path, default=DEFAULT_DATA)
+    args = ap.parse_args()
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    OUT.mkdir(parents=True, exist_ok=True)
+    built = {}
+    for g in catalog["groups"]:
+        for layer in g["layers"]:
+            src = args.data / "Layers" / layer["file"]
+            fc = build_layer(src, layer)
+            built[layer["id"]] = fc
+            out = OUT / layer["file"]
+            out.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            print(f"{layer['id']:26} {len(fc['features']):5} обекта  {out.stat().st_size / 1024:7.0f} KB")
+    errors = validate(catalog, built)
+    for e in errors:
+        print("ГРЕШКА:", e, file=sys.stderr)
+    sys.exit(1 if errors else 0)
+
+
+if __name__ == "__main__":
+    main()

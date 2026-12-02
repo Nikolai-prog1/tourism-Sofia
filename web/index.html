@@ -37,7 +37,7 @@
 
       <div class="hero" id="hero">
         <h1>Открий храмовете на София в 3D.</h1>
-        <p class="lead">Осемнайсет храма на четири вероизповедания, на една карта.</p>
+        <p class="lead">Осемнайсет храма в 3D, а около тях музеи, паркове и маршрути.</p>
         <div class="hero__actions">
           <button class="btn btn--primary" type="button" data-explore>Разгледай картата</button>
           <a class="btn btn--secondary" href="#register">Виж всички храмове</a>
@@ -69,6 +69,9 @@
           </div>
         </fieldset>
 
+        <!-- Тематичните слоеве се строят от data/layers.json (js/layers.js) -->
+        <div id="theme-layers"></div>
+
         <fieldset class="group">
           <legend class="group__legend group__legend--plain">Изглед</legend>
           <label class="switch"><input type="checkbox" data-layer="temples-3d" checked><span class="switch__track" aria-hidden="true"></span><span>3D модели на храмовете</span></label>
@@ -80,8 +83,8 @@
         </fieldset>
 
         <div class="finder">
-          <label for="q">Търси храм</label>
-          <input type="search" id="q" placeholder="напр. Неделя" autocomplete="off">
+          <label for="q">Търси място</label>
+          <input type="search" id="q" placeholder="напр. Неделя, музей, Борисова" autocomplete="off">
           <ol class="finder__list" id="finder-list"></ol>
         </div>
       </aside>
@@ -119,6 +122,34 @@
           <button class="btn btn--secondary" type="button" id="d-prev">Предишен</button>
           <button class="btn btn--secondary" type="button" id="d-next">Следващ</button>
         </div>
+      </aside>
+      <!-- Детайли за обект от тематичен слой -->
+      <aside class="panel panel--detail" id="poi" aria-live="polite" aria-label="Избран обект" hidden>
+        <div class="panel__head">
+          <p class="tag" id="p-kind"></p>
+          <button class="iconbtn" type="button" id="p-close" aria-label="Затвори описанието">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+          </button>
+        </div>
+        <h2 class="detail__name" id="p-name"></h2>
+        <p class="detail__addr" id="p-addr"></p>
+        <dl class="facts" id="p-facts"></dl>
+        <div class="detail__actions">
+          <a class="btn btn--primary" id="p-route" href="#" target="_blank" rel="noopener">Как да стигна</a>
+          <a class="btn btn--secondary" id="p-site" href="#" target="_blank" rel="noopener">Сайт на обекта</a>
+        </div>
+        <ul class="detail__links" id="p-links"></ul>
+        <p class="detail__text" id="p-desc"></p>
+        <details class="detail__more" id="p-hist-box">
+          <summary>История</summary>
+          <p id="p-hist"></p>
+        </details>
+        <section class="trip" id="p-trip" hidden>
+          <h3 class="trip__name" id="p-trip-name"></h3>
+          <p class="trip__desc" id="p-trip-desc"></p>
+          <ol class="trip__stops" id="p-stops"></ol>
+          <button class="btn btn--secondary" type="button" id="p-trip-all">Целият маршрут на картата</button>
+        </section>
       </aside>
     </section>
 
@@ -200,6 +231,9 @@
               <li>Сгради: <a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">КАИС, Агенция по геодезия, картография и кадастър</a>, отворени данни</li>
               <li>Основаване, архитект, стил, статут: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>, CC0</li>
               <li>Базова карта: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">сътрудниците на OpenStreetMap</a>, ODbL</li>
+              <li>Музеи, галерии, театри, концертни зали, забележителни сгради, паметници, археология, манастири, маршрути и туристически центрове: базата данни на проекта по материали на <a href="https://visitsofia.bg" target="_blank" rel="noopener">Visit Sofia</a></li>
+              <li>Паркове, градини и входовете им: базата данни на проекта, по данни на Столична община</li>
+              <li>Линиите на маршрутите свързват спирките по ред и не следват улиците.</li>
               <li>3D моделите на храмовете са стилизирани и създадени за тази карта.</li>
             </ul>
           </div>

@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "about": "Каталог на тематичните слоеве. Схемата следва webgis-kit (groups[].layers[] с style, fields, popup, search). Цветовете са имена на CSS токени от css/tokens.css. Файловете в data/layers/ се генерират от scripts/build_layers.py.",
+  "groups": [
+    {
+      "id": "culture",
+      "title": "Култура",
+      "color": "--layer-culture",
+      "layers": [
+        { "id": "muzei", "title": "Музеи", "one": "Музей", "file": "muzei.geojson", "geometry": "point", "style": { "shape": "circle" } },
+        { "id": "galerii", "title": "Галерии", "one": "Галерия", "file": "galerii.geojson", "geometry": "point", "style": { "shape": "square" } },
+        { "id": "teatri", "title": "Театри", "one": "Театър", "file": "teatri.geojson", "geometry": "point", "style": { "shape": "diamond" } },
+        { "id": "koncertni_zali", "title": "Концертни зали", "one": "Концертна зала", "file": "koncertni_zali.geojson", "geometry": "point", "style": { "shape": "triangle" } }
+      ]
+    },
+    {
+      "id": "heritage",
+      "title": "История и архитектура",
+      "color": "--layer-heritage",
+      "layers": [
+        { "id": "arhitektura", "title": "Забележителни сгради", "one": "Забележителна сграда", "file": "arhitektura.geojson", "geometry": "point", "style": { "shape": "square" } },
+        { "id": "pametnici", "title": "Паметници", "one": "Паметник", "file": "pametnici.geojson", "geometry": "point", "style": { "shape": "triangle" } },
+        { "id": "arheologia", "title": "Археология", "one": "Археологически обект", "file": "arheologia.geojson", "geometry": "point", "style": { "shape": "diamond" } }
+      ]
+    },
+    {
+      "id": "faith",
+      "title": "Манастири",
+      "color": "--layer-faith",
+      "layers": [
+        { "id": "manastiri", "title": "Манастири около София", "one": "Манастир", "file": "manastiri.geojson", "geometry": "point", "style": { "shape": "diamond" } }
+      ]
+    },
+    {
+      "id": "routes",
+      "title": "Маршрути",
+      "color": "--layer-routes",
+      "filter": { "type": "select", "field": "route_name", "label": "Маршрут", "all": "Всички маршрути" },
+      "layers": [
+        { "id": "marshruti", "title": "Туристически маршрути", "one": "Спирка от маршрут", "file": "marshruti.geojson", "geometry": "route", "style": { "shape": "circle", "dasharray": null } },
+        { "id": "poklonnicheski_marshruti", "title": "Поклоннически пътища", "one": "Спирка от поклоннически път", "file": "poklonnicheski_marshruti.geojson", "geometry": "route", "style": { "shape": "circle", "dasharray": [2, 1.5] } }
+      ]
+    },
+    {
+      "id": "nature",
+      "title": "Паркове и градини",
+      "color": "--layer-nature",
+      "layers": [
+        { "id": "parkove", "title": "Паркове и градини", "one": "Парк или градина", "file": "parkove.geojson", "geometry": "polygon", "style": { "fillOpacity": 0.35 } },
+        { "id": "parkove_vhodove", "title": "Входове на паркове", "one": "Вход на парк", "file": "parkove_vhodove.geojson", "geometry": "point", "minZoom": 15.5, "search": false, "style": { "shape": "circle", "radius": 3 } }
+      ]
+    },
+    {
+      "id": "info",
+      "title": "Информация за туристи",
+      "color": "--layer-info",
+      "layers": [
+        { "id": "turisticheski_centrove", "title": "Туристически центрове", "one": "Туристически информационен център", "file": "turisticheski_centrove.geojson", "geometry": "point", "style": { "shape": "circle", "radius": 8 } }
+      ]
+    }
+  ],
+  "fields": {
+    "opening_hours": "Работно време",
+    "price_range": "Цени",
+    "seating_capacity": "Места",
+    "district": "Район",
+    "public_transport": "Градски транспорт",
+    "phone": "Телефон",
+    "email": "Имейл",
+    "website": "Сайт",
+    "kind": "Вид",
+    "area": "Площ",
+    "trees": "Дървесни масиви"
+  }
+}
