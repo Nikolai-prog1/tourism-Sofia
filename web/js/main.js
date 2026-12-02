@@ -1,9 +1,9 @@
 // София Туризъм: MapLibre карта + three.js слой със стилизираните модели на храмовете.
 import * as THREE from 'three';
-import { makeProjector, cssVar, fromCenter, metres } from './geom.js';
-import * as TH from './layers.js';
-import { buildTemple, addLights } from './temple.js';
-import { buildCity } from './city.js';
+import { makeProjector, cssVar, fromCenter, metres } from './geom.js?v=20261203';
+import * as TH from './layers.js?v=20261203';
+import { buildTemple, addLights } from './temple.js?v=20261203';
+import { buildCity } from './city.js?v=20261203';
 
 const maplibregl = window.maplibregl;
 if (location.hash.startsWith('#hram-')) history.scrollRestoration = 'manual';

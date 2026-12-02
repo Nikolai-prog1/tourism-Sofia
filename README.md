@@ -47,7 +47,7 @@ web/vendor/             MapLibre 5.6, three.js r170, шрифтовете Prata 
 python scripts/build_data.py            # нужни: pyshp, shapely, pyproj; Data/ е в ../Data
 python scripts/build_data.py --html-only  # само списъка и числата в index.html
 python scripts/build_layers.py          # тематичните слоеве и проверката на каталога
-python -m http.server 8765 --directory web
+python scripts/serve.py                 # http://localhost:8765, без кеширане
 ```
 
 Базова карта: OpenFreeMap (без ключ). Данни © OpenStreetMap, КАИС/АГКК, Visit Sofia, Wikidata.
