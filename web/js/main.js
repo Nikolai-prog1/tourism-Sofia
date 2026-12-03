@@ -1,9 +1,9 @@
 // София Туризъм: MapLibre карта + three.js слой със стилизираните модели на храмовете.
 import * as THREE from 'three';
-import { makeProjector, cssVar, fromCenter, metres } from './geom.js?v=20261203';
-import * as TH from './layers.js?v=20261203';
-import { buildTemple, addLights } from './temple.js?v=20261203';
-import { buildCity } from './city.js?v=20261203';
+import { makeProjector, cssVar, fromCenter, metres } from './geom.js?v=20261203b';
+import * as TH from './layers.js?v=20261203b';
+import { buildTemple, addLights } from './temple.js?v=20261203b';
+import { buildCity } from './city.js?v=20261203b';
 
 const maplibregl = window.maplibregl;
 if (location.hash.startsWith('#hram-')) history.scrollRestoration = 'manual';
@@ -23,6 +23,11 @@ const C = {
 };
 const FAITH = { orthodox: 'Православен храм', catholic: 'Католически храм', islam: 'Джамия', jewish: 'Синагога' };
 const faithColor = ['match', ['get', 'faith'], 'catholic', C.faith.catholic, 'islam', C.faith.islam, 'jewish', C.faith.jewish, C.faith.orthodox];
+
+/** Кратко съобщение за екранния четец (вместо aria-live върху целия панел). */
+const announce = (text) => { const s = $('#sr-status'); s.textContent = ''; requestAnimationFrame(() => { s.textContent = text; }); };
+/** Само http(s), mailto и tel: адресите идват от данните и не трябва да могат да носят javascript:. */
+const safeHref = (u) => (typeof u === 'string' && /^(https?:|mailto:|tel:)/i.test(u.trim()) ? u.trim() : '');
 
 const state = { data: null, context: null, selected: -1, hover: -1, hoverKey: '', poi: null, exploring: false, baseLabels: [], faiths: new Set(Object.keys(FAITH)) };
 
@@ -51,17 +56,53 @@ const templeFootprints = {
 };
 
 /* ---------- карта ---------- */
+// Без WebGL няма карта: казваме го и пращаме към списъка, вместо празно поле.
+const probe = document.createElement('canvas');
+if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) {
+  $('#map-fallback').hidden = false;
+  throw new Error('WebGL не се поддържа');
+}
+
+// Базовата карта е единствената външна услуга. Ако OpenFreeMap не отговори, храмовете и слоевете
+// пак се показват върху празна подложка (собствените данни не зависят от чужд сървър).
+const BASE_STYLE = 'https://tiles.openfreemap.org/styles/positron';
+const FALLBACK_STYLE = {
+  version: 8,
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': C.land } }],
+};
+const style = await fetch(BASE_STYLE, { signal: AbortSignal.timeout(8000) })
+  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+  .catch(() => FALLBACK_STYLE);
+
+// Интерфейсът на MapLibre на български (WCAG 3.1.2: език на частите)
+const LOCALE = {
+  'Map.Title': 'Интерактивна 3D карта на храмовете в София. Същите обекти са в търсачката на картата и в списъка под нея.',
+  'NavigationControl.ZoomIn': 'Приближи', 'NavigationControl.ZoomOut': 'Отдалечи', 'NavigationControl.ResetBearing': 'Завърти на север',
+  'AttributionControl.ToggleAttribution': 'Покажи източниците на картата', 'AttributionControl.MapFeedback': 'Обратна връзка за картата',
+  'FullscreenControl.Enter': 'На цял екран', 'FullscreenControl.Exit': 'Изход от цял екран',
+  'GeolocateControl.FindMyLocation': 'Покажи къде съм', 'GeolocateControl.LocationNotAvailable': 'Местоположението не е достъпно',
+  'Popup.Close': 'Затвори', 'Marker.Title': 'Маркер', 'LogoControl.Title': 'Лого на MapLibre',
+  'ScaleControl.Meters': 'м', 'ScaleControl.Kilometers': 'км',
+  'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + колелцето приближава картата',
+  'CooperativeGesturesHandler.MacHelpText': '⌘ + колелцето приближава картата',
+  'CooperativeGesturesHandler.MobileHelpText': 'Местете картата с два пръста',
+};
+
 const map = new maplibregl.Map({
   container: 'map',
-  style: 'https://tiles.openfreemap.org/styles/positron',
+  style,
   ...HOME,
   maxPitch: 75,
   antialias: true,
   scrollZoom: false,
   attributionControl: { compact: true },
+  locale: LOCALE,
 });
 map.setPadding(heroPadding());
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+map.addControl(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 120 }), 'bottom-right');
 
 function recolorBase() {
   for (const l of map.getStyle().layers) {
@@ -81,6 +122,10 @@ function recolorBase() {
       else if (id.includes('boundary')) set('line-color', C.road);
     } else if (l.type === 'symbol') {
       state.baseLabels.push(l.id);
+      // OpenFreeMap пише „латиница + кирилица“ (November 15th 15-ти ноември); за българската публика само на български
+      if (l.layout?.['text-field'] && !/shield/.test(id)) {
+        map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:bg'], ['get', 'name'], ['get', 'name_en']]);
+      }
       set('text-color', C.label);
       set('text-halo-color', C.halo);
       if (/poi/.test(id)) map.setLayoutProperty(l.id, 'visibility', 'none');
@@ -187,7 +232,8 @@ map.once('style.load', () => {
 
   applyLayerToggles();
   wireMapEvents();
-  if (!reduced) startOrbit();
+  orbitBtn.hidden = false;
+  setOrbitPaused(orbitPaused);
   const fromHash = location.hash.match(/^#hram-(\d+)/);
   if (fromHash) {
     const i = temples.findIndex((t) => String(t.id) === fromHash[1]);
@@ -294,9 +340,19 @@ function mark(i, key, val) {
   if (temples[i].building) map.setFeatureState({ source: 'temple-footprints', id: i }, { [key]: val });
 }
 
-/* бавно обикаляне в началото */
+/* бавно обикаляне в началото; спира се с бутон (WCAG 2.2.2) и не тръгва при „по-малко движение“ */
 let orbitRaf = 0;
+let orbitPaused = reduced;
+const orbitBtn = $('#orbit-toggle');
+function setOrbitPaused(p) {
+  orbitPaused = p;
+  orbitBtn.dataset.paused = String(p);
+  orbitBtn.querySelector('span').textContent = p ? 'Пусни въртенето' : 'Спри въртенето';
+  if (p) stopOrbit(); else if (!state.exploring) startOrbit();
+}
+orbitBtn.addEventListener('click', () => setOrbitPaused(!orbitPaused));
 function startOrbit() {
+  if (orbitPaused) return;
   cancelAnimationFrame(orbitRaf);
   let last = performance.now();
   const step = (now) => {
@@ -308,7 +364,8 @@ function startOrbit() {
   orbitRaf = requestAnimationFrame(step);
 }
 function stopOrbit() { cancelAnimationFrame(orbitRaf); }
-['mousedown', 'touchstart', 'wheel'].forEach((ev) => map.getCanvasContainer().addEventListener(ev, stopOrbit, { passive: true }));
+// докосване на картата в началото спира въртенето и бутонът го показва
+['mousedown', 'touchstart', 'wheel'].forEach((ev) => map.getCanvasContainer().addEventListener(ev, () => (state.exploring ? stopOrbit() : setOrbitPaused(true)), { passive: true }));
 
 /* ---------- режим „карта“ ---------- */
 function enterExplore(focus = true) {
@@ -329,7 +386,7 @@ function exitExplore() {
   $('#layers').hidden = true;
   map.scrollZoom.disable();
   map.flyTo({ ...HOME, padding: heroPadding(), duration: reduced ? 0 : 1600 });
-  if (!reduced) map.once('moveend', () => !state.exploring && startOrbit());
+  map.once('moveend', () => !state.exploring && startOrbit());
   document.querySelector('.hero [data-explore]').focus({ preventScroll: true });
 }
 document.querySelectorAll('[data-explore]').forEach((b) => b.addEventListener('click', () => enterExplore()));
@@ -363,7 +420,7 @@ function select(i) {
   $('#d-hist').textContent = t.history || '';
   $('#d-hist').closest('details').hidden = !t.history;
   const src = $('#d-src');
-  src.href = t.url || 'https://visitsofia.bg'; src.hidden = !t.url;
+  src.href = safeHref(t.url) || 'https://visitsofia.bg'; src.hidden = !safeHref(t.url);
   $('#d-route').href = `https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lon}&travelmode=walking`;
 
   const facts = $('#d-facts');
@@ -391,13 +448,13 @@ function select(i) {
     if (!img) { img = document.createElement('img'); img.decoding = 'async'; fig.prepend(img); }
     img.src = ph.src; img.width = ph.width; img.height = ph.height; img.alt = t.name;
     const cap = $('#d-credit');
-    const a = document.createElement('a'); a.href = ph.page; a.target = '_blank'; a.rel = 'noopener';
+    const a = document.createElement('a'); a.href = safeHref(ph.page) || '#sources'; a.target = '_blank'; a.rel = 'noopener';
     a.textContent = `Снимка: ${ph.author || 'Wikimedia Commons'}${ph.license ? `, ${ph.license}` : ''}`;
     cap.replaceChildren(a);
   }
   const links = $('#d-links');
   links.replaceChildren();
-  [[w.wikipedia, 'Статия в Уикипедия'], [w.website, 'Официален сайт']].forEach(([href, text]) => {
+  [[safeHref(w.wikipedia), 'Статия в Уикипедия'], [safeHref(w.website), 'Официален сайт']].forEach(([href, text]) => {
     if (!href) return;
     const li = document.createElement('li'); const a = document.createElement('a');
     a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text; li.append(a); links.append(li);
@@ -416,6 +473,7 @@ function select(i) {
   $('#detail').hidden = false;
   document.body.classList.add('has-detail');
   $('#detail').scrollTop = 0;
+  announce(`${t.name}, ${FAITH[t.faith]}. Описанието е отворено.`);
 
   if (b) {
     const w = window.innerWidth;
@@ -456,7 +514,9 @@ function factList(dl, rows) {
   dl.hidden = !dl.children.length;
 }
 function linkLi(href, text) {
-  const li = document.createElement('li'); const a = document.createElement('a');
+  href = safeHref(href) || '#';
+  const li = document.createElement('li');
+  const a = document.createElement('a');
   a.href = href; a.textContent = text;
   if (/^https?:/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; }
   li.append(a);
@@ -496,13 +556,14 @@ function openPoi(l, f) {
 
   $('#p-route').href = `https://www.google.com/maps/dir/?api=1&destination=${at[1]},${at[0]}&travelmode=walking`;
   const site = $('#p-site');
-  site.hidden = !p.website;
-  if (p.website) site.href = p.website;
+  const web = safeHref(p.website);
+  site.hidden = !web;
+  if (web) site.href = web;
   const links = $('#p-links');
   links.replaceChildren();
   if (p.phone) links.append(linkLi(`tel:${p.phone.replace(/[^\d+]/g, '')}`, p.phone));
-  if (p.email) links.append(linkLi(`mailto:${p.email}`, p.email));
-  links.hidden = !links.children.length;
+  if (p.email && /^[^\s@:]+@[^\s@]+$/.test(p.email)) links.append(linkLi(`mailto:${p.email}`, p.email));
+  links.hidden = !links.querySelector('a');
 
   const desc = p.line ? null : p.description;
   $('#p-desc').textContent = desc || '';
@@ -535,6 +596,7 @@ function openPoi(l, f) {
   $('#poi').hidden = false;
   document.body.classList.add('has-detail');
   $('#poi').scrollTop = 0;
+  announce(`${p.line ? p.route_name : p.name}, ${tag.textContent}. Описанието е отворено.`);
 
   const w = window.innerWidth;
   const padding = w > 900 ? { left: 380, right: 440, top: 60, bottom: 20 } : { top: 40, bottom: 40, left: 10, right: 10 };

@@ -1,14 +1,14 @@
 // Тематичните слоеве (музеи, галерии, маршрути, паркове…) от каталога data/layers.json.
 // Каталогът следва схемата на webgis-kit: групи → слоеве със style, minZoom, search, filter.
 // Всичко е локален GeoJSON (data/layers/*), без сървър.
-import { cssVar } from './geom.js?v=20261203';
+import { cssVar } from './geom.js?v=20261203b';
 
 const SHAPES = ['circle', 'square', 'diamond', 'triangle'];
 const ICON_PX = 48; // платното на иконата при pixelRatio 2 → 24 CSS px
 
 /** Зарежда каталога и данните на всички слоеве. Без каталог картата пак работи само с храмовете. */
 export async function loadThemes() {
-  const catalog = await fetch('data/layers.json?v=20261203').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const catalog = await fetch('data/layers.json?v=20261203b').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!catalog) return null;
   const layers = [];
   for (const g of catalog.groups) {
@@ -16,7 +16,7 @@ export async function loadThemes() {
     for (const l of g.layers) { l.group = g; layers.push(l); }
   }
   await Promise.all(layers.map(async (l) => {
-    l.data = await fetch(`data/layers/${l.file}?v=20261203`).then((r) => r.json());
+    l.data = await fetch(`data/layers/${l.file}?v=20261203b`).then((r) => r.json());
   }));
   const byId = Object.fromEntries(layers.map((l) => [l.id, l]));
   // записите за търсачката: само именувани обекти (без безименните градинки и входовете)

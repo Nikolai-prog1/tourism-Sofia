@@ -5,15 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Храмовете на София в 3D · София Туризъм</title>
   <meta name="description" content="Интерактивна 3D карта на храмовете в София: православни, католически, джамия и синагога, с описание, история и маршрут до всеки.">
+  <!-- Сигурност (Launch Bible, гл. 01 и 05): CSP и Referrer-Policy и в самата страница, защото статичен хостинг като GitHub Pages не позволява хедъри.
+       Единствената външна връзка е OpenFreeMap; MapLibre пуска своите workers от blob:. Хешът е на importmap-а по-долу: при промяна в него се сменя и хешът. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-seCLxFfQToKeWoPJAMxxTkPU81nIj/JsvrOdN9OtJwI='; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob: https://tiles.openfreemap.org; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#FFFDFB">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="bg_BG">
+  <meta property="og:site_name" content="София Туризъм">
+  <meta property="og:title" content="Храмовете на София в 3D">
+  <meta property="og:description" content="Осемнайсет храма в 3D, а около тях музеи, паркове и маршрути.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link href="vendor/fonts/fonts.css" rel="stylesheet">
   <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet">
-  <link href="css/app.css?v=20261203" rel="stylesheet">
-  <script type="importmap">
-    { "imports": {
-        "three": "./vendor/three/three.module.js",
-        "three/addons/": "./vendor/three/addons/"
-    } }
-  </script>
+  <link href="css/app.css?v=20261203b" rel="stylesheet">
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
 </head>
 <body>
   <a class="skip" href="#register">Към списъка с храмове</a>
@@ -32,8 +38,10 @@
   <main>
     <!-- Начало: самата 3D карта е героят -->
     <section class="stage" id="stage" aria-label="3D карта на храмовете">
-      <div class="map" id="map" role="application" aria-label="Интерактивна 3D карта на храмовете в София. Списъкът с храмове е в слой „Храмове“ и в регистъра по-долу."></div>
+      <div class="map" id="map"></div>
       <noscript><p class="noscript">Картата изисква JavaScript. Регистърът на храмовете по-долу работи и без него.</p></noscript>
+      <p class="noscript" id="map-fallback" hidden>Този браузър не може да покаже 3D картата (няма WebGL). Всички храмове са в <a href="#register">списъка по-долу</a>.</p>
+      <p class="visually-hidden" role="status" id="sr-status"></p>
 
       <div class="hero" id="hero">
         <h1>Открий храмовете на София в 3D.</h1>
@@ -43,6 +51,11 @@
           <a class="btn btn--secondary" href="#register">Виж всички храмове</a>
         </div>
       </div>
+      <!-- WCAG 2.2.2: всяко движение, което тръгва само и трае над 5 секунди, трябва да може да се спре -->
+      <button class="orbit-toggle" type="button" id="orbit-toggle" data-paused="false" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.4" fill="none"/><path class="i-play" d="M7 5l12 7-12 7z" fill="currentColor"/></svg>
+        <span>Спри въртенето</span>
+      </button>
 
       <!-- Слоеве -->
       <aside class="panel panel--layers" id="layers" aria-label="Слоеве" hidden>
@@ -90,7 +103,7 @@
       </aside>
 
       <!-- Детайли за избрания храм -->
-      <aside class="panel panel--detail" id="detail" aria-live="polite" aria-label="Избран храм" hidden>
+      <aside class="panel panel--detail" id="detail" aria-labelledby="d-name" hidden>
         <div class="panel__head">
           <p class="tag" id="d-faith"></p>
           <button class="iconbtn" type="button" id="d-close" aria-label="Затвори описанието">
@@ -124,7 +137,7 @@
         </div>
       </aside>
       <!-- Детайли за обект от тематичен слой -->
-      <aside class="panel panel--detail" id="poi" aria-live="polite" aria-label="Избран обект" hidden>
+      <aside class="panel panel--detail" id="poi" aria-labelledby="p-name" hidden>
         <div class="panel__head">
           <p class="tag" id="p-kind"></p>
           <button class="iconbtn" type="button" id="p-close" aria-label="Затвори описанието">
@@ -265,6 +278,38 @@
         </div>
       </div>
     </section>
+
+    <!-- Изявление за достъпност (Директива (ЕС) 2016/2102; Launch Bible, гл. 04). Чернова: преди публикуване се допълва с контакт и дата на оценката. -->
+    <section class="section sources access" id="access" aria-labelledby="access-h">
+      <div class="container">
+        <div class="section__head">
+          <h2 id="access-h">Достъпност</h2>
+          <p class="lead">Целта е страницата да отговаря на WCAG 2.2, ниво AA (стандарт EN 301 549).</p>
+        </div>
+        <div class="sources__grid">
+          <div>
+            <h3>Какво работи</h3>
+            <ul>
+              <li>Всичко се ползва и само с клавиатура. Esc затваря панелите.</li>
+              <li>Всички храмове са и в обикновен списък, без карта.</li>
+              <li>Въртенето на картата в началото се спира с бутон и не започва, ако системата е настроена за по-малко движение.</li>
+              <li>Текстът и бутоните отговарят на изискванията за контраст.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Известни ограничения</h3>
+            <ul>
+              <li>3D моделите и надписите върху картата не се четат от екранен четец. Същата информация е в списъка с храмове и в търсачката на картата.</li>
+              <li>Надписите на базовата карта идват от OpenFreeMap и не винаги са на български.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Оценка и сигнали</h3>
+            <p>Оценката е самооценка с автоматична проверка (axe-core) и ръчен преглед с клавиатура, декември 2026 г. Ако нещо не работи за вас, пишете на ОП „Туризъм“ към Столична община.</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -275,11 +320,12 @@
         <li><a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">Сгради: КАИС, АГКК</a></li>
         <li><a href="https://openfreemap.org" target="_blank" rel="noopener">Карта: OpenFreeMap</a>, данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></li>
         <li><a href="#sources">Всички източници и лицензи</a></li>
+        <li><a href="#access">Достъпност</a></li>
       </ul>
     </div>
   </footer>
 
   <script src="vendor/maplibre/maplibre-gl.js"></script>
-  <script type="module" src="js/main.js?v=20261203"></script>
+  <script type="module" src="js/main.js?v=20261203b"></script>
 </body>
 </html>
