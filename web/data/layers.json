@@ -14,7 +14,7 @@
           "file": "muzei.geojson",
           "geometry": "point",
           "style": {
-            "shape": "circle"
+            "icon": "museum"
           },
           "visible": true
         },
@@ -25,7 +25,7 @@
           "file": "galerii.geojson",
           "geometry": "point",
           "style": {
-            "shape": "square"
+            "icon": "gallery"
           },
           "visible": true
         },
@@ -36,7 +36,7 @@
           "file": "teatri.geojson",
           "geometry": "point",
           "style": {
-            "shape": "diamond"
+            "icon": "theatre"
           },
           "visible": true
         },
@@ -47,7 +47,7 @@
           "file": "koncertni_zali.geojson",
           "geometry": "point",
           "style": {
-            "shape": "triangle"
+            "icon": "concert"
           },
           "visible": true
         }
@@ -65,7 +65,7 @@
           "file": "arhitektura.geojson",
           "geometry": "point",
           "style": {
-            "shape": "square"
+            "icon": "landmark"
           },
           "visible": true
         },
@@ -76,7 +76,7 @@
           "file": "pametnici.geojson",
           "geometry": "point",
           "style": {
-            "shape": "triangle"
+            "icon": "monument"
           },
           "visible": true
         },
@@ -87,7 +87,7 @@
           "file": "arheologia.geojson",
           "geometry": "point",
           "style": {
-            "shape": "diamond"
+            "icon": "ruins"
           },
           "visible": true
         }
@@ -105,7 +105,7 @@
           "file": "manastiri.geojson",
           "geometry": "point",
           "style": {
-            "shape": "diamond"
+            "icon": "monastery"
           },
           "visible": true
         }
@@ -129,7 +129,7 @@
           "file": "marshruti.geojson",
           "geometry": "route",
           "style": {
-            "shape": "circle",
+            "icon": "walk",
             "dasharray": null
           },
           "visible": true
@@ -141,7 +141,7 @@
           "file": "poklonnicheski_marshruti.geojson",
           "geometry": "route",
           "style": {
-            "shape": "circle",
+            "icon": "pilgrim",
             "dasharray": [
               2,
               1.5
@@ -163,7 +163,8 @@
           "file": "parkove.geojson",
           "geometry": "polygon",
           "style": {
-            "fillOpacity": 0.35
+            "icon": "park",
+            "fillOpacity": 0.28
           },
           "visible": true
         },
@@ -176,8 +177,7 @@
           "minZoom": 15.5,
           "search": false,
           "style": {
-            "shape": "circle",
-            "radius": 3
+            "icon": "gate"
           }
         }
       ]
@@ -194,12 +194,40 @@
           "file": "turisticheski_centrove.geojson",
           "geometry": "point",
           "style": {
-            "shape": "circle",
-            "radius": 8
+            "icon": "info"
           },
           "visible": true
         }
       ]
+    }
+  ],
+  "sites": [
+    { "features": ["arhitektura:6", "muzei:24"], "cadastre": "68134.402.52.1", "marker": [23.3234, 42.69939] },
+    { "features": ["arhitektura:13"], "cadastre": "68134.100.43.1" },
+    { "features": ["arhitektura:20"], "cadastre": "68134.405.3.4" },
+    { "features": ["arhitektura:24", "galerii:5"], "cadastre": "68134.405.109.2" },
+    { "features": ["arhitektura:2", "muzei:14"], "cadastre": "68134.100.42.2" },
+    { "features": ["arhitektura:19", "koncertni_zali:5"], "footprint": "arhitektura:19", "marker": [23.319033, 42.685302] },
+    { "features": ["marshruti:59"], "cadastre": "68134.100.344.1" },
+    {
+      "features": ["teatri:1", "arhitektura:4", "marshruti:36"],
+      "model": "national-theatre",
+      "footprint": "teatri:1",
+      "marker": [23.326117, 42.694501]
+    },
+    {
+      "features": ["arheologia:6", "muzei:25", "marshruti:51", "marshruti:52"],
+      "underground": true,
+      "website": "https://www.sofiahistorymuseum.bg/bg/obekti/kompleks-serdica"
+    },
+    {
+      "features": ["arheologia:0", "arheologia:4", "arheologia:5", "muzei:7", "muzei:30", "marshruti:0", "marshruti:47", "marshruti:48"],
+      "underground": true
+    },
+    {
+      "features": ["marshruti:54"],
+      "underground": true,
+      "website": "https://www.sofiahistorymuseum.bg/bg/obekti/triagalna-kula-na-serdica"
     }
   ],
   "fields": {

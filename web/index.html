@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Храмовете на София в 3D · София Туризъм</title>
-  <meta name="description" content="Интерактивна 3D карта на храмовете в София: православни, католически, джамия и синагога, с описание, история и маршрут до всеки.">
+  <title>София в 3D · София Туризъм</title>
+  <meta name="description" content="Интерактивна 3D карта на София с кадастрални сгради, храмове, музеи, забележителности, паркове и маршрути.">
   <link href="vendor/fonts/fonts.css" rel="stylesheet">
   <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet">
-  <link href="css/app.css?v=20261203" rel="stylesheet">
+  <link href="css/app.css?v=20261207e" rel="stylesheet">
   <script type="importmap">
     { "imports": {
         "three": "./vendor/three/three.module.js",
@@ -16,7 +16,7 @@
   </script>
 </head>
 <body>
-  <a class="skip" href="#register">Към списъка с храмове</a>
+  <a class="skip" href="#stage">Към картата</a>
 
   <header class="nav" id="top">
     <a class="wordmark" href="#top">София Туризъм</a>
@@ -26,67 +26,80 @@
         <li><a href="#method">Как е направено</a></li>
       </ul>
     </nav>
-    <button class="btn btn--secondary nav__map" type="button" data-explore>Карта</button>
+    <div class="nav__controls">
+      <button class="iconbtn" type="button" id="map-home" aria-label="Начален изглед" title="Начален изглед">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4m-2.5 0a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <button class="btn btn--secondary" type="button" id="show-layers" aria-controls="layers" aria-expanded="false">Слоеве</button>
+    </div>
   </header>
 
   <main>
-    <!-- Начало: самата 3D карта е героят -->
-    <section class="stage" id="stage" aria-label="3D карта на храмовете">
-      <div class="map" id="map" role="application" aria-label="Интерактивна 3D карта на храмовете в София. Списъкът с храмове е в слой „Храмове“ и в регистъра по-долу."></div>
+    <section class="stage" id="stage" aria-labelledby="map-title">
+      <h1 id="map-title" class="visually-hidden">3D карта на София</h1>
+      <div class="map" id="map" role="application" aria-label="Интерактивна 3D карта на София. Потърси туристически обект или го избери от слоевете."></div>
       <noscript><p class="noscript">Картата изисква JavaScript. Регистърът на храмовете по-долу работи и без него.</p></noscript>
 
-      <div class="hero" id="hero">
-        <h1>Открий храмовете на София в 3D.</h1>
-        <p class="lead">Осемнайсет храма в 3D, а около тях музеи, паркове и маршрути.</p>
-        <div class="hero__actions">
-          <button class="btn btn--primary" type="button" data-explore>Разгледай картата</button>
-          <a class="btn btn--secondary" href="#register">Виж всички храмове</a>
-        </div>
-      </div>
+      <p class="map-status" id="map-status" role="status" hidden></p>
 
       <!-- Слоеве -->
       <aside class="panel panel--layers" id="layers" aria-label="Слоеве" hidden>
         <div class="panel__head">
-          <h2 class="panel__title">Карта</h2>
-          <button class="iconbtn" type="button" id="exit-explore" aria-label="Затвори картата и се върни към началото">
+          <h2 class="panel__title">Слоеве</h2>
+          <button class="iconbtn" type="button" id="exit-explore" aria-label="Скрий слоевете">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
           </button>
         </div>
 
-        <fieldset class="group">
-          <legend class="group__legend">
-            <label class="switch switch--major">
-              <input type="checkbox" id="lyr-temples" checked>
-              <span class="switch__track" aria-hidden="true"></span>
-              <span>Храмове</span>
-            </label>
-          </legend>
+        <!-- Търсене: резултатите се показват само при въведен текст, подредени по слоеве -->
+        <div class="finder" role="search">
+          <label class="visually-hidden" for="q">Търси място</label>
+          <svg class="finder__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.6"/></svg>
+          <input type="search" id="q" placeholder="Обект или маршрут" autocomplete="off" aria-controls="finder-list">
+          <div class="finder__results" id="finder-list" aria-live="polite" hidden></div>
+        </div>
+
+        <details class="group" id="grp-temples">
+          <summary class="group__summary">Храмове</summary>
           <div class="group__body" id="temples-sub">
-            <label class="switch"><input type="checkbox" data-faith="orthodox" checked><span class="switch__track" aria-hidden="true"></span><span class="key key--orthodox" aria-hidden="true"></span><span>Православни храмове</span></label>
-            <label class="switch"><input type="checkbox" data-faith="catholic" checked><span class="switch__track" aria-hidden="true"></span><span class="key key--catholic" aria-hidden="true"></span><span>Католически храм</span></label>
-            <label class="switch"><input type="checkbox" data-faith="islam" checked><span class="switch__track" aria-hidden="true"></span><span class="key key--islam" aria-hidden="true"></span><span>Джамия</span></label>
-            <label class="switch"><input type="checkbox" data-faith="jewish" checked><span class="switch__track" aria-hidden="true"></span><span class="key key--jewish" aria-hidden="true"></span><span>Синагога</span></label>
+              <div class="lrow"><label class="switch"><input type="checkbox" data-faith="orthodox"><span class="switch__track" aria-hidden="true"></span><canvas class="map-key" data-icon="orthodox" aria-hidden="true"></canvas><span>Православни храмове</span></label></div>
+              <div class="lrow"><label class="switch"><input type="checkbox" data-faith="catholic"><span class="switch__track" aria-hidden="true"></span><canvas class="map-key" data-icon="catholic" aria-hidden="true"></canvas><span>Католически храм</span></label></div>
+              <div class="lrow"><label class="switch"><input type="checkbox" data-faith="islam"><span class="switch__track" aria-hidden="true"></span><canvas class="map-key" data-icon="islam" aria-hidden="true"></canvas><span>Джамия</span></label></div>
+              <div class="lrow"><label class="switch"><input type="checkbox" data-faith="jewish"><span class="switch__track" aria-hidden="true"></span><canvas class="map-key" data-icon="jewish" aria-hidden="true"></canvas><span>Синагога</span></label></div>
           </div>
-        </fieldset>
+        </details>
 
         <!-- Тематичните слоеве се строят от data/layers.json (js/layers.js) -->
         <div id="theme-layers"></div>
 
-        <fieldset class="group">
-          <legend class="group__legend group__legend--plain">Изглед</legend>
-          <label class="switch"><input type="checkbox" data-layer="temples-3d" checked><span class="switch__track" aria-hidden="true"></span><span>3D модели на храмовете</span></label>
-          <label class="switch"><input type="checkbox" data-layer="temples-points" checked><span class="switch__track" aria-hidden="true"></span><span>Имена на храмовете</span></label>
-          <label class="switch"><input type="checkbox" data-layer="temples-outline" checked><span class="switch__track" aria-hidden="true"></span><span>Очертание на сградата</span></label>
+        <details class="group" id="grp-transport">
+          <summary class="group__summary">Градски транспорт</summary>
+          <div class="group__body group__body--plain">
+            <label class="switch transit-switch--bus"><input type="checkbox" data-transit="bus"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true"></span><span>Автобуси</span></label>
+            <label class="switch transit-switch--trolley"><input type="checkbox" data-transit="trolley"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true"></span><span>Тролеи</span></label>
+            <label class="switch transit-switch--tram"><input type="checkbox" data-transit="tram"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true"></span><span>Трамваи</span></label>
+            <label class="switch transit-switch--metro"><input type="checkbox" data-transit="metro"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true"></span><span>Метро</span></label>
+            <label class="switch"><input type="checkbox" data-transit="live"><span class="switch__track" aria-hidden="true"></span><span class="transit-key transit-key--live" aria-hidden="true"></span><span>Превозни средства на живо</span></label>
+            <p class="transit-status" id="transit-status" role="status" hidden></p>
+            <p class="transit-status" id="transit-load" role="status" hidden></p>
+          </div>
+        </details>
 
-          <label class="switch"><input type="checkbox" data-layer="context" checked><span class="switch__track" aria-hidden="true"></span><span>Околни сгради</span></label>
-          <label class="switch"><input type="checkbox" data-layer="basemap-labels" checked><span class="switch__track" aria-hidden="true"></span><span>Улици и квартали</span></label>
-        </fieldset>
-
-        <div class="finder">
-          <label for="q">Търси място</label>
-          <input type="search" id="q" placeholder="напр. Неделя, музей, Борисова" autocomplete="off">
-          <ol class="finder__list" id="finder-list"></ol>
-        </div>
+        <section class="group">
+          <div class="lrow" id="scan-row">
+            <label class="switch"><input type="checkbox" data-layer="scans-3d"><span class="switch__track" aria-hidden="true"></span><canvas class="map-key" data-icon="scan" aria-hidden="true"></canvas><span>3D сканирания</span></label>
+          </div>
+        </section>
+        <details class="group group--view">
+          <summary class="group__summary">Изглед на картата</summary>
+          <div class="group__body group__body--plain">
+            <label class="switch"><input type="checkbox" data-layer="models-3d" checked><span class="switch__track" aria-hidden="true"></span><span>3D модели на обектите</span></label>
+            <label class="switch"><input type="checkbox" data-layer="temples-points" checked><span class="switch__track" aria-hidden="true"></span><span>Знаци и имена на храмовете</span></label>
+            <label class="switch"><input type="checkbox" data-layer="temples-outline" checked><span class="switch__track" aria-hidden="true"></span><span>Очертание на сградата</span></label>
+            <label class="switch"><input type="checkbox" data-layer="context"><span class="switch__track" aria-hidden="true"></span><span>Кадастрални сгради</span></label>
+            <label class="switch"><input type="checkbox" data-layer="basemap-labels" checked><span class="switch__track" aria-hidden="true"></span><span>Улици и квартали</span></label>
+          </div>
+        </details>
       </aside>
 
       <!-- Детайли за избрания храм -->
@@ -108,6 +121,7 @@
           <a class="btn btn--secondary" id="d-src" href="#" target="_blank" rel="noopener">Във Visit Sofia</a>
         </div>
         <ul class="detail__links" id="d-links"></ul>
+        <section class="nearby" id="d-nearby"></section>
         <p class="detail__text" id="d-desc"></p>
         <details class="detail__more">
           <summary>История</summary>
@@ -133,12 +147,14 @@
         </div>
         <h2 class="detail__name" id="p-name"></h2>
         <p class="detail__addr" id="p-addr"></p>
+        <figure class="photo photo--poi" id="p-photo" hidden><figcaption></figcaption></figure>
         <dl class="facts" id="p-facts"></dl>
         <div class="detail__actions">
           <a class="btn btn--primary" id="p-route" href="#" target="_blank" rel="noopener">Как да стигна</a>
           <a class="btn btn--secondary" id="p-site" href="#" target="_blank" rel="noopener">Сайт на обекта</a>
         </div>
         <ul class="detail__links" id="p-links"></ul>
+        <section class="nearby" id="p-nearby"></section>
         <p class="detail__text" id="p-desc"></p>
         <details class="detail__more" id="p-hist-box">
           <summary>История</summary>
@@ -147,7 +163,7 @@
         <section class="trip" id="p-trip" hidden>
           <h3 class="trip__name" id="p-trip-name"></h3>
           <p class="trip__desc" id="p-trip-desc"></p>
-          <ol class="trip__stops" id="p-stops"></ol>
+          <ol class="objlist trip__stops" id="p-stops"></ol>
           <button class="btn btn--secondary" type="button" id="p-trip-all">Целият маршрут на картата</button>
         </section>
       </aside>
@@ -201,16 +217,15 @@
         <ol class="steps">
           <li>
             <h3>Мястото</h3>
-            <p>Всеки храм е отбелязан там, където го посочва Visit Sofia.</p>
+            <p>Местата и маршрутите са по данни на Visit Sofia, а зелените площи и входовете им са по данни на Столична община.</p>
           </li>
           <li>
             <h3>Сградата</h3>
-            <p>Под всяка точка е намерена сградата на храма в кадастъра. От нея идва очертанието на модела.</p>
-            <p class="steps__note" id="method-counts"><!--gen:counts-->13 в контура, 4 по адрес, 1 най-близки<!--/gen:counts--></p>
+            <p>Сградите в Столична община следват контурите от КАИС. Картата зарежда сградите на плочки при приближаване.</p>
           </li>
           <li>
             <h3>Обемът</h3>
-            <p>Кадастърът дава само етажи, затова куполите, кулите и минаретата са добавени по архитектурата на всеки храм. Височините са приблизителни.</p>
+            <p>Височините на сградите са приблизителни и се изчисляват по етажност. Туристическите модели използват кадастрален контур при съвпадение или условен обем при липса на такъв.</p>
           </li>
         </ol>
       </div>
@@ -233,8 +248,9 @@
               <li>Базова карта: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">сътрудниците на OpenStreetMap</a>, ODbL</li>
               <li>Музеи, галерии, театри, концертни зали, забележителни сгради, паметници, археология, манастири, маршрути и туристически центрове: базата данни на проекта по материали на <a href="https://visitsofia.bg" target="_blank" rel="noopener">Visit Sofia</a></li>
               <li>Паркове, градини и входовете им: базата данни на проекта, по данни на Столична община</li>
+              <li>ЦГМ предоставя <a href="https://urbandata.sofia.bg/dataset/gtfs-static" target="_blank" rel="noopener">трасетата и спирките</a> (CC BY-SA 4.0, трасетата са опростени), <a href="https://urbandata.sofia.bg/dataset/gtfs-vehicle-positions" target="_blank" rel="noopener">живите позиции</a> и <a href="https://urbandata.sofia.bg/dataset/gtfs-trip-updates" target="_blank" rel="noopener">прогнозите за спирките</a> (CC BY 4.0).</li>
               <li>Линиите на маршрутите свързват спирките по ред и не следват улиците.</li>
-              <li>3D моделите на храмовете са стилизирани и създадени за тази карта.</li>
+              <li>Обектите са представени със стилизирани обеми. Гръцката църква е фотограметричен модел от RealityScan.</li>
             </ul>
           </div>
           <div>
@@ -260,7 +276,7 @@
               <li>Шрифтове Prata и Manrope, SIL Open Font License 1.1</li>
             </ul>
             <h3>Поверителност</h3>
-            <p>Страницата не ползва бисквитки и не събира лични данни. Шрифтовете, библиотеките и снимките се зареждат от този сайт. Единствената външна услуга е OpenFreeMap: тя доставя плочките и надписите на базовата карта и така вижда IP адреса на браузъра. Връзките към Visit Sofia, Уикипедия и Google Maps водят навън само при щракване.</p>
+            <p>Страницата не ползва бисквитки и не събира лични данни. OpenFreeMap доставя базовата карта, Wikimedia Commons доставя снимките, а ЦГМ предоставя данни при включване на транспорта на живо. При външна заявка услугата вижда IP адреса на браузъра. Връзките към Visit Sofia, Уикипедия, Google Maps и OpenStreetMap водят навън при щракване.</p>
           </div>
         </div>
       </div>
@@ -280,6 +296,6 @@
   </footer>
 
   <script src="vendor/maplibre/maplibre-gl.js"></script>
-  <script type="module" src="js/main.js?v=20261203"></script>
+  <script type="module" src="js/main.js?v=20261207f"></script>
 </body>
 </html>

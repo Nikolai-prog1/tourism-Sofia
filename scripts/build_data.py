@@ -26,7 +26,6 @@ from html import escape as esc
 import sys
 from pathlib import Path
 
-import shapefile  # pyshp
 from pyproj import CRS, Transformer
 from shapely import STRtree
 from shapely.geometry import Point, Polygon, MultiPolygon, shape as shp_shape
@@ -67,6 +66,8 @@ LAYERS = {
 
 
 def load_buildings(kais: Path):
+    import shapefile  # pyshp
+
     files = sorted(kais.glob("*/*_сгради.shp"))
     if not files:
         sys.exit(f"Няма файлове *_сгради.shp в {kais}")

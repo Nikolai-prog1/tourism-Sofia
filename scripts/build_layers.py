@@ -12,6 +12,9 @@ import re
 import sys
 from pathlib import Path
 
+from shapely.affinity import scale
+from shapely.geometry import Point, shape
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = ROOT.parent / "Data"
 WEB = ROOT / "web"
@@ -87,7 +90,10 @@ def build_layer(src, layer):
     for i, f in enumerate(fc["features"]):
         if not f.get("geometry"):
             continue
-        feats.append({"type": "Feature", "id": i, "properties": props_of(f["properties"], lid),
+        props = props_of(f["properties"], lid)
+        if lid == "parkove" and props.get("unnamed"):
+            continue
+        feats.append({"type": "Feature", "id": i, "properties": props,
                       "geometry": {"type": f["geometry"]["type"], "coordinates": rnd(f["geometry"]["coordinates"], nd)}})
     if geom == "route":
         # линия на всеки маршрут: спирките по реда им (права линия между тях, не уличен маршрут)
@@ -104,6 +110,20 @@ def build_layer(src, layer):
                               "properties": {"route_id": rid, "route_name": stops[0]["properties"]["route_name"], "line": True},
                               "geometry": {"type": "LineString", "coordinates": [s["geometry"]["coordinates"] for s in stops]}})
     return {"type": "FeatureCollection", "features": feats}
+
+
+def add_park_entrances(parks, entrances):
+    lon_scale, lat_scale = 81800, 111000  # метри на градус в София
+    points = {}
+    for f in entrances["features"]:
+        if f["geometry"]["type"] == "Point":
+            lon, lat = f["geometry"]["coordinates"]
+            points[lon, lat] = Point(lon * lon_scale, lat * lat_scale)
+    for park in parks["features"]:
+        boundary = scale(shape(park["geometry"]).boundary, lon_scale, lat_scale, origin=(0, 0))
+        access = [at for at, point in points.items() if boundary.distance(point) <= 30]
+        if access:
+            park["properties"]["entrances"] = access
 
 
 def validate(catalog, built):
@@ -126,7 +146,7 @@ def validate(catalog, built):
             field = flt["field"]
             if not any(field in f["properties"] for l in g["layers"] for f in built.get(l["id"], {"features": []})["features"]):
                 errors.append(f"{g['id']}: полето за филтър {field} липсва в данните")
-    known = set(catalog["fields"]) | {"name", "address", "description", "history", "note", "unnamed", "route_id",
+    known = set(catalog["fields"]) | {"name", "address", "description", "history", "note", "unnamed", "entrances", "route_id",
                                        "route_name", "stop", "stops", "n", "route_description", "line"}
     for lid, fc in built.items():
         for f in fc["features"]:
@@ -149,6 +169,11 @@ def main():
             src = args.data / "Layers" / layer["file"]
             fc = build_layer(src, layer)
             built[layer["id"]] = fc
+    if {"parkove", "parkove_vhodove"} <= built.keys():
+        add_park_entrances(built["parkove"], built["parkove_vhodove"])
+    for g in catalog["groups"]:
+        for layer in g["layers"]:
+            fc = built[layer["id"]]
             out = OUT / layer["file"]
             out.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             print(f"{layer['id']:26} {len(fc['features']):5} обекта  {out.stat().st_size / 1024:7.0f} KB")

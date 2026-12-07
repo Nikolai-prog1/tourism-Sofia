@@ -1,17 +1,14 @@
 // Обща геометрия: проекция lon/lat → метри и четене на CSS токени.
 
-const R = 6378137;
-const D2R = Math.PI / 180;
-
-/** Web Mercator в метри (точна за ъгли; мащабът се коригира с cos(lat) на началото). */
+/** Една и съща проекция и мерна единица за базовата карта и three.js сцената. */
 export function makeProjector(originLon, originLat) {
-  const k = Math.cos(originLat * D2R); // мащаб на Меркатор в точката → реални метри
-  const ox = R * originLon * D2R;
-  const oy = R * Math.log(Math.tan(Math.PI / 4 + (originLat * D2R) / 2));
-  return ([lon, lat]) => [
-    (R * lon * D2R - ox) * k,
-    (R * Math.log(Math.tan(Math.PI / 4 + (lat * D2R) / 2)) - oy) * k,
-  ];
+  const mercator = window.maplibregl.MercatorCoordinate;
+  const origin = mercator.fromLngLat([originLon, originLat]);
+  const unit = origin.meterInMercatorCoordinateUnits();
+  return ([lon, lat]) => {
+    const point = mercator.fromLngLat([lon, lat]);
+    return [(point.x - origin.x) / unit, (origin.y - point.y) / unit];
+  };
 }
 
 export function cssVar(name) {
@@ -25,6 +22,15 @@ const fmtKm = (n) => Number(n).toLocaleString('bg-BG', { maximumFractionDigits: 
 export function metres(a, b) {
   const k = Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180);
   return Math.hypot((a[0] - b[0]) * 111320 * k, (a[1] - b[1]) * 110574);
+}
+
+export function insideRing(x, y, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 }
 
 /** „2,1 км, ~34 мин пеша“ от пл. „Св. Неделя“; над 8 км без пешеходното време. */
