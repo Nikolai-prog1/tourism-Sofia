@@ -49,4 +49,5 @@ export const detailed = {
   'arhitektura:1': () => import('./hotel-bulgaria.js?v=1'), // Хотел и зала „България“ (и 'koncertni_zali:2')
   'arhitektura:5': () => import('./slavyanska-beseda.js?v=1'), // „Славянска беседа“
   'arhitektura:2': () => import('./buyuk-mosque.js?v=1'), // Буюк джамия, НАИМ (и 'muzei:14')
+  'arhitektura:26': () => import('./universiada.js?v=1'), // Зала „Универсиада“ (и 'koncertni_zali:6')
 };
