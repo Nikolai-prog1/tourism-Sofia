@@ -1,10 +1,12 @@
 // София Туризъм: кадастрални плочки, тематични слоеве и 3D модели.
 import * as THREE from 'three';
 import { makeProjector, cssVar, fromCenter, metres } from './geom.js?v=20261207e';
-import * as TH from './layers.js?v=20261207e';
+import * as TH from './layers.js?v=20261208';
 import { buildTemple, addLights } from './temple.js?v=20261203';
-import { addCityLayer, loadCity, omitModeledBuildings } from './city.js?v=20261207b';
-import { createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=20261207e';
+import { addCityLayer, loadCity, omitModeledBuildings } from './city.js?v=20261208';
+import { createCityFacades, FACADES_ZOOM } from './facades.js?v=20261208';
+import { createProceduralFacades } from './procedural-facades.js?v=20261208c';
+import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=20261208b';
 import { legendIcon, paintIcon, registerIcon } from './icons.js?v=20261207c';
 import { loadScan } from './scan.js?v=20261207';
 import { THEATRE_VIEW } from './theatre.js?v=20261207c';
@@ -44,7 +46,7 @@ const getAtlas = once(async () => {
 const searchData = once(() => readJSON('data/search.json?v=20261207e'));
 const getScans = once(async () => (await readJSON('data/scans.json')).scans);
 let landmarks;
-const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=20261207e')));
+const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=20261208c')));
 const temples = new Map(start.temples.map((t) => [t.id, t]));
 const featuredTemples = new Set(temples.keys());
 const featuredKey = 'teatri:1';
@@ -158,7 +160,10 @@ function addTemple(t) {
 }
 const placeModels = createPlaces(themes, project, (l, f, modelAtlas, footprint) => landmarks?.buildLandmark(l, f, modelAtlas, project, footprint));
 const scanGroup = new THREE.Group();
-const modelLayer = threeLayer('models-3d', (scene) => scene.add(templeGroup, placeModels.group, scanGroup));
+const cityFacades = createCityFacades(project, getLandmarks);
+const proceduralFacades = createProceduralFacades(project);
+const modelLayer = threeLayer('models-3d', (scene) =>
+  scene.add(templeGroup, placeModels.group, scanGroup, cityFacades.group, proceduralFacades.group));
 const loadedScans = new Set();
 let scans = [];
 const showScans = once(async () => {
@@ -255,7 +260,7 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
     });
   updateTemples();
   applyLayerToggles();
-  const band = () => (map.getZoom() >= ENTRANCES_ZOOM ? 2 : Number(map.getZoom() >= PLACES_ZOOM));
+  const band = () => [PLACES_ZOOM, ENTRANCES_ZOOM, FACADES_ZOOM].filter((zoom) => map.getZoom() >= zoom).length;
   let zoomBand = band();
   map.on('zoom', () => {
     const next = band();
@@ -263,8 +268,10 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
     zoomBand = next;
     syncModels();
   });
+  map.on('moveend', updateCityFacades);
   wireMapEvents();
   homeView(0);
+  loadLandmarkModels().catch((error) => console.warn('3D забележителности:', error));
   resolve();
 }));
 
@@ -330,12 +337,38 @@ function updateTemples() {
   syncModels();
 }
 
+// Забележителните сгради, манастирите и избраните обекти са с 3D модел винаги.
+// Храм в такава сграда се показва със своя модел, дори вероизповеданието да е изключено.
+const alwaysTemples = new Set();
+const allTempleData = once(() => Promise.all(Object.values(templeData).map((load) => load())));
+const loadLandmarkModels = once(async () => {
+  const ids = new Set([...ALWAYS_LAYERS, ...[...ALWAYS_KEYS].map((key) => key.split(':')[0])]);
+  const layers = [...ids].map((id) => themes.byId[id]).filter(Boolean);
+  await Promise.all([getAtlas(), getLandmarks(), allTempleData(), ...layers.map((l) => l.load())]);
+  const refs = new Set();
+  for (const l of layers) {
+    for (const f of l.data.features) {
+      if (!ALWAYS_LAYERS.has(l.id) && !ALWAYS_KEYS.has(`${l.id}:${f.id}`)) continue;
+      const ref = TH.footprintRef(atlas, l, f);
+      if (ref != null) refs.add(ref);
+    }
+  }
+  for (const [key, ref] of Object.entries(atlas.refs)) {
+    const id = Number(key.slice(2));
+    if (!key.startsWith('t:') || !refs.has(ref) || !temples.has(id)) continue;
+    addTemple(temples.get(id));
+    alwaysTemples.add(id);
+  }
+  layers.forEach((l) => placeModels.addLayer(l, atlas));
+  syncModels();
+});
+
 function syncModels() {
   const occupied = new Set();
   const showModels = modelsOn();
   const refs = atlas?.refs ?? {};
   for (const [id, model] of models) {
-    model.visible = showModels && templeVisible(temples.get(id));
+    model.visible = showModels && (templeVisible(temples.get(id)) || alwaysTemples.has(id));
     if (model.visible && refs[`t:${id}`]) occupied.add(refs[`t:${id}`]);
   }
   if ($('[data-layer="scans-3d"]').checked) {
@@ -346,13 +379,28 @@ function syncModels() {
   }
   const selected = state.poi ? `${state.poi.l.id}:${state.poi.f.id}` : '';
   placeModels.restyle(map.getZoom(), showModels, occupied, selected, state.intro ? featuredKey : '');
+  cityFacades.group.visible = showModels && checked('context') && map.getZoom() >= FACADES_ZOOM;
+  const locations = cityFacades.group.visible ? cityFacades.locations() : [];
   const ids = [...occupied].sort((a, b) => a - b);
-  const next = ids.join(',');
+  proceduralFacades.group.visible = cityFacades.group.visible;
+  proceduralFacades.setDetailed(ids, locations);
+  const next = JSON.stringify([ids, locations]);
   if (cityFilter !== next) {
-    omitModeledBuildings(map, ids);
+    omitModeledBuildings(map, ids, locations);
     if (map.getLayer('context')) cityFilter = next;
   }
   map.triggerRepaint();
+}
+
+function updateCityFacades() {
+  const show = cityFacades.group.visible && map.getLayer('context');
+  const bounds = show ? map.getBounds() : null;
+  cityFacades.update(bounds, atlas?.directory)
+    .then(syncModels)
+    .catch((error) => console.warn('Градски фасади:', error));
+  proceduralFacades.update(bounds, show ? map.getCenter().toArray() : null, atlas, map.getZoom())
+    .then(() => map.triggerRepaint())
+    .catch((error) => console.warn('Процедурни фасади:', error));
 }
 
 function applyThemeVisibility() {
@@ -370,6 +418,15 @@ function applyLayerToggles() {
   });
   setVis(state.baseBuildings, !checked('context') || !map.getLayer('context'));
   applyThemeVisibility();
+  updateCityFacades();
+}
+
+async function loadCityContext(input) {
+  await getAtlas();
+  if (input.checked && !map.getLayer('context')) {
+    addCityLayer(map, atlas);
+    map.moveLayer('context', 'temple-hit');
+  }
 }
 
 async function toggleTheme(l) {
@@ -404,13 +461,7 @@ document.querySelectorAll('[data-layer]').forEach((input) => input.addEventListe
   dismissIntro();
   applyLayerToggles();
   if (input.dataset.layer === 'context') {
-    await loadToggle(input, async () => {
-      await getAtlas();
-      if (input.checked && !map.getLayer('context')) {
-        addCityLayer(map, atlas);
-        map.moveLayer('context', 'temple-hit');
-      }
-    });
+    await loadToggle(input, () => loadCityContext(input));
   } else if (input.dataset.layer === 'scans-3d') {
     await loadToggle(input, showScans);
   }
@@ -550,6 +601,24 @@ $('#map-home').addEventListener('click', async () => {
   closeDetail();
   transport?.hidePopup();
   homeView(reduced ? 0 : 900);
+});
+$('#city-facades-preview').addEventListener('click', async () => {
+  selection++;
+  revealMap();
+  await mapReady;
+  if (state.poi) closePoi();
+  if (state.selected >= 0) closeDetail();
+  if (compact.matches) togglePanel(false);
+  const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
+  map.setPadding({ left, top: 84, right: 28, bottom: 32 });
+  const input = $('[data-layer="context"]');
+  $('[data-layer="models-3d"]').checked = input.checked = true;
+  await loadToggle(input, () => loadCityContext(input));
+  applyLayerToggles();
+  map.flyTo({
+    center: [23.32496, 42.69400], zoom: compact.matches ? 17.25 : 18.05,
+    bearing: 172, pitch: 53, duration: reduced ? 0 : 1100,
+  });
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;

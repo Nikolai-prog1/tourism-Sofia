@@ -18,7 +18,7 @@ const aliases = {
 };
 
 export async function loadThemes() {
-  const catalog = await readJSON('data/layers.json?v=20261207d');
+  const catalog = await readJSON('data/layers.json?v=20261208');
   const layers = [];
   for (const g of catalog.groups) {
     g.hex = cssVar(g.color);

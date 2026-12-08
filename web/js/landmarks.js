@@ -1,8 +1,26 @@
 import * as THREE from 'three';
 import { insideRing } from './geom.js?v=20261207e';
 import { buildTemple } from './temple.js?v=20261203';
-import { landmarkKey } from './layers.js?v=20261207e';
+import { landmarkKey } from './layers.js?v=20261208';
 import { architecture, monuments } from './landmark-designs.js?v=20261207e';
+import { detailed } from './buildings/registry.js?v=20261208c';
+
+const modules = Object.fromEntries(await Promise.all(Object.entries(detailed).map(async ([key, load]) => {
+  try {
+    return [key, await load()];
+  } catch (error) {
+    console.warn(`Модел ${key}:`, error);
+    return [key, null];
+  }
+})));
+
+function detailedModule(layer, feature, atlas) {
+  const key = landmarkKey(layer, feature);
+  if (modules[key]) return modules[key];
+  const ref = atlas?.refs[key] ?? atlas?.refs[`${layer.id}:${feature.id}`];
+  const other = ref == null ? null : Object.keys(modules).find((k) => modules[k] && atlas.refs[k] === ref);
+  return other ? modules[other] : null;
+}
 
 const block = new THREE.BoxGeometry(1, 1, 1);
 const sphere = new THREE.SphereGeometry(0.5, 12, 8);
@@ -40,6 +58,8 @@ function designKey(layer, feature, atlas) {
 }
 
 export function landmarkView(layer, feature, atlas) {
+  const custom = detailedModule(layer, feature, atlas);
+  if (custom) return custom.view ?? null;
   const key = designKey(layer, feature, atlas);
   const spec = architecture[key] ?? monuments[key];
   if (!spec) return null;
@@ -229,6 +249,74 @@ const archFace = (() => {
 const gableFace = new THREE.ExtrudeGeometry(new THREE.Shape([
   new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 1),
 ]), { depth: 1, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 0.5, 0);
+
+function facadeRows(put, rings, spec, front) {
+  for (const [ringIndex, ring] of rings.entries()) {
+    const ccw = THREE.ShapeUtils.area(ring.map(([x, y]) => new THREE.Vector2(x, y))) > 0;
+    const side = ccw === (ringIndex === 0) ? 1 : -1;
+    for (let i = 1; i < ring.length; i++) {
+      const [x, y] = ring[i - 1], [u, v] = ring[i];
+      const dx = u - x, dy = v - y;
+      const length = Math.hypot(dx, dy);
+      if (length < 1.6) continue;
+      const angle = Math.atan2(dy, dx);
+      const nx = side * dy / length, ny = -side * dx / length;
+      const bays = Math.max(1, Math.round(length / spec.bays));
+      const spacing = length / bays;
+      const panel = (shape, color, along, z, width, height, offset, depth) =>
+        put(shape, color, x + dx * along + nx * offset, y + dy * along + ny * offset,
+          z, width, depth, height, angle);
+
+      for (const [z, height, color] of spec.bands ?? []) {
+        panel(block, color, 0.5, z, length + 0.08, height, 0.1, 0.36);
+      }
+      if (spec.pilasters) {
+        const [bottom, top] = spec.pilasters;
+        for (let bay = 0; bay <= bays; bay++) {
+          panel(block, spec.trim, bay / bays, (top + bottom) / 2, 0.31, top - bottom, 0.10, 0.42);
+        }
+      }
+      for (const row of spec.rows) {
+        const { bottom, top, count, glass, cladding, frame: frameColor = spec.trim } = row;
+        const story = (top - bottom) / count;
+        const opening = spacing * row.width;
+        const height = story * row.height;
+        const shape = row.arch ? archFace : block;
+        if (cladding) panel(block, cladding, 0.5, (bottom + top) / 2, length, top - bottom, 0.025, 0.09);
+        for (let level = 0; level < count; level++) {
+          const z = bottom + story * (level + 0.5);
+          for (let bay = 0; bay < bays; bay++) {
+            const at = (bay + 0.5) / bays;
+            panel(shape, frameColor, at, z, opening + 0.11, height + 0.13, 0.10, 0.23);
+            panel(shape, glass, at, z, opening, height, 0.23, 0.06);
+            if (opening > 1.1) {
+              panel(block, frameColor, at, z - height * (row.arch ? 0.09 : 0), 0.056, height * (row.arch ? 0.81 : 0.97), 0.27, 0.07);
+            }
+            if (row.arch) panel(block, spec.trim, at, z - height * 0.52, opening + 0.25, 0.14, 0.17, 0.42);
+          }
+        }
+      }
+    }
+  }
+
+  if (!spec.entrance) return;
+  const { count, width, height, balcony, canopy } = spec.entrance;
+  const span = Math.min(width, front.length * 0.92);
+  const bay = span / count;
+  for (let i = 0; i < count; i++) {
+    const x = front.x + bay * (i - (count - 1) / 2);
+    put(block, spec.trim, x, front.y + 0.20, height / 2, bay * 0.85, 0.52, height);
+    put(block, dark, x, front.y + 0.48, height / 2, bay * 0.68, 0.12, height * 0.88);
+    if (balcony) {
+      put(block, spec.trim, x, front.y + 0.55, balcony, bay * 0.82, 1.16, 0.24);
+      put(block, spec.trim, x, front.y + 1.10, balcony + 0.68, bay * 0.82, 0.20, 0.16);
+      for (const offset of [-0.33, -0.17, 0, 0.17, 0.33]) {
+        put(block, spec.trim, x + bay * offset, front.y + 1.0, balcony + 0.33, 0.14, 0.27, 0.65);
+      }
+    }
+  }
+  if (canopy) put(block, spec.trim, front.x, front.y + canopy / 2, height + 0.22, span, canopy, 0.3);
+}
 
 function windows(put, rings, spec) {
   const story = spec.h / spec.floors;
@@ -443,7 +531,8 @@ function civicBuilding(rings, spec) {
   }
 
   section(group, plan, 0, h, stone, cover);
-  windows(put, plan, spec);
+  if (spec.rows) facadeRows(put, plan, spec, front);
+  else windows(put, plan, spec);
   const span = Math.min(w * 0.68, front.length * 0.94);
   const rise = Math.min(4.4, Math.max(1.4, Math.min(w, d) * 0.13));
   const mansard = spec.form === 'mansard';
@@ -724,6 +813,14 @@ function monument(spec) {
 }
 
 export function buildLandmark(layer, feature, atlas, project, footprint) {
+  const custom = detailedModule(layer, feature, atlas);
+  if (custom) {
+    try {
+      return custom.build(footprint ?? { at: feature.geometry.coordinates, rings: null }, project);
+    } catch (error) {
+      console.warn(`Модел ${layer.id}:${feature.id}:`, error);
+    }
+  }
   const id = designKey(layer, feature, atlas);
   if (monuments[id]) return monument(monuments[id]);
   const origin = footprint?.at ?? feature.geometry.coordinates;
@@ -736,4 +833,11 @@ export function buildLandmark(layer, feature, atlas, project, footprint) {
   const spec = architecture[id];
   if (!spec) return null;
   return civicBuilding(rings ?? [rect(0, 0, ...(spec.size ?? [22, 16]))], spec);
+}
+
+export function buildFacadeBuilding(building, project) {
+  const model = civicBuilding(localRings(building, building.at, project), building.design);
+  model.name = building.id;
+  model.position.set(...project(building.at), 0);
+  return model;
 }
