@@ -65,7 +65,7 @@ const getPhotos = once(async () => {
 });
 const photoOfTemple = (t) => placePhotos.get(`t:${t.id}`)?.[0] ?? wiki[t.id]?.photo;
 let transport;
-const transportModule = once(() => import('./transport.js?v=20261208a'));
+const transportModule = once(() => import('./transport.js?v=20261208b'));
 const getTransport = once(async () => {
   const [{ createTransport }] = await Promise.all([transportModule(), mapReady]);
   return (transport = createTransport(map, { Popup: maplibregl.Popup, status: $('#transit-status'), label: C.label, halo: C.halo }));

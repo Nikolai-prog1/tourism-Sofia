@@ -17,8 +17,8 @@ const attribution = '<a href="https://urbandata.sofia.bg/dataset/gtfs-static">Ц
 const timeLabel = new Intl.DateTimeFormat('bg-BG', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Sofia' });
 const byLine = new Intl.Collator('bg', { numeric: true });
 const maxAge = 90;
-const liveInterval = 500; // позициите на превозните средства се теглят на всеки половин секунда
-const glide = 450; // маркерите стигат новото място преди следващото опресняване
+const liveInterval = 1000; // пакетът на ЦГМ се сглобява веднъж в секунда (проверено 08.12.2026)
+const glide = 900; // маркерите стигат новото място преди следващото опресняване
 
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
