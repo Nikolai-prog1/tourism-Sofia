@@ -28,4 +28,5 @@ export const detailed = {
   'arhitektura:16': () => import('./tzum.js?v=1'), // ЦУМ
   'arhitektura:15': () => import('./halls.js?v=1'), // Централни хали
   'arhitektura:6': () => import('./mineral-bath.js?v=1'), // Минерална баня, Регионален исторически музей
+  'arhitektura:21': () => import('./opera.js?v=1'), // Софийска опера и балет
 };
