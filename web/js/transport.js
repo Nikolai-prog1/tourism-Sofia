@@ -17,7 +17,8 @@ const attribution = '<a href="https://urbandata.sofia.bg/dataset/gtfs-static">Ц
 const timeLabel = new Intl.DateTimeFormat('bg-BG', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Sofia' });
 const byLine = new Intl.Collator('bg', { numeric: true });
 const maxAge = 90;
-const liveInterval = 10000;
+const liveInterval = 500; // позициите на превозните средства се теглят на всеки половин секунда
+const glide = 450; // маркерите стигат новото място преди следващото опресняване
 
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -271,7 +272,7 @@ export function createTransport(map, { Popup, status, label, halo }) {
       const begin = performance.now();
       let drawn = begin;
       const step = (time) => {
-        const ratio = Math.min(1, (time - begin) / 880);
+        const ratio = Math.min(1, (time - begin) / glide);
         if (ratio === 1 || time - drawn >= 48) {
           draw(ratio);
           drawn = time;
