@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { makeProjector, cssVar, fromCenter, metres } from './geom.js?v=20261207e';
 import * as TH from './layers.js?v=20261208';
-import { buildTemple, addLights } from './temple.js?v=20261203';
+import { buildTemple, addLights } from './temple.js?v=20261208';
 import { addCityLayer, loadCity, omitModeledBuildings } from './city.js?v=20261208';
 import { createCityFacades, FACADES_ZOOM } from './facades.js?v=20261208';
 import { createProceduralFacades } from './procedural-facades.js?v=20261208c';
@@ -46,7 +46,7 @@ const getAtlas = once(async () => {
 const searchData = once(() => readJSON('data/search.json?v=20261207e'));
 const getScans = once(async () => (await readJSON('data/scans.json')).scans);
 let landmarks;
-const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=20261208h')));
+const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=20261208i')));
 const temples = new Map(start.temples.map((t) => [t.id, t]));
 const featuredTemples = new Set(temples.keys());
 const featuredKey = 'teatri:1';

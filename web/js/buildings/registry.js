@@ -47,4 +47,5 @@ export const detailed = {
   'arhitektura:6': () => import('./mineral-bath.js?v=1'), // Минерална баня, Регионален исторически музей
   'arhitektura:21': () => import('./opera.js?v=1'), // Софийска опера и балет
   'arhitektura:1': () => import('./hotel-bulgaria.js?v=1'), // Хотел и зала „България“ (и 'koncertni_zali:2')
+  'arhitektura:5': () => import('./slavyanska-beseda.js?v=1'), // „Славянска беседа“
 };
