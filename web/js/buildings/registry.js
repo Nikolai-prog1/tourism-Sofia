@@ -10,6 +10,7 @@
 // Ключът е записът от тематичния слой. Моделът важи и за другите записи в същия кадастрален
 // контур (например 'arhitektura:24' покрива и 'galerii:5').
 export const detailed = {
+  'arhitektura:19': () => import('./ndk.js?v=1'), // Национален дворец на културата (и 'koncertni_zali:5')
   't:1311': () => import('./boyana.js?v=1'), // Боянска църква
   'manastiri:0': () => import('./monastery-bistritsa.js?v=1'),
   'manastiri:1': () => import('./monastery-buhovo.js?v=1'),
