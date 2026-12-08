@@ -1,11 +1,22 @@
 // Приблизителни 3D модели на туристическите обекти. Размерите са в метри.
 import * as THREE from 'three';
 import { insideRing } from './geom.js?v=20261207e';
-import { footprintRef, isUnderground, landmarkKey, siteOf } from './layers.js?v=20261207e';
+import { footprintRef, isUnderground, landmarkKey, siteOf } from './layers.js?v=20261208';
 import { buildNationalTheatre } from './theatre.js?v=20261207c';
 
 export const PLACES_ZOOM = 15.5;
 export const ENTRANCES_ZOOM = 16.5;
+
+// Тези обекти са с 3D модел винаги, независимо от слоевете и мащаба.
+export const ALWAYS_LAYERS = new Set(['arhitektura', 'manastiri']);
+export const ALWAYS_KEYS = new Set([
+  'teatri:1', // Народен театър „Иван Вазов“
+  'galerii:5', 'galerii:6', // „Квадрат 500“ и „Двореца“
+  'muzei:2', 'muzei:16', // Боянската църква и НИМ
+  'koncertni_zali:0', 'koncertni_zali:5', // Арена 8888 и НДК
+]);
+// В тези слоеве останалите обекти са само точки с изскачащ прозорец.
+const POINTS_ONLY = new Set(['muzei', 'galerii', 'teatri', 'koncertni_zali']);
 
 const designs = {
   museum: { size: [10, 7, 6], wall: '#e8d6ba', roof: '#936752' },
@@ -177,6 +188,11 @@ export function createPlaces(themes, project, customModel) {
     const footprint = atlas?.footprints[ref];
     const id = footprint ? `ref:${ref}` : landmarkKey(layer, f);
     const kind = layer.style?.icon;
+    const always = ALWAYS_LAYERS.has(layer.id) || ALWAYS_KEYS.has(key);
+    if (POINTS_ONLY.has(layer.id) && !always) {
+      records.add(key);
+      return;
+    }
     if (!buildings.has(id)) {
       const special = siteOf(layer, f)?.model === 'national-theatre' && footprint
         ? buildNationalTheatre(footprint, project) : customModel(layer, f, atlas, footprint);
@@ -187,7 +203,7 @@ export function createPlaces(themes, project, customModel) {
       group.add(model);
       buildings.set(id, { model, ref, entries: [] });
     }
-    buildings.get(id).entries.push({ key, layer: layer.id, route: f.properties.route_name });
+    buildings.get(id).entries.push({ key, layer: layer.id, route: f.properties.route_name, always });
     records.add(key);
   }
 
@@ -211,8 +227,8 @@ export function createPlaces(themes, project, customModel) {
         if (models) models.visible = show && zoom >= minZoom && themes.on.has(id);
       }
       for (const { model, ref, entries } of buildings.values()) {
-        model.visible = show && !occupied.has(ref) && entries.some(({ key, layer, route }) =>
-          key === selected || key === featured
+        model.visible = show && !occupied.has(ref) && entries.some(({ key, layer, route, always }) =>
+          always || key === selected || key === featured
           || (zoom >= PLACES_ZOOM && themes.on.has(layer) && (!route || !themes.route || themes.route === route)));
         if (model.visible && ref != null) occupied.add(ref);
       }

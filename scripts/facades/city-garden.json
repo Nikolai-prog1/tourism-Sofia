@@ -1,0 +1,82 @@
+{
+  "buildings": [
+    {
+      "id": "grand-hotel-sofia",
+      "name": "Гранд хотел София",
+      "address": "ул. „Ген. Гурко“ 1",
+      "locations": [[23.3247138, 42.6941209]],
+      "baseHeight": 27,
+      "sources": [
+        "https://commons.wikimedia.org/wiki/File:Grand_Hotel_Sofia_(23997046158).jpg"
+      ],
+      "design": {
+        "face": 39, "h": 27, "stone": "#d2c0a3", "trim": "#e1d3bc", "cover": "#62716a", "roof": "flat", "bays": 3.2,
+        "rows": [
+          {"bottom": 0.55, "top": 6.4, "count": 2, "width": 0.62, "height": 0.58, "glass": "#586c6c"},
+          {"bottom": 6.5, "top": 25.8, "count": 7, "width": 0.92, "height": 0.76, "glass": "#49645d", "cladding": "#65776b", "frame": "#7d8d80"}
+        ],
+        "bands": [[6.37, 0.34, "#ddd0b8"], [25.9, 0.45, "#82918a"], [26.75, 0.4, "#52625b"]],
+        "entrance": {"count": 3, "width": 9, "height": 3.4, "canopy": 2.8}
+      }
+    },
+    {
+      "id": "telephone-palace",
+      "name": "Телефонна палата",
+      "address": "ул. „Ген. Гурко“ 2–4",
+      "locations": [[23.3242596, 42.6936965], [23.32385, 42.6938]],
+      "baseHeight": 15,
+      "sources": [
+        "https://commons.wikimedia.org/wiki/File:Telefonna_palata_Sofia_2012_PD_2.jpg"
+      ],
+      "design": {
+        "face": 39, "h": 15.4, "stone": "#c6bbac", "trim": "#ded4c6", "cover": "#6d7069", "roof": "flat", "bays": 3.9,
+        "rows": [
+          {"bottom": 0.7, "top": 4.3, "count": 1, "width": 0.61, "height": 0.79, "glass": "#5c5952"},
+          {"bottom": 4.45, "top": 12.75, "count": 3, "width": 0.68, "height": 0.70, "glass": "#70858e"}
+        ],
+        "bands": [[0.59, 0.24, "#a99e91"], [4.25, 0.24, "#dbcebd"], [12.85, 0.24, "#ccbeac"], [15.05, 0.45, "#b8aa96"]],
+        "pilasters": [0.95, 12.65],
+        "entrance": {"count": 3, "width": 10.1, "height": 3.02, "balcony": 4.2}
+      }
+    },
+    {
+      "id": "commerce-chamber",
+      "name": "Бивша Търговско-индустриална камара",
+      "address": "ул. „Дякон Игнатий“ 9",
+      "locations": [[23.3254069, 42.6939765]],
+      "baseHeight": 9,
+      "sources": [
+        "https://commons.wikimedia.org/wiki/File:Bulgaria-Ministry-Transportation.JPG"
+      ],
+      "design": {
+        "face": 302, "h": 14.2, "stone": "#e4d4b8", "trim": "#f0e2c9", "cover": "#6d6c61", "roof": "hip", "bays": 3.45,
+        "rows": [
+          {"bottom": 0.6, "top": 4.25, "count": 1, "width": 0.53, "height": 0.55, "glass": "#566566", "cladding": "#c9bba2"},
+          {"bottom": 4.58, "top": 10.8, "count": 1, "width": 0.65, "height": 0.82, "glass": "#6e8d95", "arch": true},
+          {"bottom": 10.8, "top": 13.65, "count": 1, "width": 0.48, "height": 0.70, "glass": "#71868b"}
+        ],
+        "bands": [[0.61, 0.26, "#b5aa96"], [1.46, 0.09, "#e1d1b6"], [2.26, 0.09, "#e1d1b6"], [3.06, 0.09, "#e1d1b6"], [4.45, 0.34, "#eedfc5"], [13.94, 0.42, "#c7b697"]],
+        "entrance": {"count": 1, "width": 3.4, "height": 3.86}
+      }
+    },
+    {
+      "id": "ignatiy-11",
+      "name": "Административна сграда на ул. „Дякон Игнатий“ 11",
+      "address": "ул. „Дякон Игнатий“ 11",
+      "locations": [[23.3252902, 42.6937443]],
+      "baseHeight": 54,
+      "sources": [
+        "https://commons.wikimedia.org/wiki/File:DyakonIgnatiyStreet-Sofia.jpg",
+        "https://commons.wikimedia.org/wiki/File:Grand_Hotel_Sofia_(23997046158).jpg"
+      ],
+      "design": {
+        "face": 302, "h": 54, "stone": "#a7aaa7", "trim": "#bec3be", "cover": "#696f6d", "roof": "flat", "bays": 2.35,
+        "rows": [
+          {"bottom": 0.45, "top": 3.4, "count": 1, "width": 0.78, "height": 0.75, "glass": "#596666"},
+          {"bottom": 3.45, "top": 53.55, "count": 17, "width": 0.94, "height": 0.72, "glass": "#596d74", "frame": "#a5afaa"}
+        ],
+        "bands": [[3.48, 0.35, "#b5b7b2"], [53.8, 0.42, "#848e89"]]
+      }
+    }
+  ]
+}

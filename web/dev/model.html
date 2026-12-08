@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <title>Преглед на модел</title>
+  <style>html, body { margin: 0; height: 100%; background: #eef0ec; } canvas { display: block; }
+    #info { position: fixed; left: 10px; top: 8px; font: 13px system-ui; color: #333; }</style>
+  <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
+</head>
+<body>
+<div id="info"></div>
+<script type="module">
+// Разработка: web/dev/model.html?key=arhitektura:18&az=200&el=25&dist=90
+// az е посоката, от която гледа камерата (градуси от север по часовника), el е наклонът.
+import * as THREE from 'three';
+import { detailed } from '../js/buildings/registry.js';
+
+const q = new URLSearchParams(location.search);
+const key = q.get('key');
+const manifest = await (await fetch('../data/city/manifest.json', { cache: 'no-store' })).json();
+const footprint = manifest.footprints[manifest.refs[key]];
+const [lon0, lat0] = footprint.at;
+const k = Math.cos(lat0 * Math.PI / 180) * Math.PI / 180 * 6378137;
+const project = ([lon, lat]) => [(lon - lon0) * k, (lat - lat0) * Math.PI / 180 * 6378137];
+const module = await detailed[key]();
+const model = module.build(footprint, project);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#eef0ec');
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfc4, 1.5));
+const sun = new THREE.DirectionalLight(0xfff4e2, 2.4); sun.position.set(-0.5, -0.9, 1.3); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xdfe8ff, 0.6); fill.position.set(0.7, 0.6, 0.5); scene.add(fill);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: '#e4e2da' }));
+ground.position.z = -0.02; scene.add(ground);
+for (const ring of footprint.rings) {
+  const pts = ring.map((p) => new THREE.Vector3(...project(p), 0.03));
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#d0302a' })));
+}
+scene.add(model);
+const box = new THREE.Box3().setFromObject(model);
+const centre = box.getCenter(new THREE.Vector3());
+const size = box.getSize(new THREE.Vector3());
+const az = THREE.MathUtils.degToRad(+(q.get('az') ?? 200)), el = THREE.MathUtils.degToRad(+(q.get('el') ?? 28));
+const dist = +(q.get('dist') ?? Math.max(size.x, size.y, size.z) * 1.6);
+const camera = new THREE.PerspectiveCamera(+(q.get('fov') ?? 35), innerWidth / innerHeight, 0.5, 3000);
+camera.up.set(0, 0, 1);
+camera.position.set(centre.x + dist * Math.cos(el) * Math.sin(az), centre.y + dist * Math.cos(el) * Math.cos(az), centre.z + dist * Math.sin(el));
+camera.lookAt(centre);
+let meshes = 0, triangles = 0;
+model.traverse((o) => { if (o.isMesh) { meshes++; triangles += o.geometry.attributes.position.count / 3; } });
+document.getElementById('info').textContent = `${key} · ${meshes} меша · ${Math.round(triangles)} триъгълника · ${size.x.toFixed(1)}×${size.y.toFixed(1)}×${size.z.toFixed(1)} м`;
+renderer.render(scene, camera);
+window.ready = true;
+</script>
+</body>
+</html>

@@ -210,6 +210,10 @@
     { "features": ["arhitektura:19", "koncertni_zali:5"], "footprint": "arhitektura:19", "marker": [23.319033, 42.685302] },
     { "features": ["marshruti:59"], "cadastre": "68134.100.344.1" },
     {
+      "features": ["arhitektura:22"],
+      "footprint": "t:1322"
+    },
+    {
       "features": ["teatri:1", "arhitektura:4", "marshruti:36"],
       "model": "national-theatre",
       "footprint": "teatri:1",

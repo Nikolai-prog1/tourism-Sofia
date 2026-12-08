@@ -42,9 +42,10 @@ export function addCityLayer(map, atlas) {
   });
 }
 
-export function omitModeledBuildings(map, ids) {
+export function omitModeledBuildings(map, ids, locations = []) {
   if (!map.getLayer('context')) return;
-  map.setFilter('context', ids.length
-    ? ['!', ['in', ['coalesce', ['get', 'model'], 0], ['literal', ids]]]
-    : null);
+  const filters = [];
+  if (ids.length) filters.push(['!', ['in', ['coalesce', ['get', 'model'], 0], ['literal', ids]]]);
+  if (locations.length) filters.push(['!=', ['distance', { type: 'MultiPoint', coordinates: locations }], 0]);
+  map.setFilter('context', filters.length ? ['all', ...filters] : null);
 }
