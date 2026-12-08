@@ -1055,5 +1055,53 @@
     "author": "Spiritia",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "features": [
+      "galerii:2"
+    ],
+    "file": "UBA-Exhibition-hall.jpg",
+    "width": 1000,
+    "height": 667,
+    "author": "Edal Anton Lefterov",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "hash": "17"
+  },
+  {
+    "features": [
+      "arheologia:3"
+    ],
+    "file": "Sofia Feb 2020 00 08 30 737000.jpeg",
+    "width": 4032,
+    "height": 3024,
+    "author": "Robot8A",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "hash": "d7"
+  },
+  {
+    "features": [
+      "pametnici:1"
+    ],
+    "file": "Streets in Sofia b 2009 20090406 122.JPG",
+    "width": 2848,
+    "height": 4272,
+    "author": "Apostoloff",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "hash": "79"
+  },
+  {
+    "features": [
+      "pametnici:1"
+    ],
+    "file": "Streets in Sofia b 2009 20090406 121.JPG",
+    "width": 2848,
+    "height": 4272,
+    "author": "Apostoloff",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "hash": "64"
   }
 ]
