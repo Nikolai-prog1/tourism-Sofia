@@ -24,6 +24,12 @@ OUT = WEB / "data" / "layers"
 # атрибут в източника → име в сайта (останалите се изпускат)
 COMMON = {"name": "name", "address": "address", "description": "description", "historical_information": "history"}
 EXTRA = ["phone", "email", "website", "opening_hours", "price_range", "seating_capacity", "district", "public_transport"]
+POINT_CORRECTIONS = {
+    # Старият запис е на хълма североизточно от комплекса. Сверено с КАИС 00357.5248.3.38.
+    ("manastiri", "Курилски манастир Св. Иван Рилски"): [23.368413, 42.829022],
+    # Входът на комплекса е южно от жилищната зона, близо до двете църкви.
+    ("manastiri", "Кремиковки манастир Свети Георги"): [23.50703, 42.79721],
+}
 PARK_KIND = {"Зп": "Парк", "Тго": "Градина", "Тзсп": "Специална зелена площ"}
 
 
@@ -93,8 +99,10 @@ def build_layer(src, layer):
         props = props_of(f["properties"], lid)
         if lid == "parkove" and props.get("unnamed"):
             continue
+        geometry = f["geometry"]
+        coords = POINT_CORRECTIONS.get((lid, props.get("name"))) if geometry["type"] == "Point" else None
         feats.append({"type": "Feature", "id": i, "properties": props,
-                      "geometry": {"type": f["geometry"]["type"], "coordinates": rnd(f["geometry"]["coordinates"], nd)}})
+                      "geometry": {"type": geometry["type"], "coordinates": rnd(coords or geometry["coordinates"], nd)}})
     if geom == "route":
         # линия на всеки маршрут: спирките по реда им (права линия между тях, не уличен маршрут)
         routes = {}

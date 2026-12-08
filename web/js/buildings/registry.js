@@ -10,6 +10,22 @@
 // Ключът е записът от тематичния слой. Моделът важи и за другите записи в същия кадастрален
 // контур (например 'arhitektura:24' покрива и 'galerii:5').
 export const detailed = {
+  'manastiri:0': () => import('./monastery-bistritsa.js?v=1'),
+  'manastiri:1': () => import('./monastery-buhovo.js?v=1'),
+  'manastiri:2': () => import('./monastery-divotino.js?v=1'),
+  'manastiri:3': () => import('./monastery-dragalevtsi.js?v=1'),
+  'manastiri:4': () => import('./monastery-german.js?v=1'),
+  'manastiri:5': () => import('./monastery-gorna-banya.js?v=1'),
+  'manastiri:6': () => import('./monastery-gorni-bogrov.js?v=1'),
+  'manastiri:7': () => import('./monastery-kladnitsa.js?v=1'),
+  'manastiri:8': () => import('./monastery-kokalyane.js?v=1'),
+  'manastiri:9': () => import('./monastery-kremikovtsi.js?v=1'),
+  'manastiri:10': () => import('./monastery-kurilo.js?v=1'),
+  'manastiri:11': () => import('./monastery-lozen.js?v=1'),
+  'manastiri:12': () => import('./monastery-obradovtsi.js?v=1'),
+  'manastiri:13': () => import('./monastery-podgumer.js?v=1'),
+  'manastiri:14': () => import('./monastery-seslavtsi.js?v=1'),
+  'manastiri:15': () => import('./monastery-zemen.js?v=1'),
   'arhitektura:14': () => import('./architects-house.js?v=3'),
   'arhitektura:27': () => import('./synod-palace.js?v=3'),
   'arhitektura:18': () => import('./parliament.js?v=1'), // Народно събрание
