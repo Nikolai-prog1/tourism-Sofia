@@ -3,6 +3,7 @@
 // Единици: метри, z нагоре, (0,0) = центроидът на сградата.
 import * as THREE from 'three';
 import { specFor } from './models.js';
+import { build as buildBoyana } from './buildings/boyana.js?v=1';
 
 export const COLORS = {
   cream: '#EEE4D0', white: '#F6F3EE', ochre: '#E6C99A', brick: '#BC6A4E', stonebrick: '#CFA586',
@@ -341,6 +342,7 @@ function obb(ring) {
  * @returns THREE.Group с userData.height (най-високата точка, м)
  */
 export function buildTemple(ring, t) {
+  if (t.id === 1311 && t.building?.centroid) return buildBoyana({ at: t.building.centroid });
   const F = obb(ring);
   const spec = specFor(t, F);
   const root = new THREE.Group();
