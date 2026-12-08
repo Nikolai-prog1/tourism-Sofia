@@ -46,7 +46,7 @@ const getAtlas = once(async () => {
 const searchData = once(() => readJSON('data/search.json?v=20261207e'));
 const getScans = once(async () => (await readJSON('data/scans.json')).scans);
 let landmarks;
-const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=20261208g')));
+const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=20261208h')));
 const temples = new Map(start.temples.map((t) => [t.id, t]));
 const featuredTemples = new Set(temples.keys());
 const featuredKey = 'teatri:1';

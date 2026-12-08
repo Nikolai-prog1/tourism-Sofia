@@ -203,6 +203,7 @@
   ],
   "sites": [
     { "features": ["arhitektura:6", "muzei:24"], "cadastre": "68134.402.52.1", "marker": [23.3234, 42.69939] },
+    { "features": ["arhitektura:1", "koncertni_zali:2"], "cadastre": "68134.100.123.1" },
     { "features": ["arhitektura:13"], "cadastre": "68134.100.43.1" },
     { "features": ["arhitektura:20"], "cadastre": "68134.405.3.4" },
     { "features": ["arhitektura:24", "galerii:5"], "cadastre": "68134.405.109.2" },
