@@ -51,4 +51,5 @@ export const detailed = {
   'arhitektura:2': () => import('./buyuk-mosque.js?v=1'), // Буюк джамия, НАИМ (и 'muzei:14')
   'arhitektura:26': () => import('./universiada.js?v=1'), // Зала „Универсиада“ (и 'koncertni_zali:6')
   'arhitektura:3': () => import('./festivalna.js?v=1'), // Зала „Фестивална“
+  'arhitektura:25': () => import('./tv-tower.js?v=1'), // Телевизионна кула
 };
