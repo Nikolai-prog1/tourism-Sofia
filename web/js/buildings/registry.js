@@ -26,4 +26,5 @@ export const detailed = {
   'arhitektura:23': () => import('./drawing-school.js?v=1'), // Държавно рисувално училище
   'muzei:16': () => import('./nim.js?v=1'), // Национален исторически музей
   'arhitektura:16': () => import('./tzum.js?v=1'), // ЦУМ
+  'arhitektura:15': () => import('./halls.js?v=1'), // Централни хали
 };
