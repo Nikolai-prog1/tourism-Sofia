@@ -1,10 +1,12 @@
 // Държавно рисувално училище, днес Национална художествена академия (ул. „Шипка“ 1).
 // Червена мазилка с бели корнизи, двойни арковидни прозорци с барокови фронтончета
-// и ъглова кула с купол към „Цар Освободител“ и „Шипка“.
+// и кула с купол. Главната фасада е на юг, към градината „Св. Климент Охридски“: среден ризалит
+// с извит щит в източната част и кулата отпред на западното крило (квадратът 6 × 6 м в контура),
+// сверено по снимки 01 и 05 и по картата на OpenStreetMap.
 import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
 
 const AXIS = -15.2;
-export const view = { bearing: 200, pitch: 60, maxZoom: 19 };
+export const view = { bearing: 20, pitch: 60, maxZoom: 19 };
 
 const palette = {
   wall: '#b5524a', trim: '#f2ece0', base: '#a39b8f', roof: { color: '#7d9686', roughness: 0.55 },
@@ -48,19 +50,19 @@ export function build(footprint) {
   for (const f of outline(P, ring, 2)) facade(f, P);
   P.hip('roof', -0.3, 2.9, EAVE, 31.2, 11.8, 3.4, 20, 1.2);
   P.hip('roof', -8.8, -7, EAVE, 13.2, 11.8, 2.6, 2, 3);
-  for (const [x, y] of [[-9, 2.9], [-2, 5.6], [5, 0.2], [11, 2.9], [-8.8, -9]]) {
+  for (const [x, y] of [[-9, 2.9], [-2, 5.6], [5, 0.2], [11, 2.9], [-13.6, -4.5]]) {
     P.box('chimney', x, y, EAVE + 1.5, 1.0, 1.0, 3.0);
     P.box('trim', x, y, EAVE + 4.5, 1.2, 1.2, 0.25);
   }
 
-  // Средният ризалит към парка с извит щит.
-  const mid = P.wall([3.2, 8.6], [-3.6, 8.6]);
+  // Средният ризалит към градината (на юг) с извит щит.
+  const mid = P.wall([2.4, -2.8], [9.2, -2.8]);
   mid.box('wall', 3.4, -0.1, 0, 6.8, 0.6, EAVE + 0.4);
   band(mid, 'trim', EAVE - 0.6, 0.9, 0.9);
   band(mid, 'base', 0, 1.4, 0.45);
   band(mid, 'trim', 6.0, 0.45, 0.45);
   for (const u of [0.3, 6.5]) mid.box('trim', u, 0.3, 1.4, 0.6, 0.2, EAVE - 2.0);
-  bifora(P.wall([3.2, 8.82], [-3.6, 8.82]), 3.4, 7.0, 3.1, false);
+  bifora(P.wall([2.4, -3.02], [9.2, -3.02]), 3.4, 7.0, 3.1, false);
   mid.sphere('trim', 3.4, 0.3, 11.8, 0.55, 0.1, 0.55);
   mid.panel('wall', [[0, 0], [6.8, 0], [6.8, 1.0], [5.6, 1.6], [4.6, 2.5], [3.4, 2.9], [2.2, 2.5], [1.2, 1.6], [0, 1.0]].map(([x, z]) => [x, EAVE + 0.4 + z]), 0.1, 0.6);
   mid.panel('trim', [[-0.2, 0], [7.0, 0], [7.0, 1.15], [5.7, 1.8], [4.6, 2.75], [3.4, 3.15], [2.2, 2.75], [1.1, 1.8], [-0.2, 1.15]].map(([x, z]) => [x, EAVE + 0.4 + z]), 0.05, 0.5);
@@ -70,10 +72,10 @@ export function build(footprint) {
   for (const u of [1.9, 4.9]) mid.column('trim', u, 0.7, 0, 0.2, 4.4);
   mid.box('trim', 3.4, 0.8, 4.4, 4.0, 0.8, 0.35);
 
-  // Ъгловата кула с купол и фенер.
-  const [tx, ty] = [13.4, 6.8];
-  P.box('wall', tx, ty, 0, 4.6, 4.6, EAVE + 2.6);
-  const h = 2.3;
+  // Кулата с купол и фенер, издадена пред западното крило.
+  const [tx, ty] = [-8.8, -9.6];
+  P.box('wall', tx, ty, 0, 6.0, 6.0, EAVE + 2.6);
+  const h = 3.0;
   for (const [a, b] of [[[-h, -h], [h, -h]], [[h, -h], [h, h]], [[h, h], [-h, h]], [[-h, h], [-h, -h]]]) {
     const f = P.wall([tx + a[0], ty + a[1]], [tx + b[0], ty + b[1]]);
     band(f, 'trim', EAVE + 2.6, 0.8, 0.3);
@@ -88,10 +90,10 @@ export function build(footprint) {
     window(f, f.length / 2, 2.0, 1.1, 2.4, { top: 'seg', o: 0.04 });
     bifora(f, f.length / 2, 7.0, 2.9, false);
   }
-  P.dome('roof', tx, ty, EAVE + 3.4, 2.7, 3.4, [[1, 0], [0.97, 0.3], [0.8, 0.65], [0.5, 0.9], [0.25, 1]], 24);
-  P.dome('trim', tx, ty, EAVE + 6.75, 0.75, 1.0, [[1, 0], [1, 0.75], [0.6, 0.8], [0.3, 1], [0, 1]], 12);
-  P.rod('metal', [tx, ty, EAVE + 7.7], [tx, ty, EAVE + 9.2], 0.06);
-  P.box('metal', tx, ty, EAVE + 8.7, 0.08, 0.7, 0.08);
+  P.dome('roof', tx, ty, EAVE + 3.4, 3.3, 3.8, [[1, 0], [0.97, 0.3], [0.8, 0.65], [0.5, 0.9], [0.25, 1]], 24);
+  P.dome('trim', tx, ty, EAVE + 7.15, 0.85, 1.1, [[1, 0], [1, 0.75], [0.6, 0.8], [0.3, 1], [0, 1]], 12);
+  P.rod('metal', [tx, ty, EAVE + 8.2], [tx, ty, EAVE + 9.7], 0.06);
+  P.box('metal', tx, ty, EAVE + 9.2, 0.08, 0.7, 0.08);
 
   return placed(AXIS, P);
 }
