@@ -48,4 +48,5 @@ export const detailed = {
   'arhitektura:21': () => import('./opera.js?v=1'), // Софийска опера и балет
   'arhitektura:1': () => import('./hotel-bulgaria.js?v=1'), // Хотел и зала „България“ (и 'koncertni_zali:2')
   'arhitektura:5': () => import('./slavyanska-beseda.js?v=1'), // „Славянска беседа“
+  'arhitektura:2': () => import('./buyuk-mosque.js?v=1'), // Буюк джамия, НАИМ (и 'muzei:14')
 };
