@@ -50,4 +50,5 @@ export const detailed = {
   'arhitektura:5': () => import('./slavyanska-beseda.js?v=1'), // „Славянска беседа“
   'arhitektura:2': () => import('./buyuk-mosque.js?v=1'), // Буюк джамия, НАИМ (и 'muzei:14')
   'arhitektura:26': () => import('./universiada.js?v=1'), // Зала „Универсиада“ (и 'koncertni_zali:6')
+  'arhitektura:3': () => import('./festivalna.js?v=1'), // Зала „Фестивална“
 };
