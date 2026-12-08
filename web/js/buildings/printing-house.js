@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
 
 const AXIS = -10.0;
-export const view = { bearing: 260, pitch: 60, maxZoom: 18.6 };
+// Двете дълги фасади са еднакви; камерата гледа към ул. „19-ти февруари“.
+export const view = { bearing: 100, pitch: 60, maxZoom: 18.6 };
 
 const palette = {
   wall: '#ede5d2', trim: '#f7f2e6', shade: '#d8cdb5', base: '#c5bca9', slate: { color: '#3c4846', roughness: 0.55 },

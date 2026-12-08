@@ -29,16 +29,16 @@ export const detailed = {
   'manastiri:14': () => import('./monastery-seslavtsi.js?v=1'),
   'manastiri:15': () => import('./monastery-zemen.js?v=1'),
   'arhitektura:14': () => import('./architects-house.js?v=3'),
-  'arhitektura:27': () => import('./synod-palace.js?v=3'),
+  'arhitektura:27': () => import('./synod-palace.js?v=4'),
   'arhitektura:18': () => import('./parliament.js?v=1'), // Народно събрание
   'arhitektura:12': () => import('./academy.js?v=1'), // БАН
-  'arhitektura:11': () => import('./library.js?v=1'), // Народна библиотека
+  'arhitektura:11': () => import('./library.js?v=2'), // Народна библиотека
   'arhitektura:13': () => import('./bnb.js?v=1'), // БНБ
   'arhitektura:28': () => import('./palace.js?v=1'), // Княжески дворец, галерия „Двореца“
-  'arhitektura:24': () => import('./printing-house.js?v=1'), // Държавна печатница, „Квадрат 500“
+  'arhitektura:24': () => import('./printing-house.js?v=2'), // Държавна печатница, „Квадрат 500“
   'arhitektura:7': () => import('./justice.js?v=1'), // Съдебна палата
   'arhitektura:9': () => import('./university.js?v=1'), // Софийски университет
-  'arhitektura:20': () => import('./party-house.js?v=1'), // Партиен дом
+  'arhitektura:20': () => import('./party-house.js?v=2'), // Партиен дом
   'arhitektura:17': () => import('./theology.js?v=1'), // Богословски факултет
   'arhitektura:29': () => import('./seminary.js?v=1'), // Духовна семинария
   'arhitektura:23': () => import('./drawing-school.js?v=2'), // Държавно рисувално училище

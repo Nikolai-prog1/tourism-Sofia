@@ -1,9 +1,9 @@
 // Национална библиотека „Св. св. Кирил и Методий“ (арх. Иван Васильов и Димитър Цолов, 1953).
-// Главната фасада с четиринадесет колони гледа към бул. „Васил Левски“ (−Y в собствената ос).
+// Главната фасада с четиринадесет колони гледа на запад към бул. „Васил Левски“ (−Y в собствената ос).
 import { Parts, band, bays, inscription, lathe, localPlan, outline, placed, spread, window } from './kit.js';
 
-const AXIS = -11.8;
-export const view = { bearing: 12, pitch: 60, maxZoom: 18.7 };
+const AXIS = -101.8;
+export const view = { bearing: 102, pitch: 60, maxZoom: 18.7 };
 
 const palette = {
   wall: '#ddd8cb', trim: '#ebe7dc', shade: '#c6c0b2', base: '#b9b2a4', roof: '#8d8f8c',
@@ -14,12 +14,14 @@ const palette = {
 const BASE = 2.2;
 const CORNICE = 15.4;
 const TOP = 19.2;
+// Линията на колонадата: стълбите и цветниците пред нея са в кадастралния контур, но не и в обема.
+const FRONT = -33.2;
 const robe = lathe([[0, 0], [0.62, 0], [0.55, 0.5], [0.42, 1.6], [0.36, 2.5], [0.43, 3.0], [0.3, 3.3], [0, 3.35]], 16);
 const head = lathe([[0, 0], [0.16, 0.02], [0.2, 0.18], [0.17, 0.36], [0, 0.42]], 12);
 
 export function build(footprint) {
   const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+  const plan = localPlan(footprint, AXIS).map((ring) => ring.map(([x, y]) => [x, Math.max(y, FRONT)]));
 
   P.prism('wall', plan, 0, TOP);
   P.prism('roof', plan, TOP, 0.2);
@@ -30,7 +32,7 @@ export function build(footprint) {
     band(f, 'shade', CORNICE - 1.2, 1.2, 0.2);
     band(f, 'trim', CORNICE, 0.55, 0.6);
     band(f, 'trim', TOP - 0.45, 0.45, 0.45);
-    const front = f.mid[1] < -34;
+    const front = f.mid[1] < FRONT + 0.5;
     if (f.length < 4 || front) continue;
     // Странични фасади: плоски пиластри и прозорци на два етажа.
     for (const u of bays(f.length, 3.6, 2)) {
@@ -42,13 +44,13 @@ export function build(footprint) {
   }
 
   // Надстройка на покрива със стъклени фенери над читалните.
-  P.box('shade', 3, 4, TOP, 34, 40, 1.4);
-  P.box('trim', 3, 4, TOP + 1.4, 34.6, 40.6, 0.25);
-  for (const x of [-7, 3, 13]) P.gableRoof('glass', x, 4, TOP + 1.65, 34, 7.2, 1.6, Math.PI / 2);
-  for (const [x, y] of [[-14, -22], [20, -22], [-14, 28], [20, 28]]) P.box('shade', x, y, TOP, 4, 3, 1.8);
+  P.box('shade', -4, 3, TOP, 40, 34, 1.4);
+  P.box('trim', -4, 3, TOP + 1.4, 40.6, 34.6, 0.25);
+  for (const y of [-7, 3, 13]) P.gableRoof('glass', -4, y, TOP + 1.65, 34, 7.2, 1.6);
+  for (const [x, y] of [[22, -14], [22, 20], [-28, -14], [-28, 20]]) P.box('shade', x, y, TOP, 3, 4, 1.8);
 
   // Колонадата: четиринадесет коринтски колони в голям ред.
-  const front = P.wall([-21.3, -35.05], [27.1, -35.0]);
+  const front = P.wall([-24.6, FRONT], [23.8, FRONT]);
   const columns = spread(1.8, front.length - 1.8, 14);
   columns.forEach((u, i) => {
     front.box('trim', u, 0.75, BASE, 1.45, 1.45, 0.5);

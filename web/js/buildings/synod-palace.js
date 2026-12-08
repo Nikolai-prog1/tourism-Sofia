@@ -1,7 +1,9 @@
 import { forms, photoModel } from './photo-model-parts.js?v=1';
 
 // Фасада по снимките на Пламен Агов, Mark Ahsmann, Pakko и Sharon Hahn Darlin.
-export const view = { bearing: 281, pitch: 66, maxZoom: 18.9 };
+// Главната фасада с трите арки гледа към градината с паметника на Иларион Макариополски и
+// ул. „Оборище“, на север-североизток.
+export const view = { bearing: 191, pitch: 66, maxZoom: 18.9 };
 
 const plaster = '#d8c49b';
 const brick = '#9b624b';
@@ -14,14 +16,14 @@ const metal = '#78978b';
 const tiles = '#985b49';
 
 export function build(footprint, project) {
-  const model = photoModel(footprint, project, 101.4);
+  const model = photoModel(footprint, project, 11.4);
   if (!model) return null;
   const { group, walls, put, face, frontAt, body, hipRoof, finish } = model;
   const eaves = 12.35;
   group.name = 'synod-palace';
   body(eaves, plaster, tiles);
-  hipRoof(-0.88, 0.14, eaves, 33.25, 26.78, 3.28, tiles);
-  hipRoof(15.96, -15.36, eaves, 11.74, 9.08, 2.18, '#935646');
+  hipRoof(0.14, 0.88, eaves, 26.78, 33.25, 3.28, tiles);
+  hipRoof(-15.36, -15.96, eaves, 9.08, 11.74, 2.18, '#935646');
 
   const projectedFront = walls.filter((wall) => wall.ny > 0.78);
   const frontEdge = Math.max(...projectedFront.map(({ y }) => y));
