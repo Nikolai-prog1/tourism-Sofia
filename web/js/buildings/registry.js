@@ -25,4 +25,5 @@ export const detailed = {
   'arhitektura:29': () => import('./seminary.js?v=1'), // Духовна семинария
   'arhitektura:23': () => import('./drawing-school.js?v=1'), // Държавно рисувално училище
   'muzei:16': () => import('./nim.js?v=1'), // Национален исторически музей
+  'arhitektura:16': () => import('./tzum.js?v=1'), // ЦУМ
 };
