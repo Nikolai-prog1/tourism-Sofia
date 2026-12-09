@@ -12,8 +12,8 @@ const spec = {
     domes: [[3.25, 0, 5.82, 1.63, 2.35, 0.97, 8, 'shallow']], porch: [2.4, 2.8, 2.9],
   }],
   wings: [
-    { from: [14.2, -15.1], to: [28.8, -32.9], depth: 8.5, gallery: true },
-    { from: [36.2, -20.1], to: [45.7, -9.1], depth: 5.4, floors: 1, gallery: true },
+    { from: [10.1, -7.0], to: [23.4, -23.9], depth: 10.2, gallery: true },
+    { from: [26.0, -27.9], to: [38.2, -19.8], depth: 5.9, floors: 1, gallery: true },
   ],
 };
 

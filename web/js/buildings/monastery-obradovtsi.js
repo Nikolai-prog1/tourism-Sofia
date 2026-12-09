@@ -11,7 +11,7 @@ const spec = {
       apses: [[5.07, -7.16, 3.27, 5.2, 3.09]], door: false },
   ],
   belfries: [{ box: [-5.98, 4.92, 3.08, 3.01, 4.63, 0.87, 2.27, 1.23], style: 'dome' }],
-  wings: [{ from: [-12.8, -21.4], to: [3.8, -21.4], depth: 5.4, gallery: true }],
+  wings: [{ from: [4.0, -28.8], to: [-26.7, -26.9], depth: 6.5, gallery: true }],
   fences: [{ points: [[-15, -12], [-15, 8]], h: 1.9, gate: { edge: 0, width: 4.4, height: 3.3 } }],
 };
 

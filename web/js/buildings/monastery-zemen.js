@@ -11,7 +11,7 @@ const spec = {
     domes: [[0, 0, 7.0, 2.06, 2.72, 0.6, 12, 'shallow']],
     blindArches: true, openings: 3, course: 0.77, portal: true,
   }],
-  wings: [{ from: [-30, 21], to: [21.0, 21], depth: 7.1, gallery: true, height: 4.9 }],
+  wings: [{ from: [-33.1, 19.8], to: [19.1, 36.0], depth: 10, gallery: true, height: 4.9 }],
 };
 
 export const view = { bearing: 220, pitch: 59, maxZoom: 18.9 };

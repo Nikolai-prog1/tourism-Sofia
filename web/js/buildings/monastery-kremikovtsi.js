@@ -14,7 +14,7 @@ const spec = {
     { box: [33.7, 11.85, 14.2, 7.1, 3.85], roof: ['gable', 1.45], material: 'stone',
       apses: [[40.8, 12, 1.36, 4.2, 3.23]], openings: 2, course: 0.54, style: 'square' },
   ],
-  wings: [{ from: [20.9, -10], to: [42.4, -7.0], depth: 8.1, height: 5.7, gallery: true, arcade: true }],
+  wings: [{ from: [22.5, -12.9], to: [40.1, -5.7], depth: 8.0, height: 5.7, gallery: true, arcade: true }],
 };
 
 export const view = { bearing: 202, pitch: 59, maxZoom: 18.35 };

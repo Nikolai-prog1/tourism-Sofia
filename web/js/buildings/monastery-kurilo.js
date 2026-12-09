@@ -12,7 +12,7 @@ const spec = {
     { box: [-3.88, 0, 3.86, 7.42, 3.89], roof: ['gable', 1.28], openings: 1, door: false },
     { box: [-6.91, 0, 2.2, 7.2, 3.15], roof: ['gable', 1.18], openings: 0, portal: true },
   ],
-  wings: [{ from: [-16.5, -21.7], to: [9.5, -22.9], depth: 10.1, gallery: true }],
+  wings: [{ from: [3.1, -4.9], to: [7.1, -25.7], depth: 11.0, gallery: true }],
 };
 
 export const view = { bearing: 204, pitch: 59, maxZoom: 18.9 };

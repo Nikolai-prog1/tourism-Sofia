@@ -10,7 +10,7 @@ const spec = {
     openings: 3, porch: [0.8, 1.65, 2.35],
   }],
   belfries: [{ box: [-4.6, 0.4, 1.62, 1.7, 4.42, 0.25, 1.16, 0.56], style: 'dome' }],
-  wings: [{ from: [-16, -13.1], to: [-6, -13.1], depth: 8.1, floors: 1 }],
+  wings: [{ from: [-21.9, -2.8], to: [-21.4, -13.3], depth: 9.1, floors: 1 }],
 };
 
 export const view = { bearing: 225, pitch: 59, maxZoom: 18.9 };
