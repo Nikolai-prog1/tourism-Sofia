@@ -6,7 +6,8 @@ import { buildTemple, addLights } from './temple.js?v=20261208';
 import { addCityLayer, loadCity, omitModeledBuildings } from './city.js?v=20261208';
 import { createCityFacades, FACADES_ZOOM } from './facades.js?v=20261208';
 import { createProceduralFacades } from './procedural-facades.js?v=20261208c';
-import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=20261209g';
+import { addTerrainFoundation, ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=20261209terrain';
+import { createTerrain } from './terrain.js?v=20261209terrain';
 import { legendIcon, paintIcon, registerIcon } from './icons.js?v=20261207c';
 import { loadScan } from './scan.js?v=20261207';
 import { THEATRE_VIEW } from './theatre.js?v=20261207c';
@@ -115,6 +116,7 @@ function recolorBase() {
 const origin = maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0);
 const mScale = origin.meterInMercatorCoordinateUnits();
 const project = makeProjector(...ORIGIN);
+const terrain = createTerrain(map, origin, mScale);
 
 /** Контурът на сградата в локални метри спрямо центроида ѝ. */
 const localRing = (b) => {
@@ -144,6 +146,7 @@ function threeLayer(id, populate) {
       const m = new THREE.Matrix4().fromArray(raw);
       const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(mScale, -mScale, mScale));
       this.camera.projectionMatrix = m.multiply(l);
+      terrain.align(templeGroup, placeModels.group, scanGroup, cityFacades.group, proceduralFacades.group);
       this.renderer.resetState();
       this.renderer.render(this.scene, this.camera);
     },
@@ -155,6 +158,7 @@ function addTemple(t) {
   if (!t.building || models.has(t.id)) return;
   const model = buildTemple(localRing(t.building), t);
   model.position.set(...project(t.building.centroid), 0);
+  addTerrainFoundation(model, { at: t.building.centroid, rings: t.building.rings }, project);
   models.set(t.id, model);
   templeGroup.add(model);
 }
@@ -189,7 +193,7 @@ async function flyToScan(id) {
   if (!s || request !== selection || !input.checked) return;
   if (state.poi) closePoi();
   if (state.selected >= 0) closeDetail();
-  map.flyTo({ center: [s.lon, s.lat], zoom: 19, pitch: 62, bearing: map.getBearing() + 25, padding: { left: 0, right: 0, top: 0, bottom: 0 }, duration: reduced ? 0 : 2200, essential: true });
+  terrain.flyTo({ center: [s.lon, s.lat], zoom: 19, pitch: 62, bearing: map.getBearing() + 25, padding: { left: 0, right: 0, top: 0, bottom: 0 }, duration: reduced ? 0 : 2200, essential: true });
   history.replaceState(null, '', `#sken-${s.id}`);
   markCurrent(`s:${s.id}`);
 }
@@ -197,6 +201,7 @@ async function flyToScan(id) {
 /* ---------- слоеве ---------- */
 const mapReady = new Promise((resolve) => map.once('style.load', () => {
   recolorBase();
+  terrain.addToMap();
   for (const [faith, color] of Object.entries(C.faith)) registerIcon(map, `faith-${faith}`, faith, color);
   registerIcon(map, 'scan-marker', 'scan', C.templeSel);
 
@@ -640,7 +645,7 @@ $('#exit-explore').addEventListener('click', () => { togglePanel(false); showLay
 function homeView(duration) {
   const left = $('#layers').hidden || compact.matches ? 24 : $('#layers').getBoundingClientRect().right + 20;
   map.setPadding({ left, top: 85, right: 30, bottom: 30 });
-  map.fitBounds([[23.32558, 42.69383], [23.33347, 42.69694]],
+  terrain.fitBounds([[23.32558, 42.69383], [23.33347, 42.69694]],
     { bearing: HOME.bearing, pitch: HOME.pitch, maxZoom: 17.45, duration });
 }
 $('#map-home').addEventListener('click', async () => {
@@ -651,6 +656,21 @@ $('#map-home').addEventListener('click', async () => {
   closeDetail();
   transport?.hidePopup();
   homeView(reduced ? 0 : 900);
+});
+$('#terrain-preview').addEventListener('click', async () => {
+  selection++;
+  revealMap();
+  await mapReady;
+  if (state.poi) closePoi();
+  if (state.selected >= 0) closeDetail();
+  transport?.hidePopup();
+  if (compact.matches) togglePanel(false);
+  const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
+  terrain.flyTo({
+    center: [23.33, 42.69], zoom: 9.7,
+    padding: { left, top: 85, right: 30, bottom: 30 },
+    bearing: 0, pitch: 55, duration: reduced ? 0 : 1200,
+  });
 });
 $('#city-facades-preview').addEventListener('click', async () => {
   selection++;
@@ -665,7 +685,7 @@ $('#city-facades-preview').addEventListener('click', async () => {
   $('[data-layer="models-3d"]').checked = input.checked = true;
   await loadToggle(input, () => loadCityContext(input));
   applyLayerToggles();
-  map.flyTo({
+  terrain.flyTo({
     center: [23.32496, 42.69400], zoom: compact.matches ? 17.25 : 18.05,
     bearing: 172, pitch: 53, duration: reduced ? 0 : 1100,
   });
@@ -765,7 +785,7 @@ async function select(id) {
 
   if (b) {
     const h = model ? model.userData.height : 10;
-    map.flyTo({
+    terrain.flyTo({
       center: b.centroid, zoom: Math.min(18.6, 19.7 - Math.log2(Math.max(20, Math.sqrt(b.area), h * 1.2) / 14)),
       pitch: 60, bearing: map.getBearing() + 25,
       padding: detailPadding($('#detail')),
@@ -929,11 +949,11 @@ async function openPoi(l, record, clickAt) {
   const padding = detailPadding($('#poi'));
   const view = place?.model === 'national-theatre' ? THEATRE_VIEW : landmarks?.landmarkView(l, f, atlas);
   if (f.geometry.type === 'Point' && !footprint) {
-    map.flyTo({ center: at, zoom: Math.max(map.getZoom(), route ? 17.5 : 18), pitch: 55, bearing: view?.bearing ?? map.getBearing(), padding, duration: reduced ? 0 : 1800, essential: true });
+    terrain.flyTo({ center: at, zoom: Math.max(map.getZoom(), route ? 17.5 : 18), pitch: 55, bearing: view?.bearing ?? map.getBearing(), padding, duration: reduced ? 0 : 1800, essential: true });
   } else {
     const bounds = footprint ? TH.boundsOf({ geometry: { coordinates: footprint.rings } }) : TH.boundsOf(f);
     map.setPadding(padding);
-    map.fitBounds(bounds, { padding: 22, pitch: p.line ? 30 : 55, bearing: map.getBearing(),
+    terrain.fitBounds(bounds, { padding: 22, pitch: p.line ? 30 : 55, bearing: map.getBearing(),
       maxZoom: footprint ? 18.5 : 17, ...view, duration: reduced ? 0 : 1800 });
   }
 }
@@ -959,7 +979,7 @@ function openPark(f, photos, clickAt, at) {
   });
   if (!clickAt) {
     map.setPadding({ top: 60, left: $('#layers').hidden ? 18 : $('#layers').getBoundingClientRect().right + 12, right: 20, bottom: 20 });
-    map.fitBounds(TH.boundsOf(f), { padding: 28, pitch: 32, maxZoom: 16.9, duration: reduced ? 0 : 1000 });
+    terrain.fitBounds(TH.boundsOf(f), { padding: 28, pitch: 32, maxZoom: 16.9, duration: reduced ? 0 : 1000 });
   }
   const pMap = new maplibregl.Popup({ className: 'park-popup', maxWidth: 'min(320px, calc(100vw - 28px))', offset: 13, closeOnClick: false });
   parkPopup = pMap;

@@ -98,6 +98,7 @@
             <label class="switch"><input type="checkbox" data-layer="temples-outline" checked><span class="switch__track" aria-hidden="true"></span><span>Очертание на сградата</span></label>
             <label class="switch"><input type="checkbox" data-layer="context"><span class="switch__track" aria-hidden="true"></span><span>Кадастрални сгради</span></label>
             <button type="button" class="finder__more" id="city-facades-preview">Фасади около Градската градина</button>
+            <button type="button" class="finder__more" id="terrain-preview">Планините около София</button>
             <label class="switch"><input type="checkbox" data-layer="basemap-labels" checked><span class="switch__track" aria-hidden="true"></span><span>Улици и квартали</span></label>
           </div>
         </details>
@@ -247,6 +248,7 @@
               <li>Сгради: <a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">КАИС, Агенция по геодезия, картография и кадастър</a>, отворени данни</li>
               <li>Основаване, архитект, стил, статут: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>, CC0</li>
               <li>Базова карта: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">сътрудниците на OpenStreetMap</a>, ODbL</li>
+              <li>Релеф: <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">Mapterhorn и източници на данните</a>.</li>
               <li>Музеи, галерии, театри, концертни зали, забележителни сгради, паметници, археология, манастири, маршрути и туристически центрове: базата данни на проекта по материали на <a href="https://visitsofia.bg" target="_blank" rel="noopener">Visit Sofia</a></li>
               <li>Паркове, градини и входовете им: базата данни на проекта, по данни на Столична община</li>
               <li>ЦГМ предоставя <a href="https://urbandata.sofia.bg/dataset/gtfs-static" target="_blank" rel="noopener">трасетата и спирките</a> (CC BY-SA 4.0, трасетата са опростени), <a href="https://urbandata.sofia.bg/dataset/gtfs-vehicle-positions" target="_blank" rel="noopener">живите позиции</a> и <a href="https://urbandata.sofia.bg/dataset/gtfs-trip-updates" target="_blank" rel="noopener">прогнозите за спирките</a> (CC BY 4.0).</li>
@@ -279,7 +281,7 @@
               <li>Шрифтове Prata и Manrope, SIL Open Font License 1.1</li>
             </ul>
             <h3>Поверителност</h3>
-            <p>Страницата не ползва бисквитки и не събира лични данни. OpenFreeMap доставя базовата карта, Wikimedia Commons доставя снимките, а ЦГМ предоставя данни при включване на транспорта на живо. При външна заявка услугата вижда IP адреса на браузъра. Връзките към Visit Sofia, Уикипедия, Google Maps и OpenStreetMap водят навън при щракване.</p>
+            <p>Страницата не ползва бисквитки и не събира лични данни. OpenFreeMap доставя базовата карта, Mapterhorn доставя данните за релефа, Wikimedia Commons доставя снимките, а ЦГМ предоставя данни при включване на транспорта на живо. При външна заявка услугата вижда IP адреса на браузъра. Връзките към Visit Sofia, Уикипедия, Google Maps и OpenStreetMap водят навън при щракване.</p>
           </div>
         </div>
       </div>
@@ -299,6 +301,6 @@
   </footer>
 
   <script src="vendor/maplibre/maplibre-gl.js"></script>
-  <script type="module" src="js/main.js?v=20261209h"></script>
+  <script type="module" src="js/main.js?v=20261209terrain"></script>
 </body>
 </html>

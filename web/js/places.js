@@ -173,6 +173,38 @@ function buildGates(features, project) {
   return group;
 }
 
+/** Скрит под нивото на модела цокъл, който достига земята при наклонен терен. */
+export function addTerrainFoundation(model, footprint, project) {
+  if (!footprint?.at || !footprint.rings?.length) return;
+  const [cx, cy] = project(footprint.at);
+  const vertices = [];
+  const bottoms = [];
+  for (const ring of footprint.rings) {
+    if (ring.length < 3) continue;
+    const points = ring.map((point) => {
+      const [x, y] = project(point);
+      return [x - cx, y - cy];
+    });
+    if (points.length > 1 && points[0][0] === points.at(-1)[0] && points[0][1] === points.at(-1)[1]) points.pop();
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i], b = points[(i + 1) % points.length];
+      const start = vertices.length;
+      vertices.push(a[0], a[1], 0, b[0], b[1], 0, b[0], b[1], -1,
+        a[0], a[1], 0, b[0], b[1], -1, a[0], a[1], -1);
+      bottoms.push(start + 8, start + 14, start + 17);
+    }
+  }
+  if (!vertices.length) return;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.computeVertexNormals();
+  const base = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#c8c0b2', roughness: 1, side: THREE.DoubleSide }));
+  base.visible = false;
+  base.frustumCulled = false;
+  model.add(base);
+  model.terrainFoundation = { base, bottoms };
+}
+
 /** Сграда с няколко туристически записа споделя един обем. */
 export function createPlaces(themes, project, customModel) {
   const group = new THREE.Group();
@@ -199,6 +231,7 @@ export function createPlaces(themes, project, customModel) {
       const model = special ?? (footprint || designs[kind]
         ? buildingModel(kind, footprint, project) : smallModel(kind, layer.group.hex));
       model.position.set(...project(footprint?.at ?? f.geometry.coordinates), 0);
+      addTerrainFoundation(model, footprint, project);
       model.visible = false;
       group.add(model);
       buildings.set(id, { model, ref, entries: [] });
@@ -233,6 +266,7 @@ export function createPlaces(themes, project, customModel) {
       const features = layer.data.features;
       const models = kind === 'park' ? buildTrees(features, project) : kind === 'gate' ? buildGates(features, project) : null;
       if (models) {
+        models.userData.terrainInstances = true;
         group.add(models);
       } else {
         features.forEach((f) => addPoint(layer, f, atlas));
