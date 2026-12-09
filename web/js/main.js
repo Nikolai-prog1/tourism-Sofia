@@ -6,7 +6,7 @@ import { buildTemple, addLights } from './temple.js?v=20261208';
 import { addCityLayer, loadCity, omitModeledBuildings } from './city.js?v=20261208';
 import { createCityFacades, FACADES_ZOOM } from './facades.js?v=20261208';
 import { createProceduralFacades } from './procedural-facades.js?v=20261208c';
-import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=20261208b';
+import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=20261209g';
 import { legendIcon, paintIcon, registerIcon } from './icons.js?v=20261207c';
 import { loadScan } from './scan.js?v=20261207';
 import { THEATRE_VIEW } from './theatre.js?v=20261207c';
@@ -360,8 +360,54 @@ const loadLandmarkModels = once(async () => {
     alwaysTemples.add(id);
   }
   layers.forEach((l) => placeModels.addLayer(l, atlas));
+  addLandmarkHit(layers);
   syncModels();
 });
+
+// Невидим обем върху всеки модел, който се вижда винаги: така моделът се избира с клик
+// и когато слоят му е изключен. Обемът е с височината на модела, за да се цели и в горната част.
+function addLandmarkHit(layers) {
+  const features = [];
+  const seen = new Set();
+  for (const l of layers) {
+    for (const f of l.data.features) {
+      const key = `${l.id}:${f.id}`;
+      if (f.geometry.type !== 'Point' || TH.isUnderground(l, f)) continue;
+      if (!ALWAYS_LAYERS.has(l.id) && !ALWAYS_KEYS.has(key)) continue;
+      const ref = TH.footprintRef(atlas, l, f);
+      if (ref != null && seen.has(ref)) continue;
+      if (ref != null) seen.add(ref);
+      const footprint = ref == null ? null : atlas.footprints[ref];
+      const box = placeModels.boundsOf(key);
+      const height = box && !box.isEmpty() ? box.max.z : footprint?.height || 10;
+      // Контурът от кадастъра е най-точен, но моделът на комплекс (манастир) излиза извън него:
+      // тогава се цели по правоъгълника на модела.
+      const [lon, lat] = footprint?.at ?? f.geometry.coordinates;
+      const my = 1 / 111320, mx = my / Math.cos((lat * Math.PI) / 180);
+      const area = (r) => {
+        const xs = r.map(([x]) => x / mx), ys = r.map(([, y]) => y / my);
+        return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+      };
+      let rings = footprint?.rings;
+      if (box && !box.isEmpty() && (!rings || (box.max.x - box.min.x) * (box.max.y - box.min.y) > 1.5 * area(rings[0]))) {
+        const [x0, y0, x1, y1] = [lon + box.min.x * mx, lat + box.min.y * my, lon + box.max.x * mx, lat + box.max.y * my];
+        rings = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
+      } else if (!rings) {
+        const d = 12;
+        rings = [[[lon - d * mx, lat - d * my], [lon + d * mx, lat - d * my], [lon + d * mx, lat + d * my], [lon - d * mx, lat + d * my], [lon - d * mx, lat - d * my]]];
+      }
+      features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: rings }, properties: { layer: l.id, id: f.id, h: height } });
+    }
+  }
+  if (map.getSource('landmark-hit')) map.getSource('landmark-hit').setData(collection(features));
+  else map.addSource('landmark-hit', { type: 'geojson', data: collection(features) });
+  if (!map.getLayer('landmark-hit')) {
+    map.addLayer({
+      id: 'landmark-hit', type: 'fill-extrusion', source: 'landmark-hit',
+      paint: { 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-color': '#000', 'fill-extrusion-opacity': 0 },
+    }, 'temple-hit');
+  }
+}
 
 function syncModels() {
   const occupied = new Set();
@@ -514,7 +560,11 @@ function pick(point) {
   const f = hitAt(point, TH.hitLayers(map, themes));
   if (!f) {
     const featured = hitAt(point, visibleOnly(['featured-theatre']));
-    return featured ? { layer: featuredLayer, f: start.theatre } : null;
+    if (featured) return { layer: featuredLayer, f: start.theatre };
+    const lm = modelsOn() ? hitAt(point, visibleOnly(['landmark-hit'])) : undefined;
+    const l = lm && themes.byId[lm.properties.layer];
+    const src = l?.data?.features.find((x) => x.id === lm.properties.id);
+    return src ? { layer: l, f: src } : null;
   }
   const l = TH.layerOfHit(themes, f);
   const src = l.data.features.find((x) => x.id === f.id) || f;
