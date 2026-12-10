@@ -1,6 +1,7 @@
 // Приблизителни 3D модели на туристическите обекти. Размерите са в метри.
 import * as THREE from 'three';
 import { insideRing } from './geom.js';
+import { ringsAround } from './frame.js';
 import { isUnderground, placeOf } from './layers.js';
 import { buildNationalTheatre } from './theatre.js';
 
@@ -75,11 +76,7 @@ function buildingModel(kind, footprint, project) {
   const [width, depth, nominalHeight] = design.size;
   let height = nominalHeight, roofSpan = Math.min(width, depth);
   if (footprint) {
-    const [x, y] = project(footprint.at);
-    const localRings = footprint.rings.map((ring) => ring.map((point) => {
-      const [px, py] = project(point);
-      return [px - x, py - y];
-    }));
+    const localRings = ringsAround(footprint.rings, footprint.at, project);
     const points = (ring) => ring.map(([x, y]) => new THREE.Vector2(x, y));
     const shape = new THREE.Shape(points(localRings[0]));
     shape.holes = localRings.slice(1).map((ring) => new THREE.Path(points(ring)));
@@ -176,15 +173,10 @@ function buildGates(features, project) {
 /** Скрит под нивото на модела цокъл, който достига земята при наклонен терен. */
 export function addTerrainFoundation(model, footprint, project) {
   if (!footprint?.at || !footprint.rings?.length) return;
-  const [cx, cy] = project(footprint.at);
   const vertices = [];
   const bottoms = [];
-  for (const ring of footprint.rings) {
-    if (ring.length < 3) continue;
-    const points = ring.map((point) => {
-      const [x, y] = project(point);
-      return [x - cx, y - cy];
-    });
+  for (const points of ringsAround(footprint.rings, footprint.at, project)) {
+    if (points.length < 3) continue;
     if (points.length > 1 && points[0][0] === points.at(-1)[0] && points[0][1] === points.at(-1)[1]) points.pop();
     for (let i = 0; i < points.length; i++) {
       const a = points[i], b = points[(i + 1) % points.length];

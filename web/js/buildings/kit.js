@@ -6,7 +6,6 @@
 // o е отстъпът навън от равнината ѝ, z е височината.
 import * as THREE from 'three';
 
-const R = 6378137;
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const cylinder = new THREE.CylinderGeometry(1, 1, 1, 14).rotateX(Math.PI / 2);
 const sphere = new THREE.SphereGeometry(1, 14, 10);
@@ -29,17 +28,8 @@ export function lathe(profile, segments = 24) {
     .rotateX(Math.PI / 2);
 }
 
-/** Контурът в собствена ос на сградата: метри от footprint.at, завъртени на -axis градуса. */
-export function localPlan(footprint, axis) {
-  if (!footprint?.rings) return null;
-  const [lon0, lat0] = footprint.at;
-  const k = Math.cos(lat0 * Math.PI / 180) * Math.PI / 180 * R;
-  const c = Math.cos(axis * Math.PI / 180), s = Math.sin(axis * Math.PI / 180);
-  return footprint.rings.map((ring) => ring.map(([lon, lat]) => {
-    const x = (lon - lon0) * k, y = (lat - lat0) * Math.PI / 180 * R;
-    return [c * x + s * y, -s * x + c * y];
-  }));
-}
+/** Контурът в собствена ос на сградата: метри от footprint.at, завъртени на -axis градуса (frame.js). */
+export { localPlan } from '../frame.js';
 
 class Frame {
   constructor(parts, origin, t) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { insideRing } from './geom.js';
+import { ringsAround } from './frame.js';
 import { buildTemple } from './temple.js';
 import { placeOf } from './layers.js';
 import { architecture, monuments } from './landmark-designs.js';
@@ -95,13 +96,7 @@ function section(group, rings, bottom, depth, wall, roof = wall) {
   group.add(mesh);
 }
 
-function localRings(footprint, origin, project) {
-  const [ox, oy] = project(origin);
-  return footprint?.rings.map((ring) => ring.map((point) => {
-    const [x, y] = project(point);
-    return [x - ox, y - oy];
-  }));
-}
+const localRings = (footprint, origin, project) => footprint && ringsAround(footprint.rings, origin, project);
 
 function frame(group, rings, face) {
   const direction = -THREE.MathUtils.degToRad(face);

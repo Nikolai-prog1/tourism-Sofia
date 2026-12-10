@@ -1,6 +1,7 @@
 // София Туризъм: кадастрални плочки, тематични слоеве и 3D модели.
 import * as THREE from 'three';
 import { makeProjector, cssVar, fromCenter, metres } from './geom.js';
+import { ringsAround } from './frame.js';
 import * as TH from './layers.js';
 import { buildTemple, addLights } from './temple.js';
 import { addCityLayer, loadCity, omitModeledBuildings } from './city.js';
@@ -123,13 +124,7 @@ const project = makeProjector(...ORIGIN);
 const terrain = createTerrain(map, origin, mScale);
 
 /** Контурът на сградата в локални метри спрямо центроида ѝ. */
-const localRing = (b) => {
-  const [cx, cy] = project(b.centroid);
-  return b.rings[0].map((point) => {
-    const [x, y] = project(point);
-    return [x - cx, y - cy];
-  });
-};
+const localRing = (b) => ringsAround([b.rings[0]], b.centroid, project)[0];
 const models = new Map();
 
 /** MapLibre custom layer със собствена three.js сцена, в метри спрямо ORIGIN. */

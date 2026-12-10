@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { detailed } from '../js/buildings/registry.js';
 import { createSites } from '../js/sites.js';
+import { metresFrom } from '../js/frame.js';
 
 const q = new URLSearchParams(location.search);
 const key = q.get('key');
@@ -33,9 +34,7 @@ if (!footprint) {
   if (!point) throw new Error(`Няма координати за ${key}`);
   footprint = { at: point.geometry.coordinates, rings: null };
 }
-const [lon0, lat0] = footprint.at;
-const k = Math.cos(lat0 * Math.PI / 180) * Math.PI / 180 * 6378137;
-const project = ([lon, lat]) => [(lon - lon0) * k, (lat - lat0) * Math.PI / 180 * 6378137];
+const project = metresFrom(footprint.at);
 const module = await detailed[modelKey]();
 const model = module.build(footprint, project);
 

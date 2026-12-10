@@ -1,6 +1,7 @@
 // Части на манастирски комплекси. Размерите са в метри, по местните оси на модела.
 import * as THREE from 'three';
 import { Parts, bays, outline, placed } from './kit.js';
+import { metresFrom } from '../frame.js';
 
 const colors = {
   wall: '#eee4d0', stone: '#ad9e89', trim: '#d3bca3', roof: '#a65338',
@@ -199,10 +200,7 @@ export function buildMonastery(footprint, spec) {
   for (const item of spec.belfries ?? []) belfry(P, item);
   const model = placed(spec.axis, P);
   if (spec.at) {
-    const [lon, lat] = footprint.at;
-    const metresPerDegree = Math.PI / 180 * 6378137;
-    const east = (spec.at[0] - lon) * metresPerDegree * Math.cos(lat * Math.PI / 180);
-    const north = (spec.at[1] - lat) * metresPerDegree;
+    const [east, north] = metresFrom(footprint.at)(spec.at);
     // createPlaces запазва външната група за географската котва.
     model.children[0].position.set(east, north, 0);
   }

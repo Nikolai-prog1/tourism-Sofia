@@ -29,6 +29,7 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
 | `web/js/main.js` | Картата, слоят `models-3d`, зареждането на моделите (`syncModels` прилага решението, `loadLandmarkModels`) |
 | `web/js/visibility.js` | Кои 3D модели се виждат и кои контури заемат (храмове, сканирания, слоеве); тестове в `tests/` |
 | `web/js/places.js` | Точките и моделите на тематичните слоеве; `ALWAYS_LAYERS` / `ALWAYS_KEYS` са винаги в 3D, `POINTS_ONLY` са само точки |
+| `web/js/frame.js` | Локалната рамка на сграда: метри от `footprint.at` (`metresFrom`), контур в оста (`localPlan`, `ringsAround`), ос от контура (`axisOf`); тестове в `tests/` |
 | `web/js/sites.js` | Място на записа: контур, маркер и кой модел има (по `sites` в `layers.json`); тестове в `tests/` |
 | `web/js/landmarks.js` | Избира модела на забележителност: подробен от `buildings/`, иначе параметричен от `landmark-designs.js` |
 | `web/js/buildings/` | Подробните модели, по един файл на сграда; `kit.js` е общият инструментариум |
@@ -41,7 +42,7 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
 ## Нов подробен модел на сграда
 
 1. Намери записа (например `arhitektura:23`) и контура му:
-   `python scripts/dev/plan.py arhitektura:23`
+   `node scripts/dev/plan.mjs arhitektura:23`
    Скриптът печата оста (`AXIS`, градуси от изток) и контура в собствена ос: x по дългата страна, y напреко.
 2. Разгледай снимките:
    `python scripts/dev/sheet.py "object-photos/Забележителни сгради/<обект>" out.jpg 0,1,2`

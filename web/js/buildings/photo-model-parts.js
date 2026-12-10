@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Parts } from './kit.js';
+import { ringsAround } from '../frame.js';
 
 function frontShape(shape, centered = true) {
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 10 });
@@ -38,13 +39,8 @@ function material(color) {
 
 export function photoModel(footprint, project, bearing) {
   if (!footprint.rings?.[0]?.length) return null;
-  const [ox, oy] = project(footprint.at);
   const angle = -THREE.MathUtils.degToRad(bearing);
-  const c = Math.cos(angle), s = Math.sin(angle);
-  const rings = footprint.rings.map((ring) => ring.map((point) => {
-    const [x, y] = project(point);
-    return [(x - ox) * c + (y - oy) * s, (y - oy) * c - (x - ox) * s];
-  }));
+  const rings = ringsAround(footprint.rings, footprint.at, project, -bearing);
   const parts = new Parts({});
   const walls = [];
   for (const ring of rings) {

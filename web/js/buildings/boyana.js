@@ -1,5 +1,6 @@
 // Боянска църква — западна пристройка от XIX в., двуетажна част от XIII в. и източен храм.
 import { Parts, placed, window } from './kit.js';
+import { metresFrom } from '../frame.js';
 
 const AXIS = -8;
 const ANCHOR = [23.2662286, 42.644644];
@@ -72,11 +73,7 @@ export function build(footprint) {
   P.rod('iron', [-1.58, -4.89, 4.28], [0.34, -4.89, 4.28], 0.033);
 
   const model = placed(AXIS, P);
-  const [lon, lat] = footprint.at;
-  const metres = Math.PI / 180 * 6378137;
-  model.children[0].position.set(
-    (ANCHOR[0] - lon) * metres * Math.cos(lat * Math.PI / 180), (ANCHOR[1] - lat) * metres, 0,
-  );
+  model.children[0].position.set(...metresFrom(footprint.at)(ANCHOR), 0);
   model.userData.height = 9;
   return model;
 }

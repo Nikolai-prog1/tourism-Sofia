@@ -1,5 +1,6 @@
 // Народен театър „Иван Вазов“. Мерки в метри, предната фасада гледа към +Y.
 import * as THREE from 'three';
+import { ringsAround } from './frame.js';
 
 const AXIS = THREE.MathUtils.degToRad(50.5);
 export const THEATRE_VIEW = { bearing: 114, pitch: 65, maxZoom: 19 };
@@ -71,13 +72,8 @@ function inscription(group, y, z) {
 }
 
 export function buildNationalTheatre(footprint, project) {
-  const [ox, oy] = project(footprint.at);
   const c = Math.cos(AXIS), s = Math.sin(AXIS);
-  const plan = footprint.rings.map((ring) => ring.map((point) => {
-    const [px, py] = project(point);
-    const x = px - ox, y = py - oy;
-    return [c * x + s * y, -s * x + c * y];
-  }));
+  const plan = ringsAround(footprint.rings, footprint.at, project, THREE.MathUtils.radToDeg(AXIS));
   const front = Math.max(...plan[0].map(([, y]) => y));
   const stairEdge = plan[0].filter(([, y]) => y > front - 0.85).map(([x]) => x);
   const centre = (Math.min(...stairEdge) + Math.max(...stairEdge)) / 2;
