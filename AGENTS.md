@@ -17,6 +17,8 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
 ```
 
 - Картата е на `http://127.0.0.1:8765/`.
+- Тестове (Node 24, без пакети): `node --test "tests/*.test.mjs"`.
+- Думите за данните (запис, място, контур) са в `GLOSSARY.md`.
 - Един модел се преглежда на `http://127.0.0.1:8765/dev/model.html?key=arhitektura:29&az=200&el=30&dist=120`. `az` е посоката, от която гледа камерата (градуси от север). Червеният контур на страницата е кадастралният.
 
 ## Основни файлове
@@ -25,12 +27,13 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
 |---|---|
 | `web/js/main.js` | Картата, слоят `models-3d`, кои модели се виждат (`syncModels`, `loadLandmarkModels`) |
 | `web/js/places.js` | Точките и моделите на тематичните слоеве; `ALWAYS_LAYERS` / `ALWAYS_KEYS` са винаги в 3D, `POINTS_ONLY` са само точки |
+| `web/js/sites.js` | Място на записа: контур, маркер и кой модел има (по `sites` в `layers.json`); тестове в `tests/` |
 | `web/js/landmarks.js` | Избира модела на забележителност: подробен от `buildings/`, иначе параметричен от `landmark-designs.js` |
 | `web/js/buildings/` | Подробните модели, по един файл на сграда; `kit.js` е общият инструментариум |
 | `web/js/models.js`, `temple.js`, `theatre.js` | Храмовете и Народният театър |
 | `web/js/facades.js`, `procedural-facades.js` | Фасадите на обикновените сгради; данните са в `web/data/city/procedural/` (вж. `FORMAT.md` там) |
 | `web/data/city/manifest.json` | Кадастрален атлас: `refs` (запис → контур) и `footprints` (`at`, `rings`, `height`) |
-| `web/data/layers.json` | Тематичните слоеве; `sites` свързва запис с точния контур или модел |
+| `web/data/layers.json` | Тематичните слоеве; `sites` събира записите на едно място (вж. `GLOSSARY.md`) |
 | `object-photos/` | Проверени снимки по обекти (вж. `object-photos/README.md`); `_script/download_photos.py` тегли нови |
 
 ## Нов подробен модел на сграда
@@ -44,11 +47,12 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
    - изнася `view` и `build(footprint)`, а `build` връща `placed(AXIS, parts, decorate)`;
    - стените са `P.wall(a, b)`, като външната страна е вдясно от посоката a→b. Ако прозорците не се виждат, посоката е обратна;
    - геометрията се добавя по материали от палитрата, за да остане малко мешове.
-4. Добави ред в `registry.js` с `?v=1` към адреса и вдигай версията при всяка промяна на файла.
-5. Провери модела от няколко страни:
+4. Ако обектът има записи в няколко слоя (например музей в забележителна сграда), те трябва да са едно място в `sites` на `web/data/layers.json`. После пусни тестовете.
+5. Добави ред в `registry.js` с `?v=1` към адреса и вдигай версията при всяка промяна на файла.
+6. Провери модела от няколко страни:
    `python scripts/dev/shot.py arhitektura:23 out/ris 15,20,60 200,30,80`
    После го провери и на картата: място, посока и мащаб спрямо подложката.
-6. Ако си променил `registry.js`, `landmarks.js` или `main.js`, вдигни версиите в адресите: `registry.js?v=` в `landmarks.js`, `landmarks.js?v=` в `main.js` и `main.js?v=` в `web/index.html`. Една и съща версия трябва да е еднаква във всички файлове, които импортират модула.
+7. Ако си променил `registry.js`, `landmarks.js` или `main.js`, вдигни версиите в адресите: `registry.js?v=` в `landmarks.js`, `sites.js` и `dev/model.html`, `landmarks.js?v=` в `main.js` и `main.js?v=` в `web/index.html`. Една и съща версия трябва да е еднаква във всички файлове, които импортират модула.
 
 ## Работа паралелно
 

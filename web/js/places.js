@@ -1,7 +1,7 @@
 // Приблизителни 3D модели на туристическите обекти. Размерите са в метри.
 import * as THREE from 'three';
 import { insideRing } from './geom.js?v=20261207e';
-import { footprintRef, isUnderground, landmarkKey, siteOf } from './layers.js?v=20261208';
+import { isUnderground, placeOf } from './layers.js?v=20261210sites';
 import { buildNationalTheatre } from './theatre.js?v=20261207c';
 
 export const PLACES_ZOOM = 15.5;
@@ -216,9 +216,9 @@ export function createPlaces(themes, project, customModel) {
     if (f.geometry.type !== 'Point' || isUnderground(layer, f)) return;
     const key = `${layer.id}:${f.id}`;
     if (records.has(key)) return;
-    const ref = footprintRef(atlas, layer, f);
-    const footprint = atlas?.footprints[ref];
-    const id = footprint ? `ref:${ref}` : landmarkKey(layer, f);
+    const place = placeOf(atlas, layer, f);
+    const { ref, footprint } = place;
+    const id = footprint ? `ref:${ref}` : place.key;
     const kind = layer.style?.icon;
     const always = ALWAYS_LAYERS.has(layer.id) || ALWAYS_KEYS.has(key);
     if (POINTS_ONLY.has(layer.id) && !always) {
@@ -226,7 +226,7 @@ export function createPlaces(themes, project, customModel) {
       return;
     }
     if (!buildings.has(id)) {
-      const special = siteOf(layer, f)?.model === 'national-theatre' && footprint
+      const special = place.model?.kind === 'national-theatre' && footprint
         ? buildNationalTheatre(footprint, project) : customModel(layer, f, atlas, footprint);
       const model = special ?? (footprint || designs[kind]
         ? buildingModel(kind, footprint, project) : smallModel(kind, layer.group.hex));

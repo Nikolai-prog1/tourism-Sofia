@@ -1,12 +1,12 @@
 // София Туризъм: кадастрални плочки, тематични слоеве и 3D модели.
 import * as THREE from 'three';
 import { makeProjector, cssVar, fromCenter, metres } from './geom.js?v=20261207e';
-import * as TH from './layers.js?v=20261208';
+import * as TH from './layers.js?v=20261210sites';
 import { buildTemple, addLights } from './temple.js?v=20261208';
 import { addCityLayer, loadCity, omitModeledBuildings } from './city.js?v=20261208';
 import { createCityFacades, FACADES_ZOOM } from './facades.js?v=20261208';
 import { createProceduralFacades } from './procedural-facades.js?v=20261208c';
-import { addTerrainFoundation, ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=20261209terrain';
+import { addTerrainFoundation, ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=20261210sites';
 import { createTerrain, REGION } from './terrain.js?v=20261210flat';
 import { legendIcon, paintIcon, registerIcon } from './icons.js?v=20261207c';
 import { loadScan } from './scan.js?v=20261207';
@@ -48,7 +48,7 @@ const getAtlas = once(async () => {
 const searchData = once(() => readJSON('data/search.json?v=20261207e'));
 const getScans = once(async () => (await readJSON('data/scans.json')).scans);
 let landmarks;
-const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=20261209h')));
+const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=20261210sites')));
 const temples = new Map(start.temples.map((t) => [t.id, t]));
 const featuredTemples = new Set(temples.keys());
 const featuredKey = 'teatri:1';

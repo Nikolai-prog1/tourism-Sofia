@@ -7,12 +7,20 @@
 """
 import json, math, sys
 from pathlib import Path
-m = json.load(open(Path(__file__).resolve().parents[2] / 'web/data/city/manifest.json', encoding='utf-8'))
+WEB = Path(__file__).resolve().parents[2] / 'web'
+m = json.load(open(WEB / 'data/city/manifest.json', encoding='utf-8'))
+# Мястото на записа по `sites` в layers.json, същото правило като web/js/sites.js.
+SITES = {k: s for s in json.load(open(WEB / 'data/layers.json', encoding='utf-8')).get('sites', []) for k in s['features']}
+def ref_of(key):
+    s = SITES.get(key, {})
+    if s.get('underground'): return None
+    main = s.get('footprint') or (s['features'][0] if s else key)
+    return m['refs'].get(main, m['refs'].get(key))
 keys = sys.argv[1:]
 R = 6378137
 for key in keys:
     key, _, forced = key.partition('=')
-    ref = m['refs'].get(key)
+    ref = ref_of(key)
     fp = m['footprints'].get(str(ref))
     if not fp: print(key, 'no footprint'); continue
     lon0, lat0 = fp['at']

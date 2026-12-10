@@ -15,12 +15,17 @@
 // az е посоката, от която гледа камерата (градуси от север по часовника), el е наклонът.
 import * as THREE from 'three';
 import { detailed } from '../js/buildings/registry.js?v=20261209h';
+import { createSites } from '../js/sites.js?v=1';
 
 const q = new URLSearchParams(location.search);
 const key = q.get('key');
-const manifest = await (await fetch('../data/city/manifest.json', { cache: 'no-store' })).json();
-if (!detailed[key]) throw new Error(`Няма подробен модел за ${key}`);
-let footprint = manifest.footprints[manifest.refs[key]];
+const [manifest, catalog] = await Promise.all(['../data/city/manifest.json', '../data/layers.json']
+  .map(async (url) => (await fetch(url, { cache: 'no-store' })).json()));
+// същото място и същият модел като на картата (sites.js)
+const place = createSites(catalog).place(key, manifest);
+const modelKey = place.model?.kind === 'detailed' ? place.model.key : key;
+if (!detailed[modelKey]) throw new Error(`Няма подробен модел за ${key}`);
+let footprint = place.footprint;
 if (!footprint) {
   const [layer, id] = key.split(':');
   const data = await (await fetch(`../data/layers/${layer}.geojson`)).json();
@@ -31,7 +36,7 @@ if (!footprint) {
 const [lon0, lat0] = footprint.at;
 const k = Math.cos(lat0 * Math.PI / 180) * Math.PI / 180 * 6378137;
 const project = ([lon, lat]) => [(lon - lon0) * k, (lat - lat0) * Math.PI / 180 * 6378137];
-const module = await detailed[key]();
+const module = await detailed[modelKey]();
 const model = module.build(footprint, project);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });

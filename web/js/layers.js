@@ -3,22 +3,13 @@
 import { cssVar } from './geom.js?v=20261207e';
 import { legendIcon, registerIcon } from './icons.js?v=20261207c';
 import { once, readJSON } from './data.js';
+import { createSites } from './sites.js?v=1';
 
-// Слоевете и спирките могат да сочат към един и същ обект.
-const aliases = {
-  'arhitektura:0': 't:2679', 'arhitektura:8': 't:2276', 'arhitektura:10': 't:2757', 'arhitektura:22': 't:1322',
-  'arheologia:7': 't:2759', 'muzei:2': 't:1311', 'muzei:14': 'arhitektura:2', 'muzei:24': 'arhitektura:6',
-  'galerii:5': 'arhitektura:24', 'marshruti:37': 'arhitektura:28', 'marshruti:9': 'muzei:16',
-  'marshruti:3': 't:2678', 'marshruti:4': 't:2760', 'marshruti:5': 't:2679', 'marshruti:6': 't:1322',
-  'marshruti:10': 't:1311', 'marshruti:21': 't:1311', 'marshruti:38': 't:2758',
-  'marshruti:40': 'arhitektura:9', 'marshruti:41': 't:2276', 'marshruti:44': 't:1323',
-  'marshruti:50': 't:2760', 'marshruti:53': 't:2679', 'marshruti:55': 't:1322', 'marshruti:58': 't:2759',
-  'marshruti:39': 'pametnici:10', 'marshruti:43': 'pametnici:11', 'marshruti:46': 'pametnici:9',
-  'marshruti:57': 'pametnici:14', 'poklonnicheski_marshruti:0': 't:2759', 'poklonnicheski_marshruti:17': 't:1323',
-};
+// Кой запис към кое място сочи, решава sites.js (по `sites` в data/layers.json).
+let sites;
 
 export async function loadThemes() {
-  const catalog = await readJSON('data/layers.json?v=20261208');
+  const catalog = await readJSON('data/layers.json?v=20261210sites');
   const layers = [];
   for (const g of catalog.groups) {
     g.hex = cssVar(g.color);
@@ -29,38 +20,31 @@ export async function loadThemes() {
     }
   }
   const byId = Object.fromEntries(layers.map((l) => [l.id, l]));
+  sites = createSites(catalog);
   for (const site of catalog.sites ?? []) {
-    for (const key of site.features) {
-      const [layerId, featureId] = key.split(':');
-      (byId[layerId].sites ??= new Map()).set(featureId, site);
-    }
+    if (!site.underground) continue;
+    for (const key of site.features) if (byId[key.split(':')[0]]) byId[key.split(':')[0]].hasUnderground = true;
   }
-  return { catalog, groups: catalog.groups, layers, byId, on: new Set(), route: '' };
+  return { catalog, groups: catalog.groups, layers, byId, sites, on: new Set(), route: '' };
 }
 
 export const norm = (s) => s.toLowerCase().replace(/[„“”"'.,]/g, '');
 
 const lid = (l, part) => `th-${l.id}-${part}`;
 
-export const siteOf = (l, f) => l.sites?.get(String(f?.id));
+export const siteOf = (l, f) => f && sites.site(`${l.id}:${f.id}`);
+/** Мястото на записа: контур, маркер, модел (вж. sites.js). */
+export const placeOf = (atlas, l, f) => sites.place(`${l.id}:${f.id}`, atlas);
 export const isUnderground = (l, f) => siteOf(l, f)?.underground === true;
 export const iconOf = (l, f) => isUnderground(l, f) ? 'underground' : l.style?.icon;
 export const iconId = (l, f) => `poi-${l.id}${isUnderground(l, f) ? '-underground' : ''}`;
-export function landmarkKey(l, f) {
-  const key = `${l.id}:${f.id}`;
-  return aliases[key] ?? key;
-}
-export function footprintRef(atlas, l, f) {
-  if (isUnderground(l, f) || !atlas) return undefined;
-  const key = `${l.id}:${f.id}`;
-  return atlas.refs[siteOf(l, f)?.footprint ?? landmarkKey(l, f)] ?? atlas.refs[key];
-}
-export const footprintOf = (atlas, l, f) => atlas?.footprints[footprintRef(atlas, l, f)];
-export const markerAt = (atlas, l, f) => siteOf(l, f)?.marker ?? footprintOf(atlas, l, f)?.at;
+export const footprintRef = (atlas, l, f) => placeOf(atlas, l, f).ref;
+export const footprintOf = (atlas, l, f) => placeOf(atlas, l, f).footprint;
+export const markerAt = (atlas, l, f) => placeOf(atlas, l, f).marker;
 
 export function registerThemeIcons(map, l) {
   const icon = iconId(l);
-  const underground = l.sites && [...l.sites.values()].some((site) => site.underground);
+  const underground = l.hasUnderground === true;
   registerIcon(map, icon, l.style?.icon, l.group.hex);
   if (underground) registerIcon(map, `${icon}-underground`, 'underground', l.group.hex);
   return underground ? ['case', ['==', ['get', 'underground'], true], `${icon}-underground`, icon] : icon;

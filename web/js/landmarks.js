@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { insideRing } from './geom.js?v=20261207e';
 import { buildTemple } from './temple.js?v=20261208';
-import { landmarkKey } from './layers.js?v=20261208';
+import { placeOf } from './layers.js?v=20261210sites';
 import { architecture, monuments } from './landmark-designs.js?v=20261209f';
 import { detailed } from './buildings/registry.js?v=20261209h';
 
@@ -14,13 +14,9 @@ const modules = Object.fromEntries(await Promise.all(Object.entries(detailed).ma
   }
 })));
 
-function detailedModule(layer, feature, atlas) {
-  const key = landmarkKey(layer, feature);
-  if (modules[key]) return modules[key];
-  const ref = atlas?.refs[key] ?? atlas?.refs[`${layer.id}:${feature.id}`];
-  const other = ref == null ? null : Object.keys(modules).find((k) => modules[k] && atlas.refs[k] === ref);
-  return other ? modules[other] : null;
-}
+// Кой модел има записът, решава sites.js; тук само се строи.
+const modelOf = (layer, feature, atlas) => placeOf(atlas, layer, feature).model;
+const detailedModule = (model) => model?.kind === 'detailed' ? modules[model.key] : null;
 
 const block = new THREE.BoxGeometry(1, 1, 1);
 const sphere = new THREE.SphereGeometry(0.5, 12, 8);
@@ -41,27 +37,13 @@ const roundel = new THREE.CircleGeometry(0.5, 24).rotateX(-Math.PI / 2);
 const dark = '#3e4c4e';
 const gold = '#c9a155';
 const materials = new Map();
-const byAtlas = new WeakMap();
-
-function designKey(layer, feature, atlas) {
-  const key = landmarkKey(layer, feature);
-  if (architecture[key] || monuments[key] || key.startsWith('t:')) return key;
-  if (!atlas) return key;
-  if (!byAtlas.has(atlas)) {
-    const models = new Map();
-    for (const id of [...Object.keys(architecture), ...Object.keys(atlas.refs).filter((k) => k.startsWith('t:'))]) {
-      if (atlas.refs[id] != null) models.set(atlas.refs[id], id);
-    }
-    byAtlas.set(atlas, models);
-  }
-  return byAtlas.get(atlas).get(atlas.refs[key]) ?? key;
-}
 
 export function landmarkView(layer, feature, atlas) {
-  const custom = detailedModule(layer, feature, atlas);
+  let model = modelOf(layer, feature, atlas);
+  const custom = detailedModule(model);
   if (custom) return custom.view ?? null;
-  const key = designKey(layer, feature, atlas);
-  const spec = architecture[key] ?? monuments[key];
+  if (model?.kind === 'detailed') model = model.fallback;
+  const spec = model && (architecture[model.key] ?? monuments[model.key]);
   if (!spec) return null;
   if (spec.form === 'ndk') return { bearing: 179, pitch: 60, maxZoom: 17.85 };
   return { bearing: (spec.face + 166) % 360, pitch: 59, maxZoom: spec.form === 'tv' ? 16.8 : 18.8 };
@@ -813,7 +795,9 @@ function monument(spec) {
 }
 
 export function buildLandmark(layer, feature, atlas, project, footprint) {
-  const custom = detailedModule(layer, feature, atlas);
+  let model = modelOf(layer, feature, atlas);
+  const custom = detailedModule(model);
+  if (model?.kind === 'detailed') model = model.fallback;
   if (custom) {
     try {
       return custom.build(footprint ?? { at: feature.geometry.coordinates, rings: null }, project);
@@ -821,7 +805,7 @@ export function buildLandmark(layer, feature, atlas, project, footprint) {
       console.warn(`Модел ${layer.id}:${feature.id}:`, error);
     }
   }
-  const id = designKey(layer, feature, atlas);
+  const id = model?.key ?? `${layer.id}:${feature.id}`;
   if (monuments[id]) return monument(monuments[id]);
   const origin = footprint?.at ?? feature.geometry.coordinates;
   const rings = localRings(footprint, origin, project);
