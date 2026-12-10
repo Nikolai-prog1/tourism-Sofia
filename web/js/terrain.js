@@ -1,5 +1,9 @@
 // Релеф от Mapterhorn и височина за собствените three.js модели.
 const SOURCE = 'mapterhorn-dem';
+
+// Обхватът на цялата карта: Софийско поле и планините около него, на юг до Рилския манастир
+// и главното било на Рила, на север до билото на Стара планина. Извън него не се теглят плочки.
+export const REGION = [[22.85, 42.02], [23.85, 42.98]];
 const EXAGGERATION = 1.25;
 
 // Mapterhorn съдържа и покриви. В градската зона премахваме тесните върхове,
@@ -10,6 +14,16 @@ const CITY = {
   outer: { west: 23.15, east: 23.52, south: 42.60, north: 42.78 },
   inner: { west: 23.18, east: 23.48, south: 42.62, north: 42.76 },
 };
+// Градската част е равна: всичко под подножията (около 640 м) става на котата на центъра.
+// Над подножията склоновете остават, само плавно свалени с разликата, за да няма стъпало.
+const FLAT = { level: 550, foothills: 640, knee: 25 };
+const TERRARIUM_ZERO = 32768 * 256; // стойността в 1/256 м, която отговаря на 0 м
+function flatten(value) {
+  const height = value / 256 - 32768;
+  const t = (height - FLAT.foothills) / FLAT.knee;
+  const excess = t > 30 ? t : Math.log1p(Math.exp(t));
+  return Math.round((FLAT.level + FLAT.knee * excess) * 256) + TERRARIUM_ZERO;
+}
 const mercX = (lon) => (lon + 180) / 360;
 const mercY = (lat) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
 const CITY_WORLD = Object.fromEntries(Object.entries(CITY).map(([name, box]) => [name, {
@@ -94,7 +108,7 @@ export function smoothUrbanTile(neighbours, z, tileX, tileY) {
       const src = (y + pad) * width + x + pad;
       const original = values[src];
       // Запазват се до два метра естествена микронеравност в повърхността.
-      const cap = Math.min(original, opened[src] + 2 * 256);
+      const cap = flatten(Math.min(original, opened[src] + 2 * 256));
       const height = Math.round(original + (cap - original) * weight);
       const at = (y * size + x) * 4;
       result[at] = Math.floor(height / 65536);
@@ -139,7 +153,8 @@ function addUrbanTerrainProtocol() {
     const [, zs, xs, ys] = match;
     const z = Number(zs), x = Number(xs), y = Number(ys);
     const bytes = await rawTile(z, x, y);
-    if (z < 9 || !intersectsCity(z, x, y)) return { data: bytes.slice(0) };
+    // Изравняването важи и за едрите плочки, за да е градът равен и при отдалечен изглед.
+    if (z < 7 || !intersectsCity(z, x, y)) return { data: bytes.slice(0) };
     try {
       const pixels = await cachePromise(corrected, `${z}/${x}/${y}`, async () => {
         const requests = [];
@@ -289,6 +304,7 @@ export function createTerrain(map, origin, scale) {
         tileSize: 512,
         encoding: 'terrarium',
         maxzoom: 12,
+        bounds: REGION.flat(),
         attribution: '<a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">© Mapterhorn</a>',
       };
       addUrbanTerrainProtocol();
@@ -305,6 +321,16 @@ export function createTerrain(map, origin, scale) {
         },
       }, firstLabel);
       map.setTerrain({ source: SOURCE, exaggeration: EXAGGERATION });
+      // Небе и лека мъгла към хоризонта, за да се вижда Витоша при наклонен изглед.
+      map.setSky({
+        'sky-color': '#b9d3e8',
+        'horizon-color': '#e8eef2',
+        'fog-color': '#eef1ee',
+        'sky-horizon-blend': 0.6,
+        'horizon-fog-blend': 0.6,
+        'fog-ground-blend': 0.85,
+        'atmosphere-blend': 0,
+      });
     },
     flyTo(options) {
       const request = ++flight;

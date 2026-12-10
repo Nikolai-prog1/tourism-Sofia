@@ -7,7 +7,7 @@ import { addCityLayer, loadCity, omitModeledBuildings } from './city.js?v=202612
 import { createCityFacades, FACADES_ZOOM } from './facades.js?v=20261208';
 import { createProceduralFacades } from './procedural-facades.js?v=20261208c';
 import { addTerrainFoundation, ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=20261209terrain';
-import { createTerrain } from './terrain.js?v=20261209terrain';
+import { createTerrain, REGION } from './terrain.js?v=20261210flat';
 import { legendIcon, paintIcon, registerIcon } from './icons.js?v=20261207c';
 import { loadScan } from './scan.js?v=20261207';
 import { THEATRE_VIEW } from './theatre.js?v=20261207c';
@@ -81,7 +81,9 @@ const map = new maplibregl.Map({
   container: 'map',
   style: 'https://tiles.openfreemap.org/styles/positron',
   ...HOME,
-  maxPitch: 75,
+  maxPitch: 85,
+  maxBounds: REGION,
+  minZoom: 8,
   antialias: true,
   attributionControl: { compact: true },
 });
