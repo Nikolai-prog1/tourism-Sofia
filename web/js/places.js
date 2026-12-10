@@ -273,16 +273,16 @@ export function createPlaces(themes, project, customModel) {
       }
       byLayer.set(layer.id, { models, minZoom: kind === 'gate' ? ENTRANCES_ZOOM : PLACES_ZOOM });
     },
-    restyle(zoom, show, occupied, selected, featured) {
+    /** Сградите за visibleModels (visibility.js): ключ, контур и записите, които сочат към тях. */
+    buildings() {
+      return [...buildings].map(([key, { ref, entries }]) => ({ key, ref, entries }));
+    },
+    /** Показва решението на visibleModels; дърветата и входовете следват своя слой и мащаб. */
+    restyle(zoom, show, shown) {
       for (const [id, { models, minZoom }] of byLayer) {
         if (models) models.visible = show && zoom >= minZoom && themes.on.has(id);
       }
-      for (const { model, ref, entries } of buildings.values()) {
-        model.visible = show && !occupied.has(ref) && entries.some(({ key, layer, route, always }) =>
-          always || key === selected || key === featured
-          || (zoom >= PLACES_ZOOM && themes.on.has(layer) && (!route || !themes.route || themes.route === route)));
-        if (model.visible && ref != null) occupied.add(ref);
-      }
+      for (const [key, { model }] of buildings) model.visible = shown.has(key);
     },
   };
 }

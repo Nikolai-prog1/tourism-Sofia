@@ -13,6 +13,7 @@ import { loadScan } from './scan.js';
 import { THEATRE_VIEW } from './theatre.js';
 import { loadPlacePhotos, photoGallery, setPhotoSource, showPhoto } from './photos.js';
 import { createIntro } from './intro.js';
+import { visibleModels } from './visibility.js';
 import { once, readJSON } from './data.js';
 
 const maplibregl = window.maplibregl;
@@ -419,22 +420,23 @@ function addLandmarkHit(layers) {
   }
 }
 
+// Кое се вижда, решава visibleModels (visibility.js); тук се събира състоянието и се прилага.
 function syncModels() {
-  const occupied = new Set();
   const showModels = modelsOn();
   const refs = atlas?.refs ?? {};
-  for (const [id, model] of models) {
-    model.visible = showModels && (templeVisible(temples.get(id)) || alwaysTemples.has(id));
-    if (model.visible && refs[`t:${id}`]) occupied.add(refs[`t:${id}`]);
-  }
-  if ($('[data-layer="scans-3d"]').checked) {
-    for (const scan of scans) {
-      const id = refs[`s:${scan.id}`];
-      if (id && loadedScans.has(scan.id)) occupied.add(id);
-    }
-  }
-  const selected = state.poi ? `${state.poi.l.id}:${state.poi.f.id}` : '';
-  placeModels.restyle(map.getZoom(), showModels, occupied, selected, state.intro ? featuredKey : '');
+  const zoom = map.getZoom();
+  const { shown, occupied } = visibleModels({
+    show: showModels, zoom, minZoom: PLACES_ZOOM, themesOn: themes.on, route: themes.route,
+    selected: state.poi ? `${state.poi.l.id}:${state.poi.f.id}` : '',
+    featured: state.intro ? featuredKey : '',
+    temples: [...models.keys()].map((id) => ({
+      key: `temple:${id}`, ref: refs[`t:${id}`], on: templeVisible(temples.get(id)) || alwaysTemples.has(id),
+    })),
+    scans: checked('scans-3d') ? scans.filter((s) => loadedScans.has(s.id)).map((s) => ({ ref: refs[`s:${s.id}`] })) : [],
+    buildings: placeModels.buildings(),
+  });
+  for (const [id, model] of models) model.visible = shown.has(`temple:${id}`);
+  placeModels.restyle(zoom, showModels, shown);
   cityFacades.group.visible = showModels && checked('context') && map.getZoom() >= FACADES_ZOOM;
   const locations = cityFacades.group.visible ? cityFacades.locations() : [];
   const ids = [...occupied].sort((a, b) => a - b);

@@ -26,7 +26,8 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
 
 | Файл | Роля |
 |---|---|
-| `web/js/main.js` | Картата, слоят `models-3d`, кои модели се виждат (`syncModels`, `loadLandmarkModels`) |
+| `web/js/main.js` | Картата, слоят `models-3d`, зареждането на моделите (`syncModels` прилага решението, `loadLandmarkModels`) |
+| `web/js/visibility.js` | Кои 3D модели се виждат и кои контури заемат (храмове, сканирания, слоеве); тестове в `tests/` |
 | `web/js/places.js` | Точките и моделите на тематичните слоеве; `ALWAYS_LAYERS` / `ALWAYS_KEYS` са винаги в 3D, `POINTS_ONLY` са само точки |
 | `web/js/sites.js` | Място на записа: контур, маркер и кой модел има (по `sites` в `layers.json`); тестове в `tests/` |
 | `web/js/landmarks.js` | Избира модела на забележителност: подробен от `buildings/`, иначе параметричен от `landmark-designs.js` |
