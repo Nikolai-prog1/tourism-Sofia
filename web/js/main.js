@@ -1,18 +1,18 @@
 // София Туризъм: кадастрални плочки, тематични слоеве и 3D модели.
 import * as THREE from 'three';
-import { makeProjector, cssVar, fromCenter, metres } from './geom.js?v=20261207e';
-import * as TH from './layers.js?v=20261210sites';
-import { buildTemple, addLights } from './temple.js?v=20261208';
-import { addCityLayer, loadCity, omitModeledBuildings } from './city.js?v=20261208';
-import { createCityFacades, FACADES_ZOOM } from './facades.js?v=20261208';
-import { createProceduralFacades } from './procedural-facades.js?v=20261208c';
-import { addTerrainFoundation, ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=20261210sites';
-import { createTerrain, REGION } from './terrain.js?v=20261210flat';
-import { legendIcon, paintIcon, registerIcon } from './icons.js?v=20261207c';
-import { loadScan } from './scan.js?v=20261207';
-import { THEATRE_VIEW } from './theatre.js?v=20261207c';
-import { loadPlacePhotos, photoGallery, setPhotoSource, showPhoto } from './photos.js?v=20261207e';
-import { createIntro } from './intro.js?v=1';
+import { makeProjector, cssVar, fromCenter, metres } from './geom.js';
+import * as TH from './layers.js';
+import { buildTemple, addLights } from './temple.js';
+import { addCityLayer, loadCity, omitModeledBuildings } from './city.js';
+import { createCityFacades, FACADES_ZOOM } from './facades.js';
+import { createProceduralFacades } from './procedural-facades.js';
+import { addTerrainFoundation, ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
+import { createTerrain, REGION } from './terrain.js';
+import { legendIcon, paintIcon, registerIcon } from './icons.js';
+import { loadScan } from './scan.js';
+import { THEATRE_VIEW } from './theatre.js';
+import { loadPlacePhotos, photoGallery, setPhotoSource, showPhoto } from './photos.js';
+import { createIntro } from './intro.js';
 import { once, readJSON } from './data.js';
 
 const maplibregl = window.maplibregl;
@@ -35,7 +35,7 @@ const faithColor = ['match', ['get', 'faith'], 'catholic', C.faith.catholic, 'is
 const state = { selected: -1, hover: -1, hoverKey: '', currentKey: '', poi: null, intro: true, baseLabels: [], baseBuildings: [] };
 
 const [start, themes] = await Promise.all([
-  readJSON('data/start.json?v=20261207d'),
+  readJSON('data/start.json'),
   TH.loadThemes(),
 ]);
 let atlas = start.atlas;
@@ -45,17 +45,17 @@ const getAtlas = once(async () => {
   atlas = city;
   return city;
 });
-const searchData = once(() => readJSON('data/search.json?v=20261207e'));
+const searchData = once(() => readJSON('data/search.json'));
 const getScans = once(async () => (await readJSON('data/scans.json')).scans);
 let landmarks;
-const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=20261210sites')));
+const getLandmarks = once(async () => (landmarks = await import('./landmarks.js')));
 const temples = new Map(start.temples.map((t) => [t.id, t]));
 const featuredTemples = new Set(temples.keys());
 const featuredKey = 'teatri:1';
 const featuredLayer = themes.byId.teatri;
 const checked = (name) => $(`[data-layer="${name}"]`).checked;
 const templeData = Object.fromEntries(Object.keys(FAITH).map((faith) => [faith, once(async () => {
-  const records = await readJSON(`data/temples/${faith}.json?v=20261207d`);
+  const records = await readJSON(`data/temples/${faith}.json`);
   records.forEach((t) => temples.set(t.id, t));
   return records;
 })]));
@@ -67,7 +67,7 @@ const getPhotos = once(async () => {
 });
 const photoOfTemple = (t) => placePhotos.get(`t:${t.id}`)?.[0] ?? wiki[t.id]?.photo;
 let transport;
-const transportModule = once(() => import('./transport.js?v=20261208b'));
+const transportModule = once(() => import('./transport.js'));
 const getTransport = once(async () => {
   const [{ createTransport }] = await Promise.all([transportModule(), mapReady]);
   return (transport = createTransport(map, { Popup: maplibregl.Popup, status: $('#transit-status'), label: C.label, halo: C.halo }));

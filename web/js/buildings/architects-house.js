@@ -1,4 +1,4 @@
-import { forms, photoModel } from './photo-model-parts.js?v=1';
+import { forms, photoModel } from './photo-model-parts.js';
 
 // Фасада и вход по снимките Union of Architects in Bulgaria 1 и 2 на Spiritia.
 export const view = { bearing: 108, pitch: 64, maxZoom: 19.1 };

@@ -3,7 +3,7 @@
 // Единици: метри, z нагоре, (0,0) = центроидът на сградата.
 import * as THREE from 'three';
 import { specFor } from './models.js';
-import { build as buildBoyana } from './buildings/boyana.js?v=1';
+import { build as buildBoyana } from './buildings/boyana.js';
 
 export const COLORS = {
   cream: '#EEE4D0', white: '#F6F3EE', ochre: '#E6C99A', brick: '#BC6A4E', stonebrick: '#CFA586',

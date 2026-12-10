@@ -10,47 +10,47 @@
 // Ключът е записът от тематичния слой. Моделът важи и за другите записи в същия кадастрален
 // контур (например 'arhitektura:24' покрива и 'galerii:5').
 export const detailed = {
-  'arhitektura:19': () => import('./ndk.js?v=1'), // Национален дворец на културата (и 'koncertni_zali:5')
-  't:1311': () => import('./boyana.js?v=1'), // Боянска църква
-  'manastiri:0': () => import('./monastery-bistritsa.js?v=2'),
-  'manastiri:1': () => import('./monastery-buhovo.js?v=2'),
-  'manastiri:2': () => import('./monastery-divotino.js?v=2'),
-  'manastiri:3': () => import('./monastery-dragalevtsi.js?v=1'),
-  'manastiri:4': () => import('./monastery-german.js?v=1'),
-  'manastiri:5': () => import('./monastery-gorna-banya.js?v=1'),
-  'manastiri:6': () => import('./monastery-gorni-bogrov.js?v=1'),
-  'manastiri:7': () => import('./monastery-kladnitsa.js?v=2'),
-  'manastiri:8': () => import('./monastery-kokalyane.js?v=2'),
-  'manastiri:9': () => import('./monastery-kremikovtsi.js?v=2'),
-  'manastiri:10': () => import('./monastery-kurilo.js?v=2'),
-  'manastiri:11': () => import('./monastery-lozen.js?v=2'),
-  'manastiri:12': () => import('./monastery-obradovtsi.js?v=2'),
-  'manastiri:13': () => import('./monastery-podgumer.js?v=1'),
-  'manastiri:14': () => import('./monastery-seslavtsi.js?v=1'),
-  'manastiri:15': () => import('./monastery-zemen.js?v=2'),
-  'arhitektura:14': () => import('./architects-house.js?v=3'),
-  'arhitektura:27': () => import('./synod-palace.js?v=4'),
-  'arhitektura:18': () => import('./parliament.js?v=1'), // Народно събрание
-  'arhitektura:12': () => import('./academy.js?v=1'), // БАН
-  'arhitektura:11': () => import('./library.js?v=2'), // Народна библиотека
-  'arhitektura:13': () => import('./bnb.js?v=1'), // БНБ
-  'arhitektura:28': () => import('./palace.js?v=1'), // Княжески дворец, галерия „Двореца“
-  'arhitektura:24': () => import('./printing-house.js?v=2'), // Държавна печатница, „Квадрат 500“
-  'arhitektura:7': () => import('./justice.js?v=1'), // Съдебна палата
-  'arhitektura:9': () => import('./university.js?v=1'), // Софийски университет
-  'arhitektura:20': () => import('./party-house.js?v=2'), // Партиен дом
-  'arhitektura:17': () => import('./theology.js?v=1'), // Богословски факултет
-  'arhitektura:29': () => import('./seminary.js?v=1'), // Духовна семинария
-  'arhitektura:23': () => import('./drawing-school.js?v=2'), // Държавно рисувално училище
-  'muzei:16': () => import('./nim.js?v=1'), // Национален исторически музей
-  'arhitektura:16': () => import('./tzum.js?v=1'), // ЦУМ
-  'arhitektura:15': () => import('./halls.js?v=1'), // Централни хали
-  'arhitektura:6': () => import('./mineral-bath.js?v=1'), // Минерална баня, Регионален исторически музей
-  'arhitektura:21': () => import('./opera.js?v=1'), // Софийска опера и балет
-  'arhitektura:1': () => import('./hotel-bulgaria.js?v=1'), // Хотел и зала „България“ (и 'koncertni_zali:2')
-  'arhitektura:5': () => import('./slavyanska-beseda.js?v=1'), // „Славянска беседа“
-  'arhitektura:2': () => import('./buyuk-mosque.js?v=1'), // Буюк джамия, НАИМ (и 'muzei:14')
-  'arhitektura:26': () => import('./universiada.js?v=1'), // Зала „Универсиада“ (и 'koncertni_zali:6')
-  'arhitektura:3': () => import('./festivalna.js?v=1'), // Зала „Фестивална“
-  'arhitektura:25': () => import('./tv-tower.js?v=1'), // Телевизионна кула
+  'arhitektura:19': () => import('./ndk.js'), // Национален дворец на културата (и 'koncertni_zali:5')
+  't:1311': () => import('./boyana.js'), // Боянска църква
+  'manastiri:0': () => import('./monastery-bistritsa.js'),
+  'manastiri:1': () => import('./monastery-buhovo.js'),
+  'manastiri:2': () => import('./monastery-divotino.js'),
+  'manastiri:3': () => import('./monastery-dragalevtsi.js'),
+  'manastiri:4': () => import('./monastery-german.js'),
+  'manastiri:5': () => import('./monastery-gorna-banya.js'),
+  'manastiri:6': () => import('./monastery-gorni-bogrov.js'),
+  'manastiri:7': () => import('./monastery-kladnitsa.js'),
+  'manastiri:8': () => import('./monastery-kokalyane.js'),
+  'manastiri:9': () => import('./monastery-kremikovtsi.js'),
+  'manastiri:10': () => import('./monastery-kurilo.js'),
+  'manastiri:11': () => import('./monastery-lozen.js'),
+  'manastiri:12': () => import('./monastery-obradovtsi.js'),
+  'manastiri:13': () => import('./monastery-podgumer.js'),
+  'manastiri:14': () => import('./monastery-seslavtsi.js'),
+  'manastiri:15': () => import('./monastery-zemen.js'),
+  'arhitektura:14': () => import('./architects-house.js'),
+  'arhitektura:27': () => import('./synod-palace.js'),
+  'arhitektura:18': () => import('./parliament.js'), // Народно събрание
+  'arhitektura:12': () => import('./academy.js'), // БАН
+  'arhitektura:11': () => import('./library.js'), // Народна библиотека
+  'arhitektura:13': () => import('./bnb.js'), // БНБ
+  'arhitektura:28': () => import('./palace.js'), // Княжески дворец, галерия „Двореца“
+  'arhitektura:24': () => import('./printing-house.js'), // Държавна печатница, „Квадрат 500“
+  'arhitektura:7': () => import('./justice.js'), // Съдебна палата
+  'arhitektura:9': () => import('./university.js'), // Софийски университет
+  'arhitektura:20': () => import('./party-house.js'), // Партиен дом
+  'arhitektura:17': () => import('./theology.js'), // Богословски факултет
+  'arhitektura:29': () => import('./seminary.js'), // Духовна семинария
+  'arhitektura:23': () => import('./drawing-school.js'), // Държавно рисувално училище
+  'muzei:16': () => import('./nim.js'), // Национален исторически музей
+  'arhitektura:16': () => import('./tzum.js'), // ЦУМ
+  'arhitektura:15': () => import('./halls.js'), // Централни хали
+  'arhitektura:6': () => import('./mineral-bath.js'), // Минерална баня, Регионален исторически музей
+  'arhitektura:21': () => import('./opera.js'), // Софийска опера и балет
+  'arhitektura:1': () => import('./hotel-bulgaria.js'), // Хотел и зала „България“ (и 'koncertni_zali:2')
+  'arhitektura:5': () => import('./slavyanska-beseda.js'), // „Славянска беседа“
+  'arhitektura:2': () => import('./buyuk-mosque.js'), // Буюк джамия, НАИМ (и 'muzei:14')
+  'arhitektura:26': () => import('./universiada.js'), // Зала „Универсиада“ (и 'koncertni_zali:6')
+  'arhitektura:3': () => import('./festivalna.js'), // Зала „Фестивална“
+  'arhitektura:25': () => import('./tv-tower.js'), // Телевизионна кула
 };

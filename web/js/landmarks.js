@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { insideRing } from './geom.js?v=20261207e';
-import { buildTemple } from './temple.js?v=20261208';
-import { placeOf } from './layers.js?v=20261210sites';
-import { architecture, monuments } from './landmark-designs.js?v=20261209f';
-import { detailed } from './buildings/registry.js?v=20261209h';
+import { insideRing } from './geom.js';
+import { buildTemple } from './temple.js';
+import { placeOf } from './layers.js';
+import { architecture, monuments } from './landmark-designs.js';
+import { detailed } from './buildings/registry.js';
 
 const modules = Object.fromEntries(await Promise.all(Object.entries(detailed).map(async ([key, load]) => {
   try {

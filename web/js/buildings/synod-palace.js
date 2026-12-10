@@ -1,4 +1,4 @@
-import { forms, photoModel } from './photo-model-parts.js?v=1';
+import { forms, photoModel } from './photo-model-parts.js';
 
 // Фасада по снимките на Пламен Агов, Mark Ahsmann, Pakko и Sharon Hahn Darlin.
 // Главната фасада с трите арки гледа към градината с паметника на Иларион Макариополски и

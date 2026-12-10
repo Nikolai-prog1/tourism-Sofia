@@ -1,8 +1,7 @@
+import { readJSON } from './data.js';
 // Снимките са подбрани по обект. Вариантите на един и същ обект споделят снимката.
 export async function loadPlacePhotos(temples) {
-  const entries = await fetch('data/place_photos.json?v=20261207e')
-    .then((response) => response.ok ? response.json() : [])
-    .catch(() => []);
+  const entries = await readJSON('data/place_photos.json').catch(() => []);
   const photos = new Map();
   for (const { features, temple, file, hash, width, height, author, license, licenseUrl } of entries) {
     let photo = temples[temple]?.photo;

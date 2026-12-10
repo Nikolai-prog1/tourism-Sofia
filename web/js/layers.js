@@ -1,21 +1,21 @@
 // Тематичните слоеве (музеи, галерии, маршрути, паркове…) от каталога data/layers.json.
 // Каталогът следва схемата на webgis-kit: групи → слоеве със style, minZoom, search, filter.
-import { cssVar } from './geom.js?v=20261207e';
-import { legendIcon, registerIcon } from './icons.js?v=20261207c';
+import { cssVar } from './geom.js';
+import { legendIcon, registerIcon } from './icons.js';
 import { once, readJSON } from './data.js';
-import { createSites } from './sites.js?v=1';
+import { createSites } from './sites.js';
 
 // Кой запис към кое място сочи, решава sites.js (по `sites` в data/layers.json).
 let sites;
 
 export async function loadThemes() {
-  const catalog = await readJSON('data/layers.json?v=20261210sites');
+  const catalog = await readJSON('data/layers.json');
   const layers = [];
   for (const g of catalog.groups) {
     g.hex = cssVar(g.color);
     for (const l of g.layers) {
       l.group = g;
-      l.load = once(async () => (l.data = await readJSON(`data/layers/${l.file}?v=${l.id === 'parkove' ? '20261207e' : '20261203'}`)));
+      l.load = once(async () => (l.data = await readJSON(`data/layers/${l.file}`)));
       layers.push(l);
     }
   }

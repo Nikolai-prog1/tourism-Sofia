@@ -1,6 +1,6 @@
 import { once, readJSON } from './data.js';
-import { metres } from './geom.js?v=20261207e';
-import { decodeRealtime } from './gtfs-rt.js?v=20261207f';
+import { metres } from './geom.js';
+import { decodeRealtime } from './gtfs-rt.js';
 
 const DATA = 'data/transport/';
 const modes = {
@@ -8,8 +8,8 @@ const modes = {
   tram: ['Трамвай', '#a75328'], metro: ['Метро', '#325fa8'],
 };
 const keys = Object.keys(modes);
-const network = once(() => readJSON(DATA + 'network.json?v=20261207e'));
-const shapes = Object.fromEntries(keys.map((mode) => [mode, once(() => readJSON(DATA + mode + '.geojson?v=20261207e'))]));
+const network = once(() => readJSON(DATA + 'network.json'));
+const shapes = Object.fromEntries(keys.map((mode) => [mode, once(() => readJSON(DATA + mode + '.geojson'))]));
 const feature = (coordinates, properties) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates } });
 const collection = (features = []) => ({ type: 'FeatureCollection', features });
 const color = ['match', ['get', 'mode'], ...keys.flatMap((mode) => [mode, modes[mode][1]]), '#42505b'];
