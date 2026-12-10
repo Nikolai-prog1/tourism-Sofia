@@ -5,11 +5,7 @@ const civic = { ...classical, roof: 'flat', stone: '#c5bbaa', trim: '#e4dac7', p
 const hall = { form: 'hall', stone: '#c3c4b8', trim: '#deded1', cover: '#646d71', floors: 1, bays: 6.3 };
 
 export const architecture = {
-  // Хотел „България“ и концертната зала са съседни корпуси.
-  'arhitektura:1': { ...civic, face: 192, h: 20, stone: '#dbcbaf', floors: 5, canopy: true },
   'arhitektura:2': { ...revival, face: 188, h: 8.6, floors: 1, form: 'nine-domes', stone: '#ba9b79', trim: '#e4c9a1', cover: '#5d696d' },
-  'arhitektura:3': { ...hall, face: 231, h: 12, roof: 'vault', stone: '#adbbc2', cover: '#657883' },
-  'arhitektura:5': { ...revival, face: 95, h: 19, floors: 5, stone: '#d6c6b7', cover: '#626970', canopy: true },
   'arhitektura:6': { ...revival, face: 282, h: 11.6, floors: 2, form: 'baths', entry: [0, 0.26],
     stone: '#d9ac72', trim: '#f0dbc2', cover: '#794c3f', bays: 3.8 },
   'arhitektura:7': { ...civic, face: 94, h: 23, floors: 5, stone: '#d9d2c0', portico: 12, stairs: true, central: true, lions: true, baseCourses: true },
@@ -18,7 +14,6 @@ export const architecture = {
   'arhitektura:11': { ...classical, face: 262, h: 15, floors: 3, portico: 6, stairs: true, central: true, figures: true, stone: '#e4ded0' },
   'arhitektura:12': { ...revival, face: 188, h: 15, floors: 3, portico: 4, gable: true, stone: '#ead7af', cover: '#686e60', central: true },
   'arhitektura:13': { ...civic, face: 219, h: 24, floors: 5, stone: '#c9bfad', trim: '#dfd4bc', central: true, baseCourses: true, form: 'bank' },
-  'arhitektura:14': { ...revival, face: 267, h: 8, floors: 2, stone: '#d3a779', central: true, gable: true, cover: '#606767' },
   'arhitektura:15': { ...revival, face: 103, h: 9.8, floors: 2, clock: true, central: true, form: 'market', entry: [0, 0.25],
     stone: '#ded3bb', trim: '#e5c4a4', cover: '#975f49', bays: 5.2 },
   'arhitektura:16': { ...civic, face: 263, h: 24, floors: 6, portico: 9, stone: '#c8bca7', arches: true, canopy: true },
@@ -33,7 +28,6 @@ export const architecture = {
   'arhitektura:23': { ...revival, face: 248, h: 9, floors: 2, stone: '#d9be98', gable: true, central: true },
   'arhitektura:24': { ...classical, face: 256, h: 14.5, floors: 3, portico: 4, central: true, pediment: true, stone: '#dacdb7' },
   'arhitektura:25': { form: 'tv', face: 296, h: 106, stone: '#d5ccc0', trim: '#f2e7d4', cover: '#9e533d' },
-  'arhitektura:26': { ...hall, face: 233, h: 12, roof: 'vault', stone: '#c8b89d', cover: '#607378', canopy: true },
   'arhitektura:27': { ...revival, face: 101, h: 12.5, floors: 2, stone: '#d9b880', trim: '#e8d3a4', cover: '#617b6b', gable: true, cupola: true, tileTrim: true },
   'arhitektura:28': { ...revival, face: 218, h: 14.6, floors: 3, stone: '#e6c796', trim: '#f0d8aa', cover: '#4d5a5d',
     form: 'mansard', central: true, porch: true, dormers: true, pavilions: true, baseCourses: true },
@@ -48,7 +42,6 @@ export const architecture = {
   'muzei:26': { ...revival, face: 253, h: 10.5, floors: 2, stone: '#a75d49', trim: '#d9b88c', form: 'foundry' },
   'galerii:8': { ...classical, face: 308, h: 10, floors: 2, stone: '#e0cfb7', central: true, gable: true, porch: true },
   'koncertni_zali:0': { ...hall, face: 136, h: 23, form: 'arena', stone: '#8f9da7', trim: '#c1cbd2', cover: '#627786' },
-  'koncertni_zali:2': { ...civic, face: 360, h: 17, floors: 3, stone: '#d1b795', canopy: true, bays: 4.8 },
   'koncertni_zali:7': { ...hall, face: 51, h: 13, roof: 'vault', stone: '#c1c7c3', cover: '#7b8a8b' },
   'teatri:2': { ...classical, face: 83, h: 15, floors: 3, form: 'mansard', central: true, portico: 4, stone: '#ead5ae' },
   'teatri:7': { ...civic, face: 278, h: 13, floors: 2, stone: '#ad8d71', canopy: true, size: [41, 28] },

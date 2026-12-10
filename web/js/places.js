@@ -213,7 +213,9 @@ export function createPlaces(themes, project, customModel) {
     const id = footprint ? `ref:${ref}` : place.key;
     const kind = layer.style?.icon;
     const always = ALWAYS_LAYERS.has(layer.id) || ALWAYS_KEYS.has(key);
-    if (POINTS_ONLY.has(layer.id) && !always) {
+    // Винаги видимите записи без свой модел (махнатите сгради) остават само точки: на мястото им
+    // се вижда обикновената сграда от града, а не обща кутия.
+    if ((POINTS_ONLY.has(layer.id) && !always) || (ALWAYS_LAYERS.has(layer.id) && !place.model)) {
       records.add(key);
       return;
     }
