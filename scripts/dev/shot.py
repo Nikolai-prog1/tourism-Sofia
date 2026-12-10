@@ -2,8 +2,9 @@
 
     python scripts/dev/shot.py arhitektura:29 out/sem 5,28,150 230,22,190
 
-Всяка гледна точка е "az,el[,dist]": az е посоката, от която гледа камерата (градуси от
-север), el е височината в градуси, dist е разстоянието в метри. Пише out/sem-0.png и т.н.
+Всяка гледна точка е "az,el[,dist[,z]]": az е посоката, от която гледа камерата (градуси от
+север), el е височината в градуси, dist е разстоянието в метри, z е височината на точката,
+към която гледа (по подразбиране средата на модела). Пише out/sem-0.png и т.н.
 Нужни са работещ `python scripts/serve.py`, Playwright и Chrome (пътят е в CHROME).
 """
 import os
@@ -22,7 +23,7 @@ with sync_playwright() as pw:
         args=['--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     for i, v in enumerate(sys.argv[3:]):
         parts = v.split(',')
-        url = f'{BASE}/dev/model.html?key={key}&az={parts[0]}&el={parts[1]}' + (f'&dist={parts[2]}' if len(parts) > 2 else '')
+        url = f'{BASE}/dev/model.html?key={key}&az={parts[0]}&el={parts[1]}' + (f'&dist={parts[2]}' if len(parts) > 2 else '') + (f'&z={parts[3]}' if len(parts) > 3 else '')
         page = browser.new_page(viewport={'width': 1200, 'height': 720})
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))

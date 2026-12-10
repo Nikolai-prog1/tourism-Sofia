@@ -57,6 +57,7 @@ scene.add(model);
 const box = new THREE.Box3().setFromObject(model);
 const centre = box.getCenter(new THREE.Vector3());
 const size = box.getSize(new THREE.Vector3());
+if (q.has('z')) centre.z = +q.get('z'); // височина, към която гледа камерата (за високи паметници)
 const az = THREE.MathUtils.degToRad(+(q.get('az') ?? 200)), el = THREE.MathUtils.degToRad(+(q.get('el') ?? 28));
 const dist = +(q.get('dist') ?? Math.max(size.x, size.y, size.z) * 1.6);
 const camera = new THREE.PerspectiveCamera(+(q.get('fov') ?? 35), innerWidth / innerHeight, 0.5, 3000);
