@@ -1,7 +1,7 @@
 // Българска академия на науките (арх. Никола Лазаров, 1892). Главната фасада гледа към
 // пл. „Народно събрание“ (−Y в собствената ос); ротондата с купола е на ъгъла с ул. „Московска“.
 import * as THREE from 'three';
-import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, outline, window } from './kit.js';
 
 const AXIS = -27.5;
 export const view = { bearing: 20, pitch: 62, maxZoom: 18.9 };
@@ -15,9 +15,7 @@ const palette = {
 const EAVE = 11.6;
 const ROTUNDA = [16.4, -34.5];
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, EAVE);
   P.prism('roof', plan, EAVE, 0.35);
@@ -112,8 +110,9 @@ export function build(footprint) {
   P.dome('slate', -19.6, -22.6, EAVE + 2.4, 1.9, 2.1, [[1, 0], [0.95, 0.4], [0.7, 0.8], [0.35, 0.97], [0, 1]]);
   P.rod('iron', [-19.6, -22.6, EAVE + 4.4], [-19.6, -22.6, EAVE + 5.6], 0.06);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);
 
 let column;
 function cylinder() {

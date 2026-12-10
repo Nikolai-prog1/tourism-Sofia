@@ -4,7 +4,7 @@
 // параболични антени, най-отгоре решетъчна мачта с червено-бял връх. Ниска сграда в основата.
 // По снимки 01–05 (01 и 04 дават пропорциите, 05 е отгоре).
 import * as THREE from 'three';
-import { Parts, band, localPlan, outline, placed } from './kit.js';
+import { band, building, outline } from './kit.js';
 
 const AXIS = 41.4;
 export const view = { bearing: 230, pitch: 45, maxZoom: 17.4 };
@@ -37,9 +37,7 @@ function shaftWall(f) {
   band(f, 'wall', BASE, 0.6, 0.3);
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   // ниската сграда по контура, с остъклен вход
   P.prism('base', plan, 0, BASE);
@@ -86,5 +84,6 @@ export function build(footprint) {
   for (let i = 0; i < 6; i++) P.at(i % 2 ? 'wall' : 'top', round, cx, cy, z1 + i + 0.5, [0.45, 0.45, 1.0]);
   P.world.sphere('top', cx, cy, MAST, 0.3, 0.3, 0.3);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

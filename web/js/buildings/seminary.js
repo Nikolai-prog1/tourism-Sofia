@@ -2,7 +2,7 @@
 // „Св. Иван Рилски“. Главният корпус гледа на север (+Y в собствената ос) с централния
 // ризалит, стълбището и извития фронтон; църквата с камбанарията е в западния край.
 import * as THREE from 'three';
-import { Parts, band, bays, localPlan, outline, placed, spread, window } from './kit.js';
+import { band, bays, building, outline, spread, window } from './kit.js';
 
 const AXIS = 4.3;
 export const view = { bearing: 180, pitch: 60, maxZoom: 18.4 };
@@ -20,10 +20,9 @@ function quoins(f, u, top, w = 1.0) {
   for (let z = 0.9, i = 0; z < top - 0.6; z += 0.6, i++) f.box(i % 2 ? 'trim' : 'red', u, 0.08, z, w, 0.18, 0.6);
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
+function draw(P, cadastre) {
   // Контурът без църквата (южния край на западното крило под y = -21.4).
-  const ring = localPlan(footprint, AXIS)[0].map(([x, y]) => [x, Math.max(y, -21.4)])
+  const ring = cadastre[0].map(([x, y]) => [x, Math.max(y, -21.4)])
     .filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.05);
 
   // Корпусът на семинарията по кадастралния контур.
@@ -136,8 +135,9 @@ export function build(footprint) {
   P.rod('metal', [T[0], T[1], 25.8], [T[0], T[1], 28.0], 0.07);
   P.box('metal', T[0], T[1], 27.2, 0.08, 1.0, 0.08);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);
 
 const apse = new THREE.CylinderGeometry(1, 1, 1, 24).rotateX(Math.PI / 2);
 const apse8 = new THREE.CylinderGeometry(1, 1, 1, 8, 1, false, Math.PI / 8).rotateX(Math.PI / 2);

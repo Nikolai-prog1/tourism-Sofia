@@ -1,7 +1,7 @@
 // Бившият Княжески дворец, днес Национална галерия „Двореца“ и Етнографски музей
 // (арх. Виктор Румпелмайер, 1882–1896). Дългата фасада гледа към пл. „Княз Александър I“
 // (−Y в собствената ос); високият ъглов павилион е на запад, средният с пирамидалния покрив е в средата.
-import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, outline, window } from './kit.js';
 
 const AXIS = -37.8;
 export const view = { bearing: 38, pitch: 60, maxZoom: 18.5 };
@@ -20,9 +20,7 @@ function dormer(P, f, u, inset, z, w = 1.3) {
   P.hip('slate', ...f.point(u, -inset - 0.6), z + 1.9, w + 0.6, 1.2, 0.5, w * 0.2, 0.4, Math.atan2(f.t[1], f.t[0]));
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, EAVE);
   P.prism('slate', plan, EAVE, 0.3);
@@ -108,5 +106,6 @@ export function build(footprint) {
   for (const u of bays(front.length, 2.1, 1)) front.box('base', u, 4.3, 1.3, 0.18, 0.18, 0.9);
   front.box('base', front.length / 2, 4.3, 2.2, front.length, 0.12, 0.08);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

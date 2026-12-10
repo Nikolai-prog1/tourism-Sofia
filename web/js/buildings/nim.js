@@ -2,7 +2,7 @@
 // обем с остъклен партер, балкони с релефни пана, лента от тъмни вертикални ламели под
 // дълбока надвиснала стреха с надписа и надстройка на покрива. Главната фасада гледа на север
 // (+Y) към площада, полукръглото тяло е отзад към Витоша.
-import { Parts, band, inscription, localPlan, outline, placed } from './kit.js';
+import { band, building, inscription, outline } from './kit.js';
 
 const AXIS = -11.8;
 export const view = { bearing: 190, pitch: 58, maxZoom: 18.2 };
@@ -35,9 +35,7 @@ function lattice(f, u0, w, z0, h) {
   }
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   // Площадката и стъпалата пред входа.
   P.box('pave', 0, Y1 + 9, 0, W + 24, 18, 0.12);
@@ -89,9 +87,11 @@ export function build(footprint) {
     front.box('soffit', u, 1.6, 9.1, 4.2, 3.0, 0.3);
   }
 
-  return placed(AXIS, P, (body) => {
+  return (body) => {
     const sign = P.wall([X1 + 2.5, Y1 + 2.5], [X0 - 2.5, Y1 + 2.5]);
     inscription(body, sign, 'НАЦИОНАЛЕН ИСТОРИЧЕСКИ МУЗЕЙ', sign.length / 2, 0.2, 14.3, 34, 1.5, '#2f4d78',
       'bold 54px "Trebuchet MS", Arial, sans-serif');
-  });
+  };
 }
+
+export const build = building(AXIS, palette, draw);

@@ -4,7 +4,7 @@
 // остъклен партер с изнесен бронзов витринен пояс в западния край и сенници. Залата и крилата
 // са зад него, по-ниски. Моделът важи и за 'koncertni_zali:2' (зала „България“).
 // По снимка 06 на хотела; 01–05 в папката не са на хотела, а снимките на залата са отвътре.
-import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, outline, window } from './kit.js';
 
 const AXIS = -33.9;
 export const view = { bearing: 200, pitch: 55, maxZoom: 18.3 };
@@ -39,9 +39,7 @@ function plain(f, top, floors) {
   upper(f, top, floors);
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   // залата и крилата по целия контур, хотелът отгоре като по-висок обем
   P.prism('wall', plan, 0, BACK);
@@ -87,5 +85,6 @@ export function build(footprint) {
     f.box('canvas', u, 1.38, GROUND - 1.35, 2.7, 0.06, 0.45);
   }
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

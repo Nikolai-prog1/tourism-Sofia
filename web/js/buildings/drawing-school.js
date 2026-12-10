@@ -3,7 +3,7 @@
 // и кула с купол. Главната фасада е на юг, към градината „Св. Климент Охридски“: среден ризалит
 // с извит щит в източната част и кулата отпред на западното крило (квадратът 6 × 6 м в контура),
 // сверено по снимки 01 и 05 и по картата на OpenStreetMap.
-import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, outline, window } from './kit.js';
 
 const AXIS = -15.2;
 export const view = { bearing: 20, pitch: 60, maxZoom: 19 };
@@ -41,9 +41,7 @@ function facade(f, P) {
   });
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
   const ring = plan[0];
 
   P.prism('wall', plan, 0, EAVE);
@@ -95,5 +93,6 @@ export function build(footprint) {
   P.rod('metal', [tx, ty, EAVE + 8.2], [tx, ty, EAVE + 9.7], 0.06);
   P.box('metal', tx, ty, EAVE + 9.2, 0.08, 0.7, 0.08);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

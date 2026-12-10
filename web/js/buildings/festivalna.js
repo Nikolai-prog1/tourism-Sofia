@@ -5,7 +5,7 @@
 // изнесени извън стените. При ремонта през 2015 г. фасадите са облицовани наново.
 // Снимките в архива и в Commons са само отвътре; моделът е по описанието и контура и е
 // приблизителен. Входът е към „Манастирска“ (−Y, на юг).
-import { Parts, band, bays, localPlan, outline, placed } from './kit.js';
+import { band, bays, building, outline } from './kit.js';
 
 const AXIS = -11.4;
 export const view = { bearing: 10, pitch: 55, maxZoom: 17.8 };
@@ -31,9 +31,7 @@ function fragmented(f) {
   }
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
   const { x0, x1, y0, y1 } = HALL;
 
   P.prism('wall', plan, 0, LOW);
@@ -71,5 +69,6 @@ export function build(footprint) {
     f.box('concrete', u, 0.6, 0, 16, 1.2, 0.3);
   }
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

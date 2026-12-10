@@ -1,6 +1,6 @@
 // Народно събрание (арх. Константин Йованович, 1884). Главната фасада гледа към
 // пл. „Народно събрание“ (−Y в собствената ос). Мерки по кадастралния контур и по снимки.
-import { Parts, band, bays, inscription, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, inscription, outline, window } from './kit.js';
 
 const AXIS = -24.5;
 export const view = { bearing: 26, pitch: 62, maxZoom: 18.9 };
@@ -16,9 +16,7 @@ const PORTAL = 12.2;   // атика над входа
 const HALL = 14.8;     // корниз на залата
 const ATTIC = 17.2;    // атика на залата
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
   const ring = plan[0];
 
   // Основният обем по кадастралния контур, с цокъл, междуетажен пояс и корниз по всички стени.
@@ -125,7 +123,9 @@ export function build(footprint) {
     P.world.sphere('dome', x, y, ATTIC + 3.05, 0.18);
   }
 
-  return placed(AXIS, P, (body) => {
+  return (body) => {
     inscription(body, portal, 'СЪЕДИНЕНИЕТО ПРАВИ СИЛАТА', 6.2, 0.18, 11.32, 8.4, 0.85, '#5f4b2d');
-  });
+  };
 }
+
+export const build = building(AXIS, palette, draw);

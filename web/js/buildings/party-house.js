@@ -2,7 +2,7 @@
 // кулата със шпила гледа на запад към пл. „Независимост“ (+X в собствената ос). Сградата е
 // трапец: тясното чело с портика е на запад, а двете крила се разтварят към изток.
 import * as THREE from 'three';
-import { Parts, band, bays, inscription, localPlan, outline, placed, spread, window } from './kit.js';
+import { band, bays, building, inscription, outline, spread, window } from './kit.js';
 
 const AXIS = 167.6;
 export const view = { bearing: 102, pitch: 58, maxZoom: 18.2 };
@@ -30,9 +30,7 @@ function floors(f, top = EAVE) {
   }
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, EAVE);
   P.prism('roof', plan, EAVE, 0.3);
@@ -93,7 +91,9 @@ export function build(footprint) {
   P.rod('metal', [TX, CY, T3 + 20.5], [TX, CY, T3 + 24], 0.07);
   P.box('metal', TX + 0.8, CY, T3 + 22.6, 1.6, 0.04, 1.0);
 
-  return placed(AXIS, P, (group) => {
+  return (group) => {
     inscription(group, portico, 'НАРОДНО  СЪБРАНИЕ', 12.7, 2.62, EAVE + 1.0, 17, 1.2, '#3f3b33');
-  });
+  };
 }
+
+export const build = building(AXIS, palette, draw);

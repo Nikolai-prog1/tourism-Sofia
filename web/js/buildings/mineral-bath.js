@@ -4,7 +4,7 @@
 // крайни павилиони с арковидни фронтони и широки куполи. Стените са бели с тънки червени пояси.
 // Зад средата е високият комин. Тялото следва кадастралния контур. По снимки 01, 03, 04 и 05.
 import * as THREE from 'three';
-import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, outline, window } from './kit.js';
 
 const AXIS = -12.2;
 export const view = { bearing: 80, pitch: 55, maxZoom: 18.3 };
@@ -82,9 +82,7 @@ function pavilion(P, x0, y0, x1, y1, h, gableW) {
   return faces;
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   // тялото по кадастралния контур: ивици и оси с жълти пана по всички стени
   P.prism('wall', plan, 0, EAVE);
@@ -138,5 +136,6 @@ export function build(footprint) {
   P.box('chimney', 18, 8, 30, 2.7, 2.7, 1.2);
   for (let z = 14; z < 29; z += 3.5) P.box('stripe', 18, 8, z, 2.5, 2.5, 0.25);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

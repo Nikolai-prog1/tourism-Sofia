@@ -1,6 +1,6 @@
 // Съдебна палата (арх. Никола Лазаров и Пенчо Койчев, 1929–1940). Главната фасада с колонадата
 // и двата бронзови лъва гледа към бул. „Витоша“ (+X в собствената ос). Осем вътрешни двора.
-import { Parts, band, bays, inscription, localPlan, outline, placed, spread, window } from './kit.js';
+import { band, bays, building, inscription, outline, spread, window } from './kit.js';
 
 const AXIS = -11.4;
 export const view = { bearing: 258, pitch: 60, maxZoom: 18.4 };
@@ -26,9 +26,7 @@ function lion(P, f, u, o) {
   f.box('bronze', u, o - 1.85, z + 0.5, 0.15, 0.9, 0.15);
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, TOP);
   P.prism('roof', plan, TOP, 0.35);
@@ -90,7 +88,9 @@ export function build(footprint) {
     window(f, f.length / 2, 7.8, 1.5, 2.5, { top: 'tri' });
   }
 
-  return placed(AXIS, P, (group) => {
+  return (group) => {
     inscription(group, front, '•  СЪДЕБНА  ПАЛАТА  •', front.length / 2, 2.12, ENTABLATURE + 0.9, 26, 1.3, '#4e4a40');
-  });
+  };
 }
+
+export const build = building(AXIS, palette, draw);

@@ -4,7 +4,7 @@
 // покрив и името отгоре, остъклено фоайе към булеварда (+Y, на североизток) и по-ниско крило
 // на запад. Снимките в архива са само отвътре; външният вид е по единствения външен кадър
 // в Commons (бяла кутия с надпис „…УНИВЕ…“ над корниза) и е приблизителен.
-import { Parts, band, bays, inscription, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, inscription, outline, window } from './kit.js';
 
 const AXIS = -43.9;
 export const view = { bearing: 225, pitch: 55, maxZoom: 18 };
@@ -32,9 +32,7 @@ function hall(f, windows = true) {
   if (windows) for (const u of bays(f.length, 2.4, 2.0)) f.box('glass', u, 0.04, H - 4.4, 1.3, 0.08, 2.6);
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
   const { x0, x1, y0, y1 } = HALL;
 
   // ниската част по целия контур (фоайе, крило, стълбища)
@@ -67,8 +65,10 @@ export function build(footprint) {
   low.box('panel', L / 2, 2.4, 0, L - 2, 4.8, 0.3); // площадката и стъпалата пред входа
   low.box('panel', L / 2, 4.9, 0, L - 3, 0.6, 0.15);
 
-  return placed(AXIS, P, (group) => {
+  return (group) => {
     inscription(group, front, 'ЗАЛА   УНИВЕРСИАДА', front.length / 2, 0.06, H - 2.6, 34, 2.2, '#2f5d8c',
       'bold 54px Arial, sans-serif');
-  });
+  };
 }
+
+export const build = building(AXIS, palette, draw);

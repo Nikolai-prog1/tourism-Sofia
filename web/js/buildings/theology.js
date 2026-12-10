@@ -1,6 +1,6 @@
 // Богословски факултет на Софийския университет (арх. Йордан Миланов, 1907–1914), на
 // пл. „Св. Неделя“. Охра с тухлени арки и пояси от цветни плочки в неовизантийски стил.
-import { Parts, band, bays, localPlan, outline, placed } from './kit.js';
+import { band, bays, building, outline } from './kit.js';
 
 const AXIS = -13.2;
 export const view = { bearing: 200, pitch: 60, maxZoom: 18.9 };
@@ -12,9 +12,7 @@ const palette = {
 
 const EAVE = 19.6;
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, EAVE);
   for (const f of outline(P, plan[0], 1.5)) {
@@ -61,5 +59,6 @@ export function build(footprint) {
     P.box('trim', x, y, EAVE + 4.2, 1.3, 1.3, 0.25);
   }
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

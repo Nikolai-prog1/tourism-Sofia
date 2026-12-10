@@ -4,7 +4,7 @@
 // каменни ризалити в ъглите и портал със заоблен фронтон по средата на всяка страна. Покривите
 // по периметъра са с керемиди, а над търговската зала има висок метален покрив с фенер.
 // По снимки 06, 09 и 10 (01–05 в папката са от булеварда, не от Халите).
-import { Parts, band, placed, window } from './kit.js';
+import { band, building, window } from './kit.js';
 
 const AXIS = -12.7;
 export const view = { bearing: 250, pitch: 55, maxZoom: 18.4 };
@@ -84,8 +84,7 @@ function face(P, a, b, kind) {
   return f;
 }
 
-export function build() {
-  const P = new Parts(palette);
+function draw(P) {
   P.box('stone', 0, 0, 0, 2 * X, 2 * Y, H + 0.8);
   // стените обратно на часовника: външната страна е вдясно
   const east = face(P, [X, -Y], [X, Y], 'main');
@@ -118,5 +117,6 @@ export function build() {
   P.dome('metal', tx, ty, T + 9.05, 1.9, 2.2);
   P.rod('metal', [tx, ty, T + 11.2], [tx, ty, T + 12.8], 0.06);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

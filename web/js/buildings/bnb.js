@@ -2,7 +2,7 @@
 // колонадата гледа към пл. „Княз Александър I“ (+Y в собствената ос); часовниковата кула е на
 // северозападния ъгъл.
 import * as THREE from 'three';
-import { Parts, band, bays, inscription, localPlan, outline, placed, spread, window } from './kit.js';
+import { band, bays, building, inscription, outline, spread, window } from './kit.js';
 
 const AXIS = -38.4;
 export const view = { bearing: 218, pitch: 60, maxZoom: 18.7 };
@@ -52,9 +52,7 @@ function facade(f, top, { ground = true } = {}) {
   band(f, 'shade', top - 3.25, 0.2, 0.15);
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, MAIN - 2.5);
   P.prism('roof', plan, MAIN - 2.5, 0.15);
@@ -105,9 +103,11 @@ export function build(footprint) {
   P.rod('trim', [-28.5, 34, TOWER + 0.4], [-28.5, 34, TOWER + 6.5], 0.07);
   P.box('bronze', -27.9, 34, TOWER + 5.3, 1.2, 0.04, 0.8);
 
-  return placed(AXIS, P, (group) => {
+  return (group) => {
     inscription(group, front, 'БЪЛГАРСКА НАРОДНА БАНКА', front.length / 2 - 0.7, 0.06, 14.0, 11, 0.7, '#5b513a', 'bold 54px Georgia, serif');
     clockFace(group, tower[0], tower[0].length / 2, 0.08, 25.0, 1.35);
     clockFace(group, tower[1], tower[1].length / 2, 0.08, 25.0, 1.35);
-  });
+  };
 }
+
+export const build = building(AXIS, palette, draw);

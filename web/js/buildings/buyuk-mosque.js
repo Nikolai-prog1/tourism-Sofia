@@ -5,7 +5,7 @@
 // тухлени арки, среден ризалит с извит фронтон, окулус, голяма тухлена арка и каменен портал.
 // По снимки 01–05 на сградата и на музея (всички са на входната фасада).
 import * as THREE from 'three';
-import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, outline, window } from './kit.js';
 
 const AXIS = 21.3;
 export const view = { bearing: 160, pitch: 55, maxZoom: 18.8 };
@@ -37,9 +37,7 @@ function masonry(f, windows = true) {
   }
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, EAVE);
   for (const f of outline(P, plan[0], 3)) {
@@ -100,5 +98,6 @@ export function build(footprint) {
   for (const x of [-9.0, 6.8, 13.6]) P.column('stone', x, FRONT + 2.2, 0, 0.25, 2.1);
   P.box('paving', 0, FRONT + 1.6, 0, 36, 3.6, 0.08);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

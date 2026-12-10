@@ -1,7 +1,7 @@
 // ЦУМ (арх. Коста Николов и колектив, 1956). Блок 45 × 101 м между бул. „Княгиня Мария Луиза“
 // (запад, главната дълга фасада) и Ларгото. Гранитен рустикован цокъл с дълбоки арки, четири етажа
 // с пиластри между прозорците, горен етаж с арковидни прозорци и тежък корниз. По снимките 01–05.
-import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, outline, window } from './kit.js';
 
 const AXIS = -12.7;
 export const view = { bearing: 60, pitch: 55, maxZoom: 18 };
@@ -50,9 +50,7 @@ function facade(f) {
   }
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, EAVE);
   P.prism('roof', plan, EAVE, 0.35);
@@ -75,5 +73,6 @@ export function build(footprint) {
   P.box('shade', 0, 0, EAVE + 0.35, 16, 58, 0.6);
   P.hip('glass', 0, 0, EAVE + 0.95, 15, 57, 1.6, 2, 44);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

@@ -2,7 +2,7 @@
 // Централният павилион с големия меден купол гледа към ъгъла на бул. „Цар Освободител“ и
 // бул. „Васил Левски“ (−Y в собствената ос); двете крила завиват в дъга и завършват с малки куполи.
 import * as THREE from 'three';
-import { Parts, band, bays, inscription, localPlan, outline, placed, spread, window } from './kit.js';
+import { band, bays, building, inscription, outline, spread, window } from './kit.js';
 
 const AXIS = -14.7;
 export const view = { bearing: 2, pitch: 60, maxZoom: 18.2 };
@@ -25,9 +25,7 @@ function cornerDome(P, x, y, r) {
   P.rod('metal', [x, y, EAVE + 1.9 + r * 1.6], [x, y, EAVE + 4.5 + r * 1.6], 0.06);
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, EAVE);
   P.prism('roof', plan, EAVE, 0.4);
@@ -92,7 +90,9 @@ export function build(footprint) {
   for (const [x, y] of [[-2.5, -40.5], [63.5, -40]]) cornerDome(P, x, y, 3.6);
   for (const [x, y] of [[-22, 80], [67, 78]]) cornerDome(P, x, y, 3.0);
 
-  return placed(AXIS, P, (group) => {
+  return (group) => {
     inscription(group, front, 'СОФИЙСКИ УНИВЕРСИТЕТ  СВ. КЛИМЕНТ ОХРИДСКИ', 13, 1.06, 20.0, 15.5, 0.9, '#5d584c');
-  });
+  };
 }
+
+export const build = building(AXIS, palette, draw);

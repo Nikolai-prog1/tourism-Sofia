@@ -4,7 +4,7 @@
 // https://commons.wikimedia.org/wiki/File:Aerial_views_of_the_National_Palace_of_Culture,_Sofia,_Bulgaria.webm
 // Южно крило и покрив: https://commons.wikimedia.org/wiki/File:National_Palace_of_Culture.jpg
 import * as THREE from 'three';
-import { Parts, bays, localPlan, outline, placed } from './kit.js';
+import { bays, building, outline } from './kit.js';
 
 const AXIS = -7.4;
 export const view = { bearing: 185, pitch: 59, maxZoom: 17.85 };
@@ -280,9 +280,8 @@ function forecourt(P) {
   }
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS) ?? [FALLBACK];
+function draw(P, cadastre) {
+  const plan = cadastre ?? [FALLBACK];
   P.prism('stone', plan, 0, 1.08);
   P.prism('glass', [MAIN], 1.08, 30.25);
 
@@ -296,5 +295,6 @@ export function build(footprint) {
   roof(P);
   annex(P);
   forecourt(P);
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

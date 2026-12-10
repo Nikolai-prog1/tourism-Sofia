@@ -1,6 +1,6 @@
 // Национална библиотека „Св. св. Кирил и Методий“ (арх. Иван Васильов и Димитър Цолов, 1953).
 // Главната фасада с четиринадесет колони гледа на запад към бул. „Васил Левски“ (−Y в собствената ос).
-import { Parts, band, bays, inscription, lathe, localPlan, outline, placed, spread, window } from './kit.js';
+import { band, bays, building, inscription, lathe, outline, spread, window } from './kit.js';
 
 const AXIS = -101.8;
 export const view = { bearing: 102, pitch: 60, maxZoom: 18.7 };
@@ -19,9 +19,8 @@ const FRONT = -33.2;
 const robe = lathe([[0, 0], [0.62, 0], [0.55, 0.5], [0.42, 1.6], [0.36, 2.5], [0.43, 3.0], [0.3, 3.3], [0, 3.35]], 16);
 const head = lathe([[0, 0], [0.16, 0.02], [0.2, 0.18], [0.17, 0.36], [0, 0.42]], 12);
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS).map((ring) => ring.map(([x, y]) => [x, Math.max(y, FRONT)]));
+function draw(P, cadastre) {
+  const plan = cadastre.map((ring) => ring.map(([x, y]) => [x, Math.max(y, FRONT)]));
 
   P.prism('wall', plan, 0, TOP);
   P.prism('roof', plan, TOP, 0.2);
@@ -86,9 +85,11 @@ export function build(footprint) {
   }
   P.box('bronze', mx, my - 0.5, 5.6, 1.1, 0.2, 0.9);
 
-  return placed(AXIS, P, (body) => {
+  return (body) => {
     inscription(body, front, 'НАРОДНА БИБЛИОТЕКА КИРИЛ И МЕТОДИЙ', front.length / 2, 0.12, 16.6, 34, 1.4, '#4b4a44',
       'bold 54px "Trebuchet MS", sans-serif');
     inscription(body, front, 'КИРИЛ И МЕТОДИЙ', front.length / 2, 10.27 + 1.16, 1.2, 2.6, 0.38, '#2f2f2b');
-  });
+  };
 }
+
+export const build = building(AXIS, palette, draw);

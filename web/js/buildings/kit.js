@@ -29,7 +29,9 @@ export function lathe(profile, segments = 24) {
 }
 
 /** Контурът в собствена ос на сградата: метри от footprint.at, завъртени на -axis градуса (frame.js). */
-export { localPlan } from '../frame.js';
+import { localPlan } from '../frame.js';
+
+export { localPlan };
 
 class Frame {
   constructor(parts, origin, t) {
@@ -253,6 +255,18 @@ export function placed(axis, parts, decorate) {
   model.add(body);
   decorate?.(body);
   return model;
+}
+
+/**
+ * Подробен модел по договора на registry.js: build(footprint) за сграда с ос axis.
+ * draw(P, plan) рисува в оста на сградата върху P = new Parts(palette); plan е кадастралният
+ * контур в тази ос (null без контур). Ако draw върне функция, тя довършва групата (надписи).
+ */
+export function building(axis, palette, draw) {
+  return (footprint) => {
+    const P = new Parts(palette);
+    return placed(axis, P, draw(P, localPlan(footprint, axis)));
+  };
 }
 
 // Повтаряеми фасадни елементи.

@@ -4,7 +4,7 @@
 // Издатините на кадастралния контур по северния ръб са колоните (стъпка ~3,9 м). Зад залата е
 // сценичната кула, а останалата част от контура са служебни крила с обикновени прозорци.
 // По снимки 01, 03, 04 и 05.
-import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, outline, window } from './kit.js';
 
 const AXIS = 8.0;
 export const view = { bearing: 170, pitch: 55, maxZoom: 18.3 };
@@ -44,10 +44,9 @@ function frieze(f, from, to, z, h, o) {
   }
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
+function draw(P, cadastre) {
   // контурът без площта под колонадата, за да не я запълват крилата
-  const plan = localPlan(footprint, AXIS).map((ring, i) => (i ? ring : ring.map(([x, y]) => [x, x > HALL.x0 - 0.2 && y > HALL.y1 ? HALL.y1 : y])));
+  const plan = cadastre.map((ring, i) => (i ? ring : ring.map(([x, y]) => [x, x > HALL.x0 - 0.2 && y > HALL.y1 ? HALL.y1 : y])));
 
   // крилата по кадастралния контур
   P.prism('wall', plan, 0, WINGS);
@@ -114,5 +113,6 @@ export function build(footprint) {
   for (let u = 1; u < L; u += 1.2) f.box('shade', u, D + 0.85, ENT + 3.45, 0.3, 0.5, 0.25);
   f.box('stone', L / 2, D / 2 + 0.2, ENT + 4.25, L + 0.8, D + 1.0, 1.35);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

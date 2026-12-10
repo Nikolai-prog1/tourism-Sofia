@@ -7,6 +7,10 @@
 //     При манастирите извън кадастъра rings е null, а at е точката от слоя.
 //   view (по избор) = { bearing, pitch, maxZoom } за приближаването при избор на обекта.
 //
+// Повечето сгради са build = building(AXIS, palette, draw) от kit.js; манастирите са
+// buildMonastery(footprint, spec) от monastery-kit.js, а моделите по снимки са photoModel.
+// tests/buildings.test.mjs строи всеки модел и проверява, че стои върху контура си.
+//
 // Ключът е записът от тематичния слой. Моделът важи и за другите записи в същия кадастрален
 // контур (например 'arhitektura:24' покрива и 'galerii:5').
 export const detailed = {

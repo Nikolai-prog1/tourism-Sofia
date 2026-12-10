@@ -4,7 +4,7 @@
 // кръстовището: еркер по етажите, белведере с колони, черен купол и скулптура отгоре.
 // По снимка 01 (единствената; кулата и цветът на фасадата се виждат ясно).
 import * as THREE from 'three';
-import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, outline, window } from './kit.js';
 
 const AXIS = -38.1;
 export const view = { bearing: 330, pitch: 55, maxZoom: 18.6 };
@@ -39,9 +39,7 @@ function facade(f) {
   }
 }
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, H + 0.6);
   P.prism('roof', plan, H + 0.6, 0.3);
@@ -76,5 +74,6 @@ export function build(footprint) {
   P.world.sphere('bronze', x, y, B + 10.3, 0.55, 0.55, 0.7);
   P.world.sphere('bronze', x, y, B + 11.2, 0.3, 0.3, 0.35);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);

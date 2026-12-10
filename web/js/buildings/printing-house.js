@@ -2,7 +2,7 @@
 // „Квадрат 500“. Дългото тяло е по Y в собствената ос; средният павилион с трите куполчета и
 // двата крайни павилиона с бомбирани покриви излизат пред фасадите.
 import * as THREE from 'three';
-import { Parts, band, bays, localPlan, outline, placed, window } from './kit.js';
+import { band, bays, building, outline, window } from './kit.js';
 
 const AXIS = -10.0;
 // Двете дълги фасади са еднакви; камерата гледа към ул. „19-ти февруари“.
@@ -50,9 +50,7 @@ function cupola(P, x, y, z, r, spire) {
 
 const drum = new THREE.CylinderGeometry(1, 1, 1, 24).rotateX(Math.PI / 2);
 
-export function build(footprint) {
-  const P = new Parts(palette);
-  const plan = localPlan(footprint, AXIS);
+function draw(P, plan) {
 
   P.prism('wall', plan, 0, EAVE);
   for (const f of outline(P, plan[0], 1)) {
@@ -115,5 +113,6 @@ export function build(footprint) {
   }
   cupola(P, -0.25, -0.45, CENTRE + 3.7, 2.4, 5.0);
 
-  return placed(AXIS, P);
 }
+
+export const build = building(AXIS, palette, draw);
