@@ -1,8 +1,8 @@
 // Ректорат на Софийския университет „Св. Климент Охридски“ (арх. Анри Бреансон, 1907–1934).
-// Централният павилион с големия меден купол гледа към ъгъла на бул. „Цар Освободител“ и
-// бул. „Васил Левски“ (−Y в собствената ос); двете крила завиват в дъга и завършват с малки куполи.
+// Централният павилион е ротонда с големия меден купол на заобления югозападен ъгъл, с лице на запад
+// към бул. „Васил Левски“; крилата тръгват по „Цар Освободител“ и на север и завършват с малки куполи.
 import * as THREE from 'three';
-import { band, bays, building, inscription, outline, spread, window } from './kit.js';
+import { band, bays, building, inscription, outline, window } from './kit.js';
 
 const AXIS = -14.7;
 export const view = { bearing: 2, pitch: 60, maxZoom: 18.2 };
@@ -15,7 +15,22 @@ const palette = {
 
 const EAVE = 19;
 const drum = new THREE.CylinderGeometry(1, 1, 1, 36).rotateX(Math.PI / 2);
-const CENTRE = [45, -66];
+// Ротондата е по дъгата на контура: център и радиус по точките му, лице към FACE (градуси в оста).
+const CENTRE = [-10.4, -5.9];
+const R = 20.8;
+const FACE = 189;
+const D = Math.PI / 180;
+
+/** Пръстен от тангентни кутии по дъга около CENTRE: радиус до средата, ширина depth навън. */
+function arc(P, name, r, from, to, z, depth, h) {
+  const n = Math.max(2, Math.ceil((to - from) / 4));
+  const step = (to - from) / n;
+  for (let i = 0; i < n; i++) {
+    const a = (from + (i + 0.5) * step) * D;
+    const w = 2 * r * Math.sin(step * D / 2) + 0.05;
+    P.turned(name, CENTRE[0] + r * Math.cos(a), CENTRE[1] + r * Math.sin(a), z, depth, w, h, a);
+  }
+}
 
 function cornerDome(P, x, y, r) {
   P.box('wall', x, y, 0, r * 2 + 1.6, r * 2 + 1.6, EAVE + 1.4);
@@ -35,6 +50,7 @@ function draw(P, plan) {
     band(f, 'trim', EAVE - 1.0, 0.35, 0.3);
     band(f, 'trim', EAVE - 0.6, 0.6, 0.7);
     if (f.length < 3.5) continue;
+    if (Math.hypot(f.mid[0] - CENTRE[0], f.mid[1] - CENTRE[1]) < R + 3) continue;
     const front = f.mid[1] < -25 && f.mid[0] < 75;
     for (const u of bays(f.length, front ? 3.0 : 3.4, 1.6)) {
       window(f, u, 2.1, 1.25, 2.3, { top: 'cornice' });
@@ -44,54 +60,61 @@ function draw(P, plan) {
     }
   }
 
-  // Централният павилион: колонада в голям ред, атика с надпис и сплеснат меден купол.
+  // Централният павилион е ротондата на заобления ъгъл към бул. „Васил Левски“ (лице на запад):
+  // голям ред колони по дъгата, атика с надпис и сплеснат меден купол.
   const [cx, cy] = CENTRE;
-  P.box('wall', cx, cy, 0, 26, 24, EAVE + 3.4);
-  const front = P.wall([cx - 13, cy - 12.6], [cx + 13, cy - 12.6]);
-  front.box('base', 13, 1.2, 0, 26, 2.4, 1.4);
-  for (let i = 0; i < 6; i++) front.box('base', 13, 2.4 + (6 - i) * 0.25, i * 0.24, 16, (6 - i) * 0.5, 0.24);
-  const columns = spread(4.2, 21.8, 6);
-  columns.forEach((u, i) => {
-    front.box('trim', u, 1.2, 1.4, 1.7, 1.7, 0.5);
-    front.column('trim', u, 1.2, 1.9, 0.72, 13.8, 'fluted');
-    for (const s of [-1, 1]) front.sphere('trim', u + s * 0.66, 1.75, 15.4, 0.3, 0.2, 0.3);
-    front.box('trim', u, 1.2, 15.7, 1.9, 1.9, 0.5);
-    if (i === columns.length - 1) return;
-    const mid = (u + columns[i + 1]) / 2;
-    if (i % 2 === 0) {
-      front.arch('trim', mid, 1.4, 2.4, 4.0, 0, 0.2);
-      front.arch('door', mid, 1.4, 1.8, 3.6, 0.12, 0.12);
-    } else window(front, mid, 2.0, 1.4, 2.8, { top: 'cornice' });
-    window(front, mid, 6.6, 2.0, 7.6, { top: 'arch' });
-    front.box('trim', mid, 0.5, 6.0, 2.8, 0.8, 0.25);
-  });
-  for (const u of [1.6, 24.4]) front.box('trim', u, 0.3, 1.4, 2.6, 0.6, EAVE - 1.4);
-  front.box('shade', 13, 1.2, 16.2, 26, 2.6, 1.6);
-  front.box('trim', 13, 1.4, 17.8, 27, 3.0, 0.6);
-  front.box('wall', 13, 0.4, 18.4, 26, 1.0, 3.4);
-  front.box('trim', 13, 0.6, 21.6, 26.6, 1.4, 0.4);
-  for (const u of [4, 22]) front.box('trim', u, 0.8, 18.4, 2.8, 1.2, 3.2);
-  // Сплеснатият купол с капандури, фенер и знаме.
-  P.box('wall', cx, cy, EAVE + 1.6, 24, 22, 2.4);
-  P.dome('copper', cx, cy, EAVE + 4.0, 13.2, 7.0, [[1, 0], [0.97, 0.22], [0.87, 0.5], [0.68, 0.76], [0.42, 0.93], [0.16, 0.99], [0, 1]], 8, Math.PI / 8);
-  for (let i = 0; i < 8; i++) {
-    const a = -Math.PI / 2 + (i - 3.5) * 0.38;
-    const x = cx + 11.2 * Math.cos(a), y = cy + 11.2 * Math.sin(a);
-    if (i > 7) continue;
-    P.turned('trim', x, y, EAVE + 5.2, 1.6, 0.9, 2.0, a + Math.PI / 2);
-    P.turned('glass', x + 0.35 * Math.cos(a), y + 0.35 * Math.sin(a), EAVE + 5.5, 0.9, 0.3, 1.3, a + Math.PI / 2);
+  const at = (deg, r) => [cx + r * Math.cos(deg * D), cy + r * Math.sin(deg * D)];
+  const facet = (deg, r, half = 1.5) => P.wall(at(deg - half, r), at(deg + half, r));
+  arc(P, 'wall', R - 3, FACE - 54, FACE + 54, EAVE, 6, 3.4);
+  arc(P, 'base', R + 0.4, FACE - 52, FACE + 52, 0, 0.8, 1.4);
+  for (let i = 0; i < 6; i++) arc(P, 'base', R + 2.6 + i * 0.5, FACE - 22, FACE + 22, 0, 0.5, 1.4 - i * 0.24);
+  arc(P, 'shade', R + 1.6, FACE - 40, FACE + 40, 16.2, 2.6, 1.6);
+  arc(P, 'trim', R + 1.8, FACE - 41, FACE + 41, 17.8, 3.0, 0.6);
+  arc(P, 'trim', R + 0.5, FACE - 52, FACE + 52, EAVE + 2.9, 1.2, 0.5);
+  const columns = [-36, -31, -11, 11, 31, 36].map((d) => FACE + d);
+  for (const deg of columns) {
+    const [x, y] = at(deg, R + 1.6);
+    P.box('trim', x, y, 1.4, 1.7, 1.7, 0.5);
+    P.column('trim', x, y, 1.9, 0.72, 13.8, 'fluted');
+    P.box('trim', x, y, 15.7, 1.9, 1.9, 0.5);
   }
-  P.at('trim', drum, cx, cy, EAVE + 12.6, [2.0, 2.0, 1.4]);
-  P.dome('copper', cx, cy, EAVE + 13.3, 2.3, 1.6);
-  P.rod('metal', [cx, cy, EAVE + 14.9], [cx, cy, EAVE + 20], 0.07);
-  P.box('copper', cx + 0.75, cy, EAVE + 18.8, 1.4, 0.04, 0.9);
+  // Между колоните: три арки на входа, над тях високите арковидни прозорци на актовата зала.
+  for (const [deg, door] of [[FACE - 21, true], [FACE, true], [FACE + 21, true], [FACE - 46, false], [FACE + 46, false]]) {
+    const f = facet(deg, R, 2);
+    const u = f.length / 2;
+    if (door) {
+      f.arch('trim', u, 1.4, 2.6, 4.2, 0, 0.2);
+      f.arch('door', u, 1.4, 2.0, 3.8, 0.12, 0.12);
+    } else window(f, u, 2.0, 1.4, 2.8, { top: 'cornice' });
+    window(f, u, 6.6, door ? 2.4 : 1.6, door ? 7.6 : 6.0, { top: 'arch' });
+    f.box('trim', u, 0.5, 6.0, 3.0, 0.8, 0.25);
+  }
+  for (const deg of [FACE - 52, FACE + 52]) facet(deg, R, 1).box('trim', 0.6, 0.3, 1.4, 2.2, 0.6, EAVE - 1.4);
+  // Сплеснатият купол с овални капандури, фенер и знаме, малко навътре от фасадата.
+  const [dx, dy] = at(FACE, -2.5);
+  P.dome('wall', dx, dy, EAVE + 3.4, 13.6, 1.0, [[1, 0], [1, 1], [0, 1]], 48);
+  P.dome('copper', dx, dy, EAVE + 4.4, 12.8, 7.0, [[1, 0], [0.97, 0.22], [0.87, 0.5], [0.68, 0.76], [0.42, 0.93], [0.16, 0.99], [0, 1]], 48);
+  for (let i = 0; i < 6; i++) {
+    const a = (FACE + (i - 2.5) * 24) * D;
+    const x = dx + 11.0 * Math.cos(a), y = dy + 11.0 * Math.sin(a);
+    P.turned('trim', x, y, EAVE + 5.4, 1.6, 0.9, 2.0, a + Math.PI / 2);
+    P.turned('glass', x + 0.35 * Math.cos(a), y + 0.35 * Math.sin(a), EAVE + 5.7, 0.9, 0.3, 1.3, a + Math.PI / 2);
+  }
+  P.at('trim', drum, dx, dy, EAVE + 11.0, [2.0, 2.0, 1.4]);
+  P.dome('copper', dx, dy, EAVE + 11.7, 2.3, 1.6);
+  P.rod('metal', [dx, dy, EAVE + 13.3], [dx, dy, EAVE + 18.4], 0.07);
+  P.box('copper', dx + 0.75, dy, EAVE + 17.2, 1.4, 0.04, 0.9);
 
-  // Двата странични павилиона на дъгата и ъгловите куполи на крилата.
-  for (const [x, y] of [[-2.5, -40.5], [63.5, -40]]) cornerDome(P, x, y, 3.6);
-  for (const [x, y] of [[-22, 80], [67, 78]]) cornerDome(P, x, y, 3.0);
+  // Двата квадратни павилиона до ротондата и куполите в краищата на крилата.
+  for (const [x, y] of [[-17, -21], [-24, 12]]) cornerDome(P, x, y, 3.6);
+  for (const [x, y] of [[47, -70], [-22, 80], [67, 78]]) cornerDome(P, x, y, 3.0);
 
   return (group) => {
-    inscription(group, front, 'СОФИЙСКИ УНИВЕРСИТЕТ  СВ. КЛИМЕНТ ОХРИДСКИ', 13, 1.06, 20.0, 15.5, 0.9, '#5d584c');
+    // Надписът върху извитата атика: по дума на всяка плоскост, отляво надясно.
+    ['СОФИЙСКИ', 'УНИВЕРСИТЕТ', 'СВ. КЛИМЕНТ', 'ОХРИДСКИ'].forEach((word, i) => {
+      const f = facet(FACE - 24 + i * 16, R, 7);
+      inscription(group, f, word, f.length / 2, 0.25, EAVE + 1.6, 4.6, 0.9, '#5d584c');
+    });
   };
 }
 
