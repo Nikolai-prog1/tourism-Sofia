@@ -28,6 +28,7 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
 |---|---|
 | `web/js/main.js` | Картата, слоят `models-3d`, зареждането на моделите (`syncModels` прилага решението, `loadLandmarkModels`) |
 | `web/js/details.js` | Сведенията за обект в страничния панел: какво пише за храм и за обект (`templeCard`, `poiCard`) и накъде гледа картата (`templeCamera`, `poiCamera`); `main.js` само ги слага в панела; тестове в `tests/` |
+| `web/js/finder.js`, `objlist.js` | Обектите в списъците на панела, в търсачката и във въведението: кои са и в какъв ред (`finder.js`, тестове в `tests/`) и как се рисуват (`objlist.js`) |
 | `web/js/visibility.js` | Кои 3D модели се виждат и кои контури заемат (храмове, сканирания, слоеве); тестове в `tests/` |
 | `web/js/places.js` | Точките и моделите на тематичните слоеве; `ALWAYS_LAYERS` / `ALWAYS_KEYS` са винаги в 3D, `POINTS_ONLY` са само точки |
 | `web/js/frame.js` | Локалната рамка на сграда: метри от `footprint.at` (`metresFrom`), контур в оста (`localPlan`, `ringsAround`), ос от контура (`axisOf`); тестове в `tests/` |
