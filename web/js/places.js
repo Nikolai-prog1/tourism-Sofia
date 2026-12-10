@@ -265,6 +265,46 @@ export function createPlaces(themes, project, customModel) {
       }
       byLayer.set(layer.id, { models, minZoom: kind === 'gate' ? ENTRANCES_ZOOM : PLACES_ZOOM });
     },
+    /**
+     * Невидим обем върху всеки модел, който се вижда винаги: така моделът се избира с клик
+     * и когато слоят му е изключен. Обемът е с височината на модела, за да се цели и в горната част.
+     * Връща полигоните (GeoJSON) с properties { layer, id, h }.
+     */
+    hitAreas(layers, atlas) {
+      const features = [];
+      const seen = new Set();
+      for (const l of layers) {
+        for (const f of l.data.features) {
+          const key = `${l.id}:${f.id}`;
+          if (f.geometry.type !== 'Point' || isUnderground(l, f)) continue;
+          if (!ALWAYS_LAYERS.has(l.id) && !ALWAYS_KEYS.has(key)) continue;
+          const { ref } = placeOf(atlas, l, f);
+          if (ref != null && seen.has(ref)) continue;
+          if (ref != null) seen.add(ref);
+          const footprint = ref == null ? null : atlas.footprints[ref];
+          const box = this.boundsOf(key);
+          const height = box && !box.isEmpty() ? box.max.z : footprint?.height || 10;
+          // Контурът от кадастъра е най-точен, но моделът на комплекс (манастир) излиза извън него:
+          // тогава се цели по правоъгълника на модела.
+          const [lon, lat] = footprint?.at ?? f.geometry.coordinates;
+          const my = 1 / 111320, mx = my / Math.cos((lat * Math.PI) / 180);
+          const area = (r) => {
+            const xs = r.map(([x]) => x / mx), ys = r.map(([, y]) => y / my);
+            return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+          };
+          let rings = footprint?.rings;
+          if (box && !box.isEmpty() && (!rings || (box.max.x - box.min.x) * (box.max.y - box.min.y) > 1.5 * area(rings[0]))) {
+            const [x0, y0, x1, y1] = [lon + box.min.x * mx, lat + box.min.y * my, lon + box.max.x * mx, lat + box.max.y * my];
+            rings = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
+          } else if (!rings) {
+            const d = 12;
+            rings = [[[lon - d * mx, lat - d * my], [lon + d * mx, lat - d * my], [lon + d * mx, lat + d * my], [lon - d * mx, lat + d * my], [lon - d * mx, lat - d * my]]];
+          }
+          features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: rings }, properties: { layer: l.id, id: f.id, h: height } });
+        }
+      }
+      return features;
+    },
     /** Сградите за visibleModels (visibility.js): ключ, контур и записите, които сочат към тях. */
     buildings() {
       return [...buildings].map(([key, { ref, entries }]) => ({ key, ref, entries }));

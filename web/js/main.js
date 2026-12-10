@@ -1,20 +1,17 @@
 // София Туризъм: кадастрални плочки, тематични слоеве и 3D модели.
-import * as THREE from 'three';
 import { makeProjector, cssVar, metres } from './geom.js';
-import { ringsAround } from './frame.js';
 import * as TH from './layers.js';
-import { buildTemple, addLights } from './temple.js';
-import { addCityLayer, loadCity, omitModeledBuildings } from './city.js';
+import { addCityLayer, loadCity } from './city.js';
 import { createCityFacades, FACADES_ZOOM } from './facades.js';
 import { createProceduralFacades } from './procedural-facades.js';
-import { addTerrainFoundation, ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
+import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
 import { createTerrain, REGION } from './terrain.js';
 import { legendIcon, paintIcon, registerIcon } from './icons.js';
 import { loadScan } from './scan.js';
 import { THEATRE_VIEW } from './theatre.js';
 import { loadPlacePhotos, photoGallery, setPhotoSource, showPhoto } from './photos.js';
 import { createIntro } from './intro.js';
-import { visibleModels } from './visibility.js';
+import { createScene } from './scene.js';
 import { once, readJSON } from './data.js';
 import { createFinder } from './finder.js';
 import { createObjLists } from './objlist.js';
@@ -127,61 +124,20 @@ const mScale = origin.meterInMercatorCoordinateUnits();
 const project = makeProjector(...ORIGIN);
 const terrain = createTerrain(map, origin, mScale);
 
-/** Контурът на сградата в локални метри спрямо центроида ѝ. */
-const localRing = (b) => ringsAround([b.rings[0]], b.centroid, project)[0];
-const models = new Map();
-
-/** MapLibre custom layer със собствена three.js сцена, в метри спрямо ORIGIN. */
-function threeLayer(id, populate) {
-  return {
-    id, type: 'custom', renderingMode: '3d',
-    onAdd(m, gl) {
-      this.map = m;
-      this.camera = new THREE.Camera();
-      this.scene = new THREE.Scene();
-      this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
-      this.renderer.autoClear = false;
-      addLights(this.scene, this.renderer).then(() => m.triggerRepaint());
-      populate(this.scene);
-    },
-    render(gl, args) {
-      const raw = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
-      const m = new THREE.Matrix4().fromArray(raw);
-      const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(mScale, -mScale, mScale));
-      this.camera.projectionMatrix = m.multiply(l);
-      terrain.align(templeGroup, placeModels.group, scanGroup, cityFacades.group, proceduralFacades.group);
-      this.renderer.resetState();
-      this.renderer.render(this.scene, this.camera);
-    },
-  };
-}
-
-const templeGroup = new THREE.Group();
-function addTemple(t) {
-  if (!t.building || models.has(t.id)) return;
-  const model = buildTemple(localRing(t.building), t);
-  model.position.set(...project(t.building.centroid), 0);
-  addTerrainFoundation(model, { at: t.building.centroid, rings: t.building.rings }, project);
-  models.set(t.id, model);
-  templeGroup.add(model);
-}
 const placeModels = createPlaces(themes, project, (l, f, modelAtlas, footprint) => landmarks?.buildLandmark(l, f, modelAtlas, project, footprint));
-const scanGroup = new THREE.Group();
 const cityFacades = createCityFacades(project, getLandmarks);
 const proceduralFacades = createProceduralFacades(project);
-const modelLayer = threeLayer('models-3d', (scene) =>
-  scene.add(templeGroup, placeModels.group, scanGroup, cityFacades.group, proceduralFacades.group));
-const loadedScans = new Set();
+const scene = createScene({ map, origin, project, terrain, places: placeModels, cityFacades, proceduralFacades });
+const models = scene.temples;
+const addTemple = scene.addTemple;
 let scans = [];
 const showScans = once(async () => {
   scans = await getScans();
   map.getSource('scan-points').setData(collection(scans.map((s, i) => point([s.lon, s.lat], { i, name: s.name }, i))));
-  await Promise.all(scans.filter((s) => !loadedScans.has(s.id)).map(async (s) => {
+  await Promise.all(scans.filter((s) => !scene.hasScan(s.id)).map(async (s) => {
     const g = await loadScan(s);
-    const [x, y] = project([s.lon, s.lat]);
-    g.position.set(x, y, 0);
-    scanGroup.add(g);
-    loadedScans.add(s.id);
+    g.position.set(...project([s.lon, s.lat]), 0);
+    scene.addScan(s.id, g);
   }));
   syncModels();
 });
@@ -219,7 +175,7 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
       'line-width': ['case', ['boolean', ['feature-state', 'selected'], false], 4, ['boolean', ['feature-state', 'hover'], false], 3, 1.6],
     },
   });
-  map.addLayer(modelLayer);
+  map.addLayer(scene.layer);
   map.addSource('scan-points', { type: 'geojson', data: collection() });
   map.addLayer({
     id: 'scan-labels', type: 'symbol', source: 'scan-points',
@@ -332,7 +288,6 @@ function dismissIntro() {
   updateTemples();
   applyThemeVisibility();
 }
-let cityFilter = '';
 
 function updateTemples() {
   if (!map.getSource('temple-points')) return;
@@ -374,43 +329,11 @@ const loadLandmarkModels = once(async () => {
   syncModels();
 });
 
-// Невидим обем върху всеки модел, който се вижда винаги: така моделът се избира с клик
-// и когато слоят му е изключен. Обемът е с височината на модела, за да се цели и в горната част.
+/** Невидимите обеми за клик върху моделите, които се виждат винаги (places.hitAreas). */
 function addLandmarkHit(layers) {
-  const features = [];
-  const seen = new Set();
-  for (const l of layers) {
-    for (const f of l.data.features) {
-      const key = `${l.id}:${f.id}`;
-      if (f.geometry.type !== 'Point' || TH.isUnderground(l, f)) continue;
-      if (!ALWAYS_LAYERS.has(l.id) && !ALWAYS_KEYS.has(key)) continue;
-      const ref = TH.footprintRef(atlas, l, f);
-      if (ref != null && seen.has(ref)) continue;
-      if (ref != null) seen.add(ref);
-      const footprint = ref == null ? null : atlas.footprints[ref];
-      const box = placeModels.boundsOf(key);
-      const height = box && !box.isEmpty() ? box.max.z : footprint?.height || 10;
-      // Контурът от кадастъра е най-точен, но моделът на комплекс (манастир) излиза извън него:
-      // тогава се цели по правоъгълника на модела.
-      const [lon, lat] = footprint?.at ?? f.geometry.coordinates;
-      const my = 1 / 111320, mx = my / Math.cos((lat * Math.PI) / 180);
-      const area = (r) => {
-        const xs = r.map(([x]) => x / mx), ys = r.map(([, y]) => y / my);
-        return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
-      };
-      let rings = footprint?.rings;
-      if (box && !box.isEmpty() && (!rings || (box.max.x - box.min.x) * (box.max.y - box.min.y) > 1.5 * area(rings[0]))) {
-        const [x0, y0, x1, y1] = [lon + box.min.x * mx, lat + box.min.y * my, lon + box.max.x * mx, lat + box.max.y * my];
-        rings = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
-      } else if (!rings) {
-        const d = 12;
-        rings = [[[lon - d * mx, lat - d * my], [lon + d * mx, lat - d * my], [lon + d * mx, lat + d * my], [lon - d * mx, lat + d * my], [lon - d * mx, lat - d * my]]];
-      }
-      features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: rings }, properties: { layer: l.id, id: f.id, h: height } });
-    }
-  }
-  if (map.getSource('landmark-hit')) map.getSource('landmark-hit').setData(collection(features));
-  else map.addSource('landmark-hit', { type: 'geojson', data: collection(features) });
+  const data = collection(placeModels.hitAreas(layers, atlas));
+  if (map.getSource('landmark-hit')) map.getSource('landmark-hit').setData(data);
+  else map.addSource('landmark-hit', { type: 'geojson', data });
   if (!map.getLayer('landmark-hit')) {
     map.addLayer({
       id: 'landmark-hit', type: 'fill-extrusion', source: 'landmark-hit',
@@ -419,34 +342,16 @@ function addLandmarkHit(layers) {
   }
 }
 
-// Кое се вижда, решава visibleModels (visibility.js); тук се събира състоянието и се прилага.
+// Кое се вижда, решават visibility.js и scene.js; тук се събира състоянието на страницата.
 function syncModels() {
-  const showModels = modelsOn();
-  const refs = atlas?.refs ?? {};
-  const zoom = map.getZoom();
-  const { shown, occupied } = visibleModels({
-    show: showModels, zoom, minZoom: PLACES_ZOOM, themesOn: themes.on, route: themes.route,
+  scene.sync({
+    show: modelsOn(), context: checked('context'), zoom: map.getZoom(), refs: atlas?.refs,
+    themesOn: themes.on, route: themes.route,
     selected: state.poi ? `${state.poi.l.id}:${state.poi.f.id}` : '',
     featured: state.intro ? featuredKey : '',
-    temples: [...models.keys()].map((id) => ({
-      key: `temple:${id}`, ref: refs[`t:${id}`], on: templeVisible(temples.get(id)) || alwaysTemples.has(id),
-    })),
-    scans: checked('scans-3d') ? scans.filter((s) => loadedScans.has(s.id)).map((s) => ({ ref: refs[`s:${s.id}`] })) : [],
-    buildings: placeModels.buildings(),
+    templeOn: (id) => templeVisible(temples.get(id)) || alwaysTemples.has(id),
+    scans: checked('scans-3d') ? scans : [],
   });
-  for (const [id, model] of models) model.visible = shown.has(`temple:${id}`);
-  placeModels.restyle(zoom, showModels, shown);
-  cityFacades.group.visible = showModels && checked('context') && map.getZoom() >= FACADES_ZOOM;
-  const locations = cityFacades.group.visible ? cityFacades.locations() : [];
-  const ids = [...occupied].sort((a, b) => a - b);
-  proceduralFacades.group.visible = cityFacades.group.visible;
-  proceduralFacades.setDetailed(ids, locations);
-  const next = JSON.stringify([ids, locations]);
-  if (cityFilter !== next) {
-    omitModeledBuildings(map, ids, locations);
-    if (map.getLayer('context')) cityFilter = next;
-  }
-  map.triggerRepaint();
 }
 
 function updateCityFacades() {
@@ -467,7 +372,7 @@ function applyThemeVisibility() {
 }
 
 function applyLayerToggles() {
-  scanGroup.visible = checked('scans-3d');
+  scene.scans.visible = checked('scans-3d');
   document.querySelectorAll('[data-layer]').forEach((el) => {
     const key = el.dataset.layer;
     if (key === 'basemap-labels') setVis(state.baseLabels.filter((id) => !/poi/.test(id)), el.checked);
