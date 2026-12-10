@@ -12,6 +12,7 @@ import { legendIcon, paintIcon, registerIcon } from './icons.js?v=20261207c';
 import { loadScan } from './scan.js?v=20261207';
 import { THEATRE_VIEW } from './theatre.js?v=20261207c';
 import { loadPlacePhotos, photoGallery, setPhotoSource, showPhoto } from './photos.js?v=20261207e';
+import { createIntro } from './intro.js?v=1';
 import { once, readJSON } from './data.js';
 
 const maplibregl = window.maplibregl;
@@ -323,7 +324,9 @@ const modelsOn = () => checked('models-3d');
 const faithOn = (faith) => $(`[data-faith="${faith}"]`).checked;
 const templeVisible = (t) => state.selected === t.id || faithOn(t.faith) || (state.intro && featuredTemples.has(t.id));
 
+let intro; // въведението върху картата (js/intro.js), създава се най-долу
 function dismissIntro() {
+  intro?.hide();
   if (!state.intro) return;
   state.intro = false;
   updateTemples();
@@ -645,7 +648,8 @@ showLayers.addEventListener('click', () => {
 $('#exit-explore').addEventListener('click', () => { togglePanel(false); showLayers.focus(); });
 
 function homeView(duration) {
-  const left = $('#layers').hidden || compact.matches ? 24 : $('#layers').getBoundingClientRect().right + 20;
+  const side = intro?.isOpen() ? $('.intro__body') : $('#layers').hidden ? null : $('#layers');
+  const left = !side || compact.matches ? 24 : side.getBoundingClientRect().right + 20;
   map.setPadding({ left, top: 85, right: 30, bottom: 30 });
   terrain.fitBounds([[23.32558, 42.69383], [23.33347, 42.69694]],
     { bearing: HOME.bearing, pitch: HOME.pitch, maxZoom: 17.45, duration });
@@ -693,7 +697,7 @@ $('#city-facades-preview').addEventListener('click', async () => {
   });
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
+  if (e.key !== 'Escape' || intro?.isOpen()) return;
   selection++;
   if (state.poi) closePoi();
   else if (state.selected >= 0) closeDetail();
@@ -1156,6 +1160,25 @@ TH.buildPanel($('#theme-layers'), themes, toggleTheme,
   (row, l) => attachList(row, start.counts[l.id], (index) => themeItems(index, l)),
   () => { applyThemeVisibility(); refreshLists(); });
 
+// Едно правило за търсене: ползват го панелът „Слоеве“ и въведението.
+function finderSections(index, needle) {
+  const out = [];
+  for (const f of Object.keys(FAITH)) {
+    const hits = index.temples.filter((t) => t.faith === f
+      && TH.norm(`${t.name} ${t.address} храм ${FAITH[f]}`).includes(needle)).sort(byName);
+    out.push({ title: f === 'orthodox' ? 'Православни храмове' : FAITH[f], key: () => legendIcon(f, C.faith[f]), items: hits.map(templeItem) });
+  }
+  out.push({ title: '3D сканирания', key: () => legendIcon('scan', C.templeSel), items: index.scans
+    .filter((s) => TH.norm(`${s.name} ${s.address || ''} 3d сканиране`).includes(needle)).map(scanItem) });
+  for (const l of themes.layers) {
+    const hits = (index.layers[l.id] ?? []).filter(({ properties: p }) =>
+      TH.norm(`${p.name} ${p.address || ''} ${l.title} ${p.route_name || ''}`).includes(needle))
+      .sort((a, b) => byName(a.properties, b.properties));
+    out.push({ title: l.title, key: () => TH.keyEl(l), items: hits.map((f) => poiItem(l, f)) });
+  }
+  return out.filter((s) => s.items.length);
+}
+
 let searchRequest = 0;
 async function renderFinder(q = '') {
   const request = ++searchRequest;
@@ -1193,20 +1216,7 @@ async function renderFinder(q = '') {
     }
     sections.push(sec);
   };
-  for (const f of Object.keys(FAITH)) {
-    const k = legendIcon(f, C.faith[f]);
-    const hits = index.temples.filter((t) => t.faith === f
-      && TH.norm(`${t.name} ${t.address} храм ${FAITH[f]}`).includes(needle)).sort(byName);
-    section(f === 'orthodox' ? 'Православни храмове' : FAITH[f], k, hits.map(templeItem));
-  }
-  section('3D сканирания', legendIcon('scan', C.templeSel), index.scans
-    .filter((s) => TH.norm(`${s.name} ${s.address || ''} 3d сканиране`).includes(needle)).map(scanItem));
-  for (const l of themes.layers) {
-    const hits = (index.layers[l.id] ?? []).filter(({ properties: p }) =>
-      TH.norm(`${p.name} ${p.address || ''} ${l.title} ${p.route_name || ''}`).includes(needle))
-      .sort((a, b) => byName(a.properties, b.properties));
-    section(l.title, TH.keyEl(l), hits.map((f) => poiItem(l, f)));
-  }
+  for (const s of finderSections(index, needle)) section(s.title, s.key(), s.items);
   if (!sections.length) {
     const p = document.createElement('p'); p.className = 'finder__empty'; p.textContent = 'Нищо не отговаря на търсенето.';
     sections.push(p);
@@ -1223,6 +1233,54 @@ document.querySelectorAll('#index [data-id]').forEach((btn) => {
     await select(Number(btn.dataset.id));
     if (!$('#detail').hidden) $('#d-close').focus({ preventScroll: true });
   });
+});
+
+/* ---------- въведение върху картата ---------- */
+// Акценти: подбрани обекти със снимки. Ключът е като в place_photos.json.
+const HIGHLIGHTS = [
+  ['t:2276', 'Александър Невски'], ['arhitektura:4', 'Народният театър'], ['arheologia:6', 'Древна Сердика'],
+  ['t:1311', 'Боянската църква'],
+];
+const pickKey = (key) => {
+  const [kind, id] = key.split(':');
+  return kind === 't' ? select(Number(id)) : openPoi(themes.byId[kind], { id: Number(id) });
+};
+const loaded = async () => (await Promise.all([searchData(), getPhotos()]))[0];
+intro = createIntro($('#intro'), {
+  render: objButton,
+  setPhoto: setPhotoSource,
+  search: async (q) => finderSections(await loaded(), TH.norm(q)).flatMap((s) => s.items).slice(0, 40),
+  themes: [
+    { id: 'temples', title: 'Храмове', color: C.temple,
+      items: async () => { const index = await loaded(); return Object.keys(FAITH).flatMap((f) => templeItems(index, f)); } },
+    ...themes.groups.filter((g) => g.id !== 'info').map((g) => ({
+      id: g.id, title: g.title, color: g.hex,
+      items: async () => { const index = await loaded(); return g.layers.filter((l) => l.id !== 'parkove_vhodove').flatMap((l) => themeItems(index, l)); },
+    })),
+  ],
+  highlights: async () => {
+    await getPhotos();
+    return HIGHLIGHTS.map(([key, title]) => ({
+      title, photo: placePhotos.get(key)?.[0] ?? (key.startsWith('t:') ? wiki[key.slice(2)]?.photo : null), pick: () => pickKey(key),
+    }));
+  },
+});
+// Адрес към обект отваря направо картата; иначе започваме с въведението.
+if (!/^#(hram|sken|obekt)-/.test(location.hash)) {
+  intro.show();
+  mapReady.then(() => homeView(0));
+}
+$('.wordmark').addEventListener('click', async (e) => {
+  if (intro.isOpen()) return;
+  e.preventDefault();
+  selection++;
+  revealMap();
+  closePoi();
+  closeDetail();
+  transport?.hidePopup();
+  intro.show();
+  await mapReady;
+  homeView(reduced ? 0 : 900);
 });
 
 mapReady.then(() => {
