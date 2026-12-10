@@ -343,6 +343,8 @@ export function createTerrain(map, origin, scale) {
       map.fitBounds(bounds, options);
       if (view) restoreView(request, { ...options, ...view, pitch: options.pitch ?? map.getPitch() });
     },
+    /** Височината на релефа в метри на сцената в точка (x, y) или null, докато плочката не е заредена. */
+    heightAt,
     align(temples, places, scans, facades, procedural) {
       if (temples.visible) temples.children.forEach(alignModel);
       if (places.visible) {

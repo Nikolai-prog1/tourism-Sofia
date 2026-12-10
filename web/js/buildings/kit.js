@@ -5,6 +5,7 @@
 // външната страна е вдясно при движение от a към b. В стената u е разстоянието по нея от a,
 // o е отстъпът навън от равнината ѝ, z е височината.
 import * as THREE from 'three';
+import { weather } from '../surface.js';
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const cylinder = new THREE.CylinderGeometry(1, 1, 1, 14).rotateX(Math.PI / 2);
@@ -22,6 +23,12 @@ const fluted = (() => {
 })();
 const urnGeometry = lathe([[0, 0], [0.32, 0], [0.32, 0.1], [0.16, 0.18], [0.14, 0.32], [0.42, 0.5], [0.5, 0.72],
   [0.44, 0.9], [0.3, 0.98], [0.34, 1.04], [0, 1.08]], 18);
+
+function archOutline(u, z, w, h) {
+  const r = w / 2, spring = z + h - r;
+  const top = Array.from({ length: 13 }, (_, i) => [u + r * Math.cos(i * Math.PI / 12), spring + r * Math.sin(i * Math.PI / 12)]);
+  return [[u - r, z], [u + r, z], ...top];
+}
 
 export function lathe(profile, segments = 24) {
   return new THREE.LatheGeometry(profile.map(([r, z]) => new THREE.Vector2(Math.max(r, 0.0001), z)), segments)
@@ -54,17 +61,21 @@ class Frame {
     this.parts.add(name, cube, this.matrix(u, o, z + h / 2).scale(new THREE.Vector3(w, d, h)));
     return this;
   }
-  /** Плосък релеф по контур [[u, z], ...], от o навън с дебелина depth. */
-  panel(name, points, o, depth, u = 0) {
+  /** Плосък релеф по контур [[u, z], ...], от o навън с дебелина depth; holes са отвори като контури. */
+  panel(name, points, o, depth, u = 0, holes = []) {
     const shape = new THREE.Shape(points.map(([a, b]) => new THREE.Vector2(a, b)));
+    shape.holes = holes.map((hole) => new THREE.Path(hole.map(([a, b]) => new THREE.Vector2(a, b))));
     const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 6 }).rotateX(Math.PI / 2);
     this.parts.own(name, g, this.matrix(u, o + depth, 0));
     return this;
   }
   arch(name, u, z, w, h, o, depth) {
-    const r = w / 2, spring = z + h - r;
-    const top = Array.from({ length: 13 }, (_, i) => [u + r * Math.cos(i * Math.PI / 12), spring + r * Math.sin(i * Math.PI / 12)]);
-    return this.panel(name, [[u - r, z], [u + r, z], ...top], o, depth);
+    return this.panel(name, archOutline(u, z, w, h), o, depth);
+  }
+  /** Рамка на арка: пръстен с ширина border около отвор w×h. */
+  archFrame(name, u, z, w, h, border, o, depth) {
+    const hole = archOutline(u, z, w, h).reverse();
+    return this.panel(name, archOutline(u, z - border / 2, w + 2 * border, h + border * 1.5), o, depth, 0, [hole]);
   }
   /** Сегментна арка: височина на дъгата rise над правоъгълника. */
   segment(name, u, z, w, h, rise, o, depth) {
@@ -109,7 +120,7 @@ export class Parts {
   constructor(palette) {
     this.materials = Object.fromEntries(Object.entries(palette).map(([name, spec]) => {
       const options = typeof spec === 'string' ? { color: spec } : spec;
-      return [name, new THREE.MeshStandardMaterial({ roughness: 0.82, ...options })];
+      return [name, weather(new THREE.MeshStandardMaterial({ roughness: 0.82, ...options }))];
     }));
     this.pieces = new Map();
     this.owned = [];
@@ -271,14 +282,21 @@ export function building(axis, palette, draw) {
 
 // Повтаряеми фасадни елементи.
 
-/** Прозорец с рамка, перваз и по избор фронтон: 'tri', 'seg', 'cornice' или 'arch'. */
+/**
+ * Прозорец с рамка, перваз и по избор фронтон: 'tri', 'seg', 'cornice' или 'arch'.
+ * Рамката се подава на DEPTH навън, а стъклото е при стената: прозорецът изглежда вдлъбнат
+ * и хвърля малка сянка.
+ */
+const DEPTH = 0.24;
 export function window(f, u, z, w, h, { top = null, glass = 'glass', frame = 'trim', sill = true, o = 0, ears = false } = {}) {
   if (top === 'arch') {
-    f.arch(frame, u, z - 0.05, w + 0.36, h + 0.2, o, 0.12);
-    f.arch(glass, u, z, w, h, o + 0.02, 0.12);
+    f.archFrame(frame, u, z, w, h, 0.17, o, DEPTH);
+    f.arch(glass, u, z, w, h, o, 0.05);
   } else {
-    f.box(frame, u, o + 0.06, z - 0.08, w + 0.34, 0.12, h + 0.16);
-    f.box(glass, u, o + 0.08, z, w, 0.12, h);
+    for (const s of [-1, 1]) f.box(frame, u + s * (w / 2 + 0.085), o + DEPTH / 2, z - 0.08, 0.17, DEPTH, h + 0.16);
+    f.box(frame, u, o + DEPTH / 2, z + h, w + 0.34, DEPTH, 0.08);
+    if (!sill) f.box(frame, u, o + DEPTH / 2, z - 0.08, w + 0.34, DEPTH, 0.08);
+    f.box(glass, u, o + 0.03, z, w, 0.06, h);
   }
   if (sill) f.box(frame, u, o + 0.16, z - 0.2, w + 0.6, 0.32, 0.14);
   if (top === 'tri') {

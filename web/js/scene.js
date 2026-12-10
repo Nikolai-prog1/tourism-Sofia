@@ -14,6 +14,7 @@ import { omitModeledBuildings } from './city.js';
 import { FACADES_ZOOM } from './facades.js';
 import { ringsAround } from './frame.js';
 import { addTerrainFoundation, PLACES_ZOOM } from './places.js';
+import { createSun } from './sun.js';
 import { addLights, buildTemple } from './temple.js';
 import { visibleModels } from './visibility.js';
 
@@ -24,6 +25,7 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
   const temples = new Map();
   const loadedScans = new Set();
   let cityFilter = '';
+  let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
   /** MapLibre custom layer със собствена three.js сцена, в метри спрямо началото на сцената. */
   const layer = {
@@ -33,7 +35,11 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       this.scene = new THREE.Scene();
       this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
       this.renderer.autoClear = false;
-      addLights(this.scene, this.renderer).then(() => m.triggerRepaint());
+      addLights(this.scene, this.renderer).then((sun) => {
+        const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+        this.sun = createSun(this.scene, this.renderer, sun, { quality: coarse ? 'low' : 'high' });
+        m.triggerRepaint();
+      });
       this.scene.add(templeGroup, places.group, scanGroup, cityFacades.group, proceduralFacades.group);
     },
     render(gl, args) {
@@ -42,6 +48,15 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(mScale, -mScale, mScale));
       this.camera.projectionMatrix = m.multiply(l);
       terrain.align(templeGroup, places.group, scanGroup, cityFacades.group, proceduralFacades.group);
+      if (this.sun) {
+        const c = map.getCenter(), zoom = map.getZoom(), canvas = map.getCanvas();
+        const [x, y] = project([c.lng, c.lat]);
+        ground = terrain.heightAt(Math.round(x / 10) * 10, Math.round(y / 10) * 10, true) ?? ground;
+        this.sun.update({
+          center: [x, y], ground, zoom, width: canvas.clientWidth, height: canvas.clientHeight,
+          metresPerPixel: 40075016.7 * Math.cos(c.lat * Math.PI / 180) / (512 * 2 ** zoom),
+        });
+      }
       this.renderer.resetState();
       this.renderer.render(this.scene, this.camera);
     },

@@ -428,11 +428,13 @@ export function buildTemple(ring, t) {
   return root;
 }
 
-/** Светлини и отражения за златото: общи за картата и малкия изглед. */
+/** Светлини и отражения за златото: общи за картата и малкия изглед. Връща слънцето (за сенките в sun.js). */
 export async function addLights(scene, renderer) {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfc4, 1.5));
-  const sun = new THREE.DirectionalLight(0xfff4e2, 2.4);
-  sun.position.set(-0.5, -0.9, 1.3);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfc4, 1.25));
+  // Слънцето е от запад-югозапад (250°) на 40° над хоризонта: лицата на юг са осветени,
+  // а сенките падат на изток, надясно при изглед на север, и се виждат.
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.8);
+  sun.position.set(-0.72, -0.26, 0.64);
   scene.add(sun);
   const fill = new THREE.DirectionalLight(0xdfe8ff, 0.6);
   fill.position.set(0.7, 0.6, 0.5);
@@ -444,4 +446,5 @@ export async function addLights(scene, renderer) {
     scene.environmentIntensity = 0.55;
     pm.dispose();
   } catch { /* без отражения, ако модулът не се зареди */ }
+  return sun;
 }
