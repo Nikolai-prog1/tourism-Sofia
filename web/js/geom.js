@@ -24,6 +24,17 @@ export function metres(a, b) {
   return Math.hypot((a[0] - b[0]) * 111320 * k, (a[1] - b[1]) * 110574);
 }
 
+/** Обхватът [[запад, юг], [изток, север]] на координати с всякаква вложеност (точка, линия, пръстени). */
+export function boundsOf(coordinates) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  const walk = (c) => {
+    if (typeof c[0] !== 'number') return c.forEach(walk);
+    b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]); b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]);
+  };
+  walk(coordinates);
+  return [[b[0], b[1]], [b[2], b[3]]];
+}
+
 export function insideRing(x, y, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {

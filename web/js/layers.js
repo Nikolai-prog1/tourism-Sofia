@@ -1,6 +1,6 @@
 // Тематичните слоеве (музеи, галерии, маршрути, паркове…) от каталога data/layers.json.
 // Каталогът следва схемата на webgis-kit: групи → слоеве със style, minZoom, search, filter.
-import { cssVar } from './geom.js';
+import { boundsOf as coordinateBounds, cssVar } from './geom.js';
 import { legendIcon, registerIcon } from './icons.js';
 import { once, readJSON } from './data.js';
 import { createSites } from './sites.js';
@@ -224,12 +224,7 @@ export function anchorOf(f) {
   const n = ring.length;
   return [ring.reduce((s, p) => s + p[0], 0) / n, ring.reduce((s, p) => s + p[1], 0) / n];
 }
-export function boundsOf(f) {
-  const b = [Infinity, Infinity, -Infinity, -Infinity];
-  const walk = (c) => { if (typeof c[0] === 'number') { b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]); b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]); } else c.forEach(walk); };
-  walk(f.geometry.coordinates);
-  return [[b[0], b[1]], [b[2], b[3]]];
-}
+export const boundsOf = (f) => coordinateBounds(f.geometry.coordinates);
 export function stopsOf(l, routeId) {
   return l.data.features.filter((f) => !f.properties.line && f.properties.route_id === routeId).sort((a, b) => a.properties.n - b.properties.n);
 }
