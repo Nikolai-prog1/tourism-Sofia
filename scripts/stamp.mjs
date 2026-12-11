@@ -23,6 +23,9 @@ export function stamp(text, kind, version) {
     // import … from './x.js', import './x.js', import('./x.js')
     text = text.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"]+\.js(?:\?v=[^'"]*)?)\2/g,
       (m, head, q, url) => `${head}${q}${put(url)}${q}`);
+    // Входният модул на нишката, подаден като new URL('./worker.js', import.meta.url).
+    text = text.replace(/(\bnew URL\s*\(\s*)(['"])([^'"]+\.js(?:\?v=[^'"]*)?)\2(?=\s*,\s*import\.meta\.url\s*\))/g,
+      (m, head, q, url) => `${head}${q}${put(url)}${q}`);
   }
   if (kind === '.html') {
     // <script src="js/main.js">, <link href="css/app.css">

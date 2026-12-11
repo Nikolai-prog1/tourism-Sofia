@@ -14,6 +14,7 @@ test('импортите в JS получават версия', () => {
     "import { b } from '../b.js?v=old';",
     "import './side.js';",
     "const m = () => import('./buildings/ndk.js');",
+    "const w = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' });",
     "const r = await import('three/addons/environments/RoomEnvironment.js');",
   ].join('\n');
   assert.equal(stamp(js, '.js', 'abc123'), [
@@ -22,6 +23,7 @@ test('импортите в JS получават версия', () => {
     "import { b } from '../b.js?v=abc123';",
     "import './side.js?v=abc123';",
     "const m = () => import('./buildings/ndk.js?v=abc123');",
+    "const w = new Worker(new URL('./terrain-worker.js?v=abc123', import.meta.url), { type: 'module' });",
     "const r = await import('three/addons/environments/RoomEnvironment.js');",
   ].join('\n'));
 });
