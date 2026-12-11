@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { poiCamera, poiCard, templeCamera, templeCard, walkTo } from '../web/js/details.js';
+import { fitView, poiCamera, poiCard, templeCamera, templeCard, walkTo } from '../web/js/details.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../web/data/${path}`, import.meta.url), 'utf8'));
 const catalog = read('layers.json');
@@ -87,4 +87,25 @@ test('камерата към обект: точка без контур пре�
   const line = { type: 'LineString', coordinates: [[23.2, 42.6], [23.4, 42.8]] };
   assert.deepEqual(poiCamera({ geometry: line, line: true, at: [0, 0], zoom: 15, bearing: 10 }).options,
     { padding: 22, pitch: 30, bearing: 10, maxZoom: 17 });
+});
+
+test('побиране: посоката завърта обхвата, наклонът го скъсява по посоката на гледане', () => {
+  const bounds = [[-0.01, -0.001], [0.01, 0.001]];
+  const viewport = { width: 800, height: 400, margin: 0 };
+  const front = fitView(bounds, viewport);
+  const side = fitView(bounds, { ...viewport, bearing: 90 });
+  const tilted = fitView(bounds, { ...viewport, bearing: 90, pitch: 60 });
+  assert.deepEqual(front.center, [0, 0]);
+  assert.ok(Math.abs(front.zoom - side.zoom - 1) < 1e-6);
+  assert.ok(Math.abs(tilted.zoom - front.zoom) < 1e-6);
+});
+
+test('побиране: отстъпите намаляват свободното място, а точка ползва максималния мащаб', () => {
+  const bounds = [[23.30, 42.70], [23.31, 42.701]];
+  const viewport = { width: 900, height: 600, margin: 25 };
+  const full = fitView(bounds, viewport);
+  const betweenPanels = fitView(bounds, { ...viewport, padding: { left: 200, right: 225 } });
+  assert.deepEqual(betweenPanels.center, full.center);
+  assert.ok(Math.abs(full.zoom - betweenPanels.zoom - 1) < 1e-6);
+  assert.equal(fitView([bounds[0], bounds[0]], { ...viewport, maxZoom: 18.5 }).zoom, 18.5);
 });

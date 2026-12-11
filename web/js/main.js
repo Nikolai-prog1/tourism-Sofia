@@ -5,7 +5,8 @@ import { addCityLayer, loadCity } from './city.js';
 import { createCityFacades, FACADES_ZOOM } from './facades.js';
 import { createProceduralFacades } from './procedural-facades.js';
 import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
-import { createTerrain, REGION } from './terrain.js';
+import { createTerrain, INITIAL_ELEVATION, REGION } from './terrain.js';
+import { createFlight } from './flight.js';
 import { legendIcon, paintIcon, registerIcon } from './icons.js';
 import { loadScan } from './scan.js';
 import { THEATRE_VIEW } from './theatre.js';
@@ -19,7 +20,7 @@ import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCa
 
 const maplibregl = window.maplibregl;
 if (location.hash.startsWith('#hram-')) history.scrollRestoration = 'manual';
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (s) => document.querySelector(s);
 
 const ORIGIN = [23.3225, 42.6965]; // център на сцената (пл. „Св. Неделя“)
@@ -85,6 +86,8 @@ const map = new maplibregl.Map({
   container: 'map',
   style: 'https://tiles.openfreemap.org/styles/positron',
   ...HOME,
+  elevation: INITIAL_ELEVATION,
+  centerClampedToGround: false,
   maxPitch: 85,
   maxBounds: REGION,
   minZoom: 8,
@@ -123,6 +126,7 @@ const origin = maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0);
 const mScale = origin.meterInMercatorCoordinateUnits();
 const project = makeProjector(...ORIGIN);
 const terrain = createTerrain(map, origin, mScale);
+const flight = createFlight(map, terrain, { reduced: () => motion.matches });
 
 const placeModels = createPlaces(themes, project, (l, f, modelAtlas, footprint) => landmarks?.buildLandmark(l, f, modelAtlas, project, footprint));
 const cityFacades = createCityFacades(project, getLandmarks);
@@ -152,7 +156,8 @@ async function flyToScan(id) {
   if (!s || request !== selection || !input.checked) return;
   if (state.poi) closePoi();
   if (state.selected >= 0) closeDetail();
-  terrain.flyTo({ center: [s.lon, s.lat], zoom: 19, pitch: 62, bearing: map.getBearing() + 25, padding: { left: 0, right: 0, top: 0, bottom: 0 }, duration: reduced ? 0 : 2200, essential: true });
+  flight.to({ center: [s.lon, s.lat], zoom: 19, pitch: 62, bearing: map.getBearing() + 25 },
+    { padding: { left: 0, right: 0, top: 0, bottom: 0 } });
   history.replaceState(null, '', `#sken-${s.id}`);
   markCurrent(`s:${s.id}`);
 }
@@ -234,7 +239,7 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
   });
   map.on('moveend', updateCityFacades);
   wireMapEvents();
-  homeView(0);
+  homeView(true);
   loadLandmarkModels().catch((error) => console.warn('3D забележителности:', error));
   resolve();
 }));
@@ -539,7 +544,7 @@ function mark(i, key, val) {
 
 const compact = matchMedia('(max-width: 860px)');
 const showLayers = $('#show-layers');
-const revealMap = () => $('#stage').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+const revealMap = () => $('#stage').scrollIntoView({ behavior: motion.matches ? 'auto' : 'smooth' });
 function togglePanel(open) {
   $('#layers').hidden = !open;
   showLayers.setAttribute('aria-expanded', String(open));
@@ -553,12 +558,11 @@ showLayers.addEventListener('click', () => {
 });
 $('#exit-explore').addEventListener('click', () => { togglePanel(false); showLayers.focus(); });
 
-function homeView(duration) {
+function homeView(initial = false) {
   const side = intro?.isOpen() ? $('.intro__body') : $('#layers').hidden ? null : $('#layers');
   const left = !side || compact.matches ? 24 : side.getBoundingClientRect().right + 20;
-  map.setPadding({ left, top: 85, right: 30, bottom: 30 });
-  terrain.fitBounds([[23.32558, 42.69383], [23.33347, 42.69694]],
-    { bearing: HOME.bearing, pitch: HOME.pitch, maxZoom: 17.45, duration });
+  flight.to({ bounds: [[23.32558, 42.69383], [23.33347, 42.69694]], bearing: HOME.bearing,
+    pitch: HOME.pitch, maxZoom: 17.45 }, { padding: { left, top: 85, right: 30, bottom: 30 }, initial });
 }
 $('#map-home').addEventListener('click', async () => {
   selection++;
@@ -567,7 +571,7 @@ $('#map-home').addEventListener('click', async () => {
   closePoi();
   closeDetail();
   transport?.hidePopup();
-  homeView(reduced ? 0 : 900);
+  homeView();
 });
 $('#terrain-preview').addEventListener('click', async () => {
   selection++;
@@ -578,11 +582,8 @@ $('#terrain-preview').addEventListener('click', async () => {
   transport?.hidePopup();
   if (compact.matches) togglePanel(false);
   const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
-  terrain.flyTo({
-    center: [23.33, 42.69], zoom: 9.7,
-    padding: { left, top: 85, right: 30, bottom: 30 },
-    bearing: 0, pitch: 55, duration: reduced ? 0 : 1200,
-  });
+  flight.to({ center: [23.33, 42.69], zoom: 9.7, bearing: 0, pitch: 55 },
+    { padding: { left, top: 85, right: 30, bottom: 30 } });
 });
 $('#city-facades-preview').addEventListener('click', async () => {
   selection++;
@@ -592,19 +593,17 @@ $('#city-facades-preview').addEventListener('click', async () => {
   if (state.selected >= 0) closeDetail();
   if (compact.matches) togglePanel(false);
   const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
-  map.setPadding({ left, top: 84, right: 28, bottom: 32 });
   const input = $('[data-layer="context"]');
   $('[data-layer="models-3d"]').checked = input.checked = true;
   await loadToggle(input, () => loadCityContext(input));
   applyLayerToggles();
-  terrain.flyTo({
-    center: [23.32496, 42.69400], zoom: compact.matches ? 17.25 : 18.05,
-    bearing: 172, pitch: 53, duration: reduced ? 0 : 1100,
-  });
+  flight.to({ center: [23.32496, 42.69400], zoom: compact.matches ? 17.25 : 18.05,
+    bearing: 172, pitch: 53 }, { padding: { left, top: 84, right: 28, bottom: 32 } });
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || intro?.isOpen()) return;
   selection++;
+  flight.stop();
   if (state.poi) closePoi();
   else if (state.selected >= 0) closeDetail();
   else if (transport?.hidePopup()) return;
@@ -612,6 +611,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ---------- избор и детайли ---------- */
+const modelLift = (height) => height >= 30 ? height / 3 : 0;
 async function select(id) {
   const request = ++selection;
   try {
@@ -662,11 +662,8 @@ async function select(id) {
   $('#detail').scrollTop = 0;
 
   if (b) {
-    terrain.flyTo({
-      ...templeCamera(b, height, map.getBearing()),
-      padding: detailPadding($('#detail')),
-      duration: reduced ? 0 : 2200, essential: true,
-    });
+    flight.to(templeCamera(b, height, map.getBearing()),
+      { padding: detailPadding($('#detail')), lift: modelLift(height) });
   }
   markCurrent(`t:${id}`);
   history.replaceState(null, '', `#hram-${t.id}`);
@@ -680,7 +677,7 @@ function closeDetail() {
   if (location.hash.startsWith('#hram-')) history.replaceState(null, '', location.pathname + location.search);
   updateTemples();
 }
-$('#d-close').addEventListener('click', () => { selection++; closeDetail(); });
+$('#d-close').addEventListener('click', () => { selection++; flight.stop(); closeDetail(); });
 async function stepTemple(step) {
   const { temples: index } = await searchData();
   const i = index.findIndex((t) => t.id === state.selected);
@@ -784,11 +781,9 @@ async function openPoi(l, record, clickAt) {
   const padding = detailPadding($('#poi'));
   const view = place?.model === 'national-theatre' ? THEATRE_VIEW : landmarks?.landmarkView(l, f, atlas);
   const camera = poiCamera({ geometry: f.geometry, footprint, at, view, line: !!p.line, route, zoom: map.getZoom(), bearing: map.getBearing() });
-  if (camera.fly) terrain.flyTo({ ...camera.fly, padding, duration: reduced ? 0 : 1800, essential: true });
-  else {
-    map.setPadding(padding);
-    terrain.fitBounds(camera.fit, { ...camera.options, duration: reduced ? 0 : 1800 });
-  }
+  const { padding: margin, ...frame } = camera.options ?? {};
+  flight.to(camera.fly ?? { bounds: camera.fit, margin, ...frame },
+    { padding, lift: modelLift(placeModels.boundsOf(key)?.max.z) });
 }
 
 function openPark(f, photos, clickAt, at) {
@@ -811,8 +806,9 @@ function openPark(f, photos, clickAt, at) {
     if (details.open && !section.firstChild) nearby(section, access.length ? access : [clickAt ?? at]);
   });
   if (!clickAt) {
-    map.setPadding({ top: 60, left: $('#layers').hidden ? 18 : $('#layers').getBoundingClientRect().right + 12, right: 20, bottom: 20 });
-    terrain.fitBounds(TH.boundsOf(f), { padding: 28, pitch: 32, maxZoom: 16.9, duration: reduced ? 0 : 1000 });
+    flight.to({ bounds: TH.boundsOf(f), margin: 28, pitch: 32, maxZoom: 16.9 }, { padding: {
+      top: 60, left: $('#layers').hidden ? 18 : $('#layers').getBoundingClientRect().right + 12, right: 20, bottom: 20,
+    } });
   }
   const pMap = new maplibregl.Popup({ className: 'park-popup', maxWidth: 'min(320px, calc(100vw - 28px))', offset: 13, closeOnClick: false });
   parkPopup = pMap;
@@ -838,7 +834,7 @@ function closePoi(hide = true) {
   }
   if (location.hash.startsWith('#obekt-')) history.replaceState(null, '', location.pathname + location.search);
 }
-$('#p-close').addEventListener('click', () => { selection++; closePoi(); });
+$('#p-close').addEventListener('click', () => { selection++; flight.stop(); closePoi(); });
 
 /* ---------- списъци с обекти и търсачка в панела ---------- */
 const loadIndex = async () => (await Promise.all([searchData(), getPhotos()]))[0];
@@ -925,7 +921,6 @@ intro = createIntro($('#intro'), {
 // Адрес към обект отваря направо картата; иначе започваме с въведението.
 if (!/^#(hram|sken|obekt)-/.test(location.hash)) {
   intro.show();
-  mapReady.then(() => homeView(0));
 }
 $('.wordmark').addEventListener('click', async (e) => {
   if (intro.isOpen()) return;
@@ -937,7 +932,7 @@ $('.wordmark').addEventListener('click', async (e) => {
   transport?.hidePopup();
   intro.show();
   await mapReady;
-  homeView(reduced ? 0 : 900);
+  homeView();
 });
 
 mapReady.then(() => {

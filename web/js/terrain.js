@@ -9,6 +9,7 @@ const EXAGGERATION = 1.25;
 // Mapterhorn съдържа и покриви. В градската зона премахваме тесните върхове,
 // които иначе се изобразяват втори път под 3D сградите. Планините остават непроменени.
 const DEM_TILE_SIZE = 512;
+const DEM_MAX_ZOOM = 12;
 const DEM_PROTOCOL = 'sofia-ground';
 const CITY = {
   outer: { west: 23.15, east: 23.52, south: 42.60, north: 42.78 },
@@ -17,6 +18,7 @@ const CITY = {
 // Градската част е равна: всичко под подножията (около 640 м) става на котата на центъра.
 // Над подножията склоновете остават, само плавно свалени с разликата, за да няма стъпало.
 const FLAT = { level: 550, foothills: 640, knee: 25 };
+export const INITIAL_ELEVATION = FLAT.level * EXAGGERATION;
 const TERRARIUM_ZERO = 32768 * 256; // стойността в 1/256 м, която отговаря на 0 м
 function flatten(value) {
   const height = value / 256 - 32768;
@@ -128,25 +130,66 @@ function cachePromise(cache, key, load) {
   return promise;
 }
 
+const raw = new Map(), decoded = new Map(), corrected = new Map();
+const rawTile = (z, x, y) => cachePromise(raw, `${z}/${x}/${y}`, async () => {
+  const response = await fetch(`https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`);
+  if (!response.ok) throw new Error(`Mapterhorn: HTTP ${response.status}`);
+  return response.arrayBuffer();
+});
+const pixelTile = (z, x, y) => cachePromise(decoded, `${z}/${x}/${y}`, async () => {
+  const bytes = await rawTile(z, x, y);
+  const bitmap = await createImageBitmap(new Blob([bytes]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = DEM_TILE_SIZE;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return context.getImageData(0, 0, DEM_TILE_SIZE, DEM_TILE_SIZE).data;
+});
+const correctedTile = (z, x, y) => cachePromise(corrected, `${z}/${x}/${y}`, async () => {
+  const requests = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) requests.push(pixelTile(z, x + dx, y + dy));
+  }
+  return smoothUrbanTile(await Promise.all(requests), z, x, y);
+});
+
+/** Надморска височина от четирите съседни пиксела Terrarium. */
+export function sampleTerrarium(x, y, rgbaAt) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const dx = x - ix, dy = y - iy;
+  const height = (px, py) => {
+    const [r, g, b] = rgbaAt(px, py);
+    return r * 256 + g + b / 256 - 32768;
+  };
+  const top = height(ix, iy) * (1 - dx) + height(ix + 1, iy) * dx;
+  const bottom = height(ix, iy + 1) * (1 - dx) + height(ix + 1, iy + 1) * dx;
+  return top * (1 - dy) + bottom * dy;
+}
+
+async function groundAt([lon, lat]) {
+  const n = 2 ** DEM_MAX_ZOOM, size = DEM_TILE_SIZE;
+  const x = mercX(lon) * n, y = mercY(lat) * n;
+  const tileX = Math.floor(x), tileY = Math.floor(y);
+  const px = (x - tileX) * size, py = (y - tileY) * size;
+  const east = px >= size - 1, south = py >= size - 1;
+  const pixelsOf = (tx, ty) => intersectsCity(DEM_MAX_ZOOM, tx, ty)
+    ? correctedTile(DEM_MAX_ZOOM, tx, ty).catch(() => pixelTile(DEM_MAX_ZOOM, tx, ty))
+    : pixelTile(DEM_MAX_ZOOM, tx, ty);
+  const tiles = await Promise.all([
+    pixelsOf(tileX, tileY),
+    east && pixelsOf(tileX + 1, tileY),
+    south && pixelsOf(tileX, tileY + 1),
+    east && south && pixelsOf(tileX + 1, tileY + 1),
+  ]);
+  return EXAGGERATION * sampleTerrarium(px, py, (ix, iy) => {
+    const tile = tiles[2 * Number(iy === size) + Number(ix === size)];
+    const at = ((iy % size) * size + ix % size) * 4;
+    return tile.subarray(at, at + 3);
+  });
+}
+
 function addUrbanTerrainProtocol() {
-  const raw = new Map();
-  const decoded = new Map();
-  const corrected = new Map();
-  const rawTile = (z, x, y) => cachePromise(raw, `${z}/${x}/${y}`, async () => {
-    const response = await fetch(`https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`);
-    if (!response.ok) throw new Error(`Mapterhorn: HTTP ${response.status}`);
-    return response.arrayBuffer();
-  });
-  const pixelTile = (z, x, y) => cachePromise(decoded, `${z}/${x}/${y}`, async () => {
-    const bytes = await rawTile(z, x, y);
-    const bitmap = await createImageBitmap(new Blob([bytes]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = DEM_TILE_SIZE;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    context.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    return context.getImageData(0, 0, DEM_TILE_SIZE, DEM_TILE_SIZE).data;
-  });
   window.maplibregl.addProtocol(DEM_PROTOCOL, async ({ url }, controller) => {
     const match = url.match(/^sofia-ground:\/\/(\d+)\/(\d+)\/(\d+)/);
     if (!match) throw new Error(`Невалидна плочка на релефа: ${url}`);
@@ -156,13 +199,7 @@ function addUrbanTerrainProtocol() {
     // Изравняването важи и за едрите плочки, за да е градът равен и при отдалечен изглед.
     if (z < 7 || !intersectsCity(z, x, y)) return { data: bytes.slice(0) };
     try {
-      const pixels = await cachePromise(corrected, `${z}/${x}/${y}`, async () => {
-        const requests = [];
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) requests.push(pixelTile(z, x + dx, y + dy));
-        }
-        return smoothUrbanTile(await Promise.all(requests), z, x, y);
-      });
+      const pixels = await correctedTile(z, x, y);
       if (controller.signal.aborted) throw new DOMException('Отказана плочка', 'AbortError');
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = DEM_TILE_SIZE;
@@ -184,21 +221,11 @@ export function createTerrain(map, origin, scale) {
   const instanceState = new WeakMap();
   let revision = 0;
   let refreshTimer;
-  let flight = 0;
   let elevations = new Map();
-
-  function alignCamera() {
-    if (!map.getTerrain() || map.isMoving()) return;
-    const height = map.queryTerrainElevation(map.getCenter());
-    if (Number.isFinite(height) && Math.abs(map.getCenterElevation() - height) > 0.5) {
-      map.setCenterElevation(height);
-    }
-  }
 
   function refresh() {
     revision++;
     elevations = new Map();
-    alignCamera();
     map.triggerRepaint();
   }
 
@@ -207,9 +234,6 @@ export function createTerrain(map, origin, scale) {
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(refresh, 120);
   });
-  map.on('moveend', refresh);
-  map.on('idle', alignCamera);
-  map.on('movestart', (event) => { if (event.originalEvent) flight++; });
 
   function heightAt(x, y, approximate = false) {
     if (!map.getTerrain()) return 0;
@@ -279,23 +303,6 @@ export function createTerrain(map, origin, scale) {
     mesh.computeBoundingSphere();
   }
 
-  function restoreView(request, options) {
-    map.once('idle', () => {
-      if (request !== flight || !map.getTerrain()) return;
-      const target = window.maplibregl.LngLat.convert(options.center);
-      if (map.getCenter().distanceTo(target) > 10) return;
-      const height = map.queryTerrainElevation(target);
-      if (!Number.isFinite(height)) return;
-      if (Math.abs(map.getZoom() - options.zoom) < 0.02
-          && Math.abs(map.getPitch() - options.pitch) < 0.5) return;
-      const view = { center: target, elevation: height };
-      for (const key of ['zoom', 'pitch', 'bearing', 'padding']) {
-        if (options[key] != null) view[key] = options[key];
-      }
-      map.jumpTo(view);
-    });
-  }
-
   return {
     addToMap() {
       const source = {
@@ -303,7 +310,7 @@ export function createTerrain(map, origin, scale) {
         tiles: [`${DEM_PROTOCOL}://{z}/{x}/{y}`],
         tileSize: 512,
         encoding: 'terrarium',
-        maxzoom: 12,
+        maxzoom: DEM_MAX_ZOOM,
         bounds: REGION.flat(),
         attribution: '<a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">© Mapterhorn</a>',
       };
@@ -332,17 +339,7 @@ export function createTerrain(map, origin, scale) {
         'atmosphere-blend': 0,
       });
     },
-    flyTo(options) {
-      const request = ++flight;
-      map.flyTo(options);
-      restoreView(request, options);
-    },
-    fitBounds(bounds, options) {
-      const view = map.cameraForBounds(bounds, options);
-      const request = ++flight;
-      map.fitBounds(bounds, options);
-      if (view) restoreView(request, { ...options, ...view, pitch: options.pitch ?? map.getPitch() });
-    },
+    groundAt,
     /** Височината на релефа в метри на сцената в точка (x, y) или null, докато плочката не е заредена. */
     heightAt,
     align(temples, places, scans, facades, procedural) {

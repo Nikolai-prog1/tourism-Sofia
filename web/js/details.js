@@ -103,6 +103,26 @@ export function poiCamera({ geometry, footprint, at, view, line = false, route =
   };
 }
 
+/** Изглед, който побира обхвата в свободната част на екрана при зададените посока и наклон. */
+export function fitView([[west, south], [east, north]], {
+  width, height, padding = {}, margin = 22, bearing = 0, pitch = 0, maxZoom = 22,
+}) {
+  const radians = Math.PI / 180;
+  const mercatorNorth = (lat) => Math.asinh(Math.tan(lat * radians));
+  const southY = mercatorNorth(south), northY = mercatorNorth(north);
+  const lat = Math.atan(Math.sinh((southY + northY) / 2)) / radians;
+  const parallel = 40075016.686 * Math.cos(lat * radians);
+  const dx = (east - west) / 360 * parallel;
+  const dy = (northY - southY) / (2 * Math.PI) * parallel;
+  const c = Math.abs(Math.cos(bearing * radians)), s = Math.abs(Math.sin(bearing * radians));
+  const availableWidth = Math.max(1, width - (padding.left ?? 0) - (padding.right ?? 0) - 2 * margin);
+  const availableHeight = Math.max(1, height - (padding.top ?? 0) - (padding.bottom ?? 0) - 2 * margin);
+  const metresPerPixel = Math.max((dx * c + dy * s) / availableWidth,
+    (dx * s + dy * c) * Math.cos(pitch * radians) / availableHeight);
+  const zoom = Math.min(maxZoom, Math.log2(parallel / (512 * metresPerPixel)));
+  return { center: [(west + east) / 2, lat], zoom, bearing, pitch };
+}
+
 /** Слага редовете в <dl>; празните пропуска, а празният списък скрива. */
 export function fillFacts(dl, rows) {
   dl.replaceChildren();
