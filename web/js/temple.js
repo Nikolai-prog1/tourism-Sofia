@@ -428,8 +428,8 @@ export function buildTemple(ring, t) {
   return root;
 }
 
-/** Светлини и отражения за златото: общи за картата и малкия изглед. Връща слънцето (за сенките в sun.js). */
-export async function addLights(scene, renderer) {
+/** Светлините се добавят веднага, а отраженията за златото се зареждат асинхронно. */
+export async function addLights(scene, renderer, onSun) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfc4, 1.25));
   // Слънцето е от запад-югозапад (250°) на 40° над хоризонта: лицата на юг са осветени,
   // а сенките падат на изток, надясно при изглед на север, и се виждат.
@@ -439,6 +439,7 @@ export async function addLights(scene, renderer) {
   const fill = new THREE.DirectionalLight(0xdfe8ff, 0.6);
   fill.position.set(0.7, 0.6, 0.5);
   scene.add(fill);
+  onSun?.(sun);
   try {
     const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
     const pm = new THREE.PMREMGenerator(renderer);

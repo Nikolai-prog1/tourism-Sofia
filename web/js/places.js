@@ -234,25 +234,31 @@ export function createPlaces(themes, project, customModel) {
     records.add(key);
   }
 
+  function modelOf(key) {
+    for (const { model, entries } of buildings.values()) {
+      if (entries.some((entry) => entry.key === key)) return model;
+    }
+    return null;
+  }
+
   return {
     group,
     addPoint,
+    modelOf,
     /** Обемът на модела на записа в метри спрямо началото му (за невидимия слой, по който се цели). */
     boundsOf(key) {
-      for (const { model, entries } of buildings.values()) {
-        if (!entries.some((e) => e.key === key)) continue;
-        // Мери се в собствените координати на модела, без групата и мястото му на картата.
-        const { parent } = model;
-        const at = model.position.clone();
-        parent?.remove(model);
-        model.position.set(0, 0, 0);
-        model.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(model);
-        model.position.copy(at);
-        parent?.add(model);
-        return box;
-      }
-      return null;
+      const model = modelOf(key);
+      if (!model) return null;
+      // Мери се в собствените координати на модела, без групата и мястото му на картата.
+      const { parent } = model;
+      const at = model.position.clone();
+      parent?.remove(model);
+      model.position.set(0, 0, 0);
+      model.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      model.position.copy(at);
+      parent?.add(model);
+      return box;
     },
     addLayer(layer, atlas) {
       if (byLayer.has(layer.id)) return;

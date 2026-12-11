@@ -24,6 +24,7 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
   const scanGroup = new THREE.Group();
   const temples = new Map();
   const loadedScans = new Set();
+  const modelGroups = [templeGroup, places.group, scanGroup, cityFacades.group, proceduralFacades.group];
   let cityFilter = '';
   let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
@@ -35,12 +36,13 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       this.scene = new THREE.Scene();
       this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
       this.renderer.autoClear = false;
-      addLights(this.scene, this.renderer).then((sun) => {
+      this.scene.add(...modelGroups);
+      this.lightsReady = addLights(this.scene, this.renderer, (sun) => {
         const coarse = window.matchMedia?.('(pointer: coarse)').matches;
         this.sun = createSun(this.scene, this.renderer, sun, { quality: coarse ? 'low' : 'high' });
-        m.triggerRepaint();
       });
-      this.scene.add(templeGroup, places.group, scanGroup, cityFacades.group, proceduralFacades.group);
+      this.sun.mark(this.scene);
+      this.lightsReady.then(() => m.triggerRepaint());
     },
     render(gl, args) {
       const raw = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
@@ -61,6 +63,21 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       this.renderer.render(this.scene, this.camera);
     },
   };
+
+  for (const group of modelGroups) group.addEventListener('childadded', ({ child }) => layer.sun?.mark(child));
+
+  async function prewarm(objects = [templeGroup, places.group]) {
+    await layer.lightsReady;
+    if (!layer.renderer || !objects) return;
+    const roots = Array.isArray(objects) ? objects : [objects];
+    layer.renderer.resetState();
+    await Promise.all(roots.map((root) => {
+      layer.sun.mark(root);
+      return layer.renderer.compileAsync(root, layer.camera, layer.scene);
+    }));
+    map.triggerRepaint();
+    await new Promise(requestAnimationFrame);
+  }
 
   /** Моделът на храм в кадастъра, веднъж. */
   function addTemple(t) {
@@ -104,5 +121,5 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
     map.triggerRepaint();
   }
 
-  return { layer, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync };
+  return { layer, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
 }

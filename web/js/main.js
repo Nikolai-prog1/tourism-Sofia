@@ -311,6 +311,13 @@ function updateTemples() {
 // Храм в такава сграда се показва със своя модел, дори вероизповеданието да е изключено.
 const alwaysTemples = new Set();
 const allTempleData = once(() => Promise.all(Object.values(templeData).map((load) => load())));
+function prewarmLandmarks() {
+  if (map.isMoving()) {
+    map.once('moveend', prewarmLandmarks);
+    return;
+  }
+  scene.prewarm().catch((error) => console.warn('Подготовка на шейдърите:', error));
+}
 const loadLandmarkModels = once(async () => {
   const ids = new Set([...ALWAYS_LAYERS, ...[...ALWAYS_KEYS].map((key) => key.split(':')[0])]);
   const layers = [...ids].map((id) => themes.byId[id]).filter(Boolean);
@@ -332,6 +339,8 @@ const loadLandmarkModels = once(async () => {
   layers.forEach((l) => placeModels.addLayer(l, atlas));
   addLandmarkHit(layers);
   syncModels();
+  if (window.requestIdleCallback) requestIdleCallback(prewarmLandmarks);
+  else setTimeout(prewarmLandmarks, 0);
 });
 
 /** Невидимите обеми за клик върху моделите, които се виждат винаги (places.hitAreas). */
@@ -612,6 +621,17 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- избор и детайли ---------- */
 const modelLift = (height) => height >= 30 ? height / 3 : 0;
+async function prepareModel(model) {
+  if (!model?.visible) return;
+  let timeout;
+  try {
+    await Promise.race([scene.prewarm(model), new Promise((resolve) => { timeout = setTimeout(resolve, 300); })]);
+  } catch (error) {
+    console.warn('Подготовка на шейдърите:', error);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 async function select(id) {
   const request = ++selection;
   try {
@@ -626,6 +646,7 @@ async function select(id) {
     return;
   }
   if (request !== selection) return;
+  flight.stop();
   const t = temples.get(id);
   message($('#map-status'));
   if (compact.matches) togglePanel(false);
@@ -638,7 +659,8 @@ async function select(id) {
   mark(id, 'selected', true);
 
   const b = t.building;
-  const height = models.get(id)?.userData.height;
+  const model = models.get(id);
+  const height = model?.userData.height;
   const card = templeCard(t, wiki[t.id], height);
   const tag = $('#d-faith');
   tag.replaceChildren(legendIcon(t.faith, C.faith[t.faith]), document.createTextNode(card.kind));
@@ -662,6 +684,8 @@ async function select(id) {
   $('#detail').scrollTop = 0;
 
   if (b) {
+    await prepareModel(model);
+    if (request !== selection) return;
     flight.to(templeCamera(b, height, map.getBearing()),
       { padding: detailPadding($('#detail')), lift: modelLift(height) });
   }
@@ -702,6 +726,7 @@ async function openPoi(l, record, clickAt) {
     return;
   }
   if (!f || request !== selection) return;
+  flight.stop();
   message($('#map-status'));
   if (compact.matches) togglePanel(false);
   if (state.selected >= 0) closeDetail();
@@ -778,6 +803,8 @@ async function openPoi(l, record, clickAt) {
   document.body.classList.add('has-detail');
   $('#poi').scrollTop = 0;
 
+  await prepareModel(placeModels.modelOf(key));
+  if (request !== selection) return;
   const padding = detailPadding($('#poi'));
   const view = place?.model === 'national-theatre' ? THEATRE_VIEW : landmarks?.landmarkView(l, f, atlas);
   const camera = poiCamera({ geometry: f.geometry, footprint, at, view, line: !!p.line, route, zoom: map.getZoom(), bearing: map.getBearing() });
