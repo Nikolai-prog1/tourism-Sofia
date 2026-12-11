@@ -30,7 +30,7 @@ web/data/layers.json    тематични слоеве и настройки з
 web/data/place_photos.json  снимки и лицензи по ключ на обекта (слой:идентификатор)
 web/data/city/          генерирани кадастрални плочки и връзки към туристическите модели
 web/data/photos/        локални снимки на храмове
-web/vendor/             MapLibre 5.6, three.js r170, шрифтовете Prata и Manrope (с лицензите им)
+web/vendor/             MapLibre 5.24.1, three.js r170, шрифтовете Prata и Manrope (с лицензите им)
 ```
 
 ## Данни и метод
