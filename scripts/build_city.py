@@ -135,11 +135,20 @@ def site_refs(geoms, records, forward):
                 if layer_id == "turisticheski_centrove" and ("читалнята" in name or "трамвай" in name):
                     continue
                 assign(f'{layer_id}:{f["id"]}', f["geometry"]["coordinates"], props.get("address", ""), layer_id == "manastiri")
+    grouped = {}
     for site in catalog.get("sites", []):
-        i = cadnum.get(site.get("cadastre"))
-        if i is not None:
-            refs.update(dict.fromkeys(site["features"], i))
-    return refs
+        numbers = site.get("cadastre") or []
+        if isinstance(numbers, str):
+            numbers = [numbers]
+        parts = [cadnum.get(number) for number in numbers]
+        if not parts or None in parts:
+            continue
+        refs.update(dict.fromkeys(site["features"], parts[0]))
+        if len(parts) > 1:
+            grouped[parts[0]] = parts
+    # Допрените части на една сграда споделят контур и номер в плочките.
+    primary = {part: i for i, parts in grouped.items() for part in parts}
+    return {key: primary.get(i, i) for key, i in refs.items()}, grouped
 
 
 def build_tiles(directory, geoms, heights, model_ids, crs):
@@ -179,19 +188,26 @@ def main():
     gdal.SetConfigOption("GDAL_NUM_THREADS", "4")
     geoms, records, crs, archive_count = read_cadastre(args.source)
     heights = [0 if rec.get("cadnum") in UNDERGROUND_CADASTRE else height_of(rec)["height"] for rec in records]
-    refs = site_refs(geoms, records, Transformer.from_crs(4326, crs, always_xy=True))
+    refs, grouped = site_refs(geoms, records, Transformer.from_crs(4326, crs, always_xy=True))
     indices = sorted(set(refs.values()))
     model_ids = {i: k for k, i in enumerate(indices, start=1)}
     inverse = Transformer.from_crs(crs, 4326, always_xy=True)
     footprints = {}
     for i in indices:
-        geom = largest_polygon(geoms[i])
+        parts = grouped.get(i)
+        geom = largest_polygon(shapely.union_all([geoms[part] for part in parts]) if parts else geoms[i])
         point = geom.representative_point()
         footprints[model_ids[i]] = {
             "at": [round(v, 7) for v in inverse.transform(point.x, point.y)],
             "rings": to_lonlat(rings_of(geom), inverse),
             "height": heights[i],
         }
+        if parts:
+            footprints[model_ids[i]]["partPoints"] = [
+                [round(v, 7) for v in inverse.transform(*geoms[part].representative_point().coords[0])]
+                for part in parts
+            ]
+            model_ids.update(dict.fromkeys(parts, model_ids[i]))
     print(f"Съвпадения с контури: {len(refs)} записа, {len(footprints)} сгради", flush=True)
 
     parent = args.out.parent.resolve()

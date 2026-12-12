@@ -4,6 +4,7 @@ import { ringsAround } from './frame.js';
 import { buildTemple } from './temple.js';
 import { placeOf } from './layers.js';
 import { architecture, monuments } from './landmark-designs.js';
+import { templeViews } from './models.js';
 import { detailed } from './buildings/registry.js';
 
 const modules = Object.fromEntries(await Promise.all(Object.entries(detailed).map(async ([key, load]) => {
@@ -44,6 +45,7 @@ export function landmarkView(layer, feature, atlas) {
   const custom = detailedModule(model);
   if (custom) return custom.view ?? null;
   if (model?.kind === 'detailed') model = model.fallback;
+  if (model?.kind === 'temple') return templeViews[model.key.slice(2)] ?? null;
   const spec = model && (architecture[model.key] ?? monuments[model.key]);
   if (!spec) return null;
   if (spec.form === 'ndk') return { bearing: 179, pitch: 60, maxZoom: 17.85 };

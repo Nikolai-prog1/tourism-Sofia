@@ -3,7 +3,7 @@ import { readJSON } from './data.js';
 export async function loadPlacePhotos(temples) {
   const entries = await readJSON('data/place_photos.json').catch(() => []);
   const photos = new Map();
-  for (const { features, temple, file, hash, width, height, author, license, licenseUrl } of entries) {
+  for (const { features, temple, file, hash, width, height, author, license, licenseUrl, local, note } of entries) {
     let photo = temples[temple]?.photo;
     if (file) {
       const name = encodeURIComponent(file.replaceAll(' ', '_'));
@@ -11,10 +11,10 @@ export async function loadPlacePhotos(temples) {
       const original = `https://upload.wikimedia.org/wikipedia/commons/${path}`;
       const sized = (px) => `https://thumb.wikimedia.org/wikipedia/commons/thumb/${path}/${px}px-${name}`;
       photo = {
-        width, height, author, license, licenseUrl,
+        width, height, author, license, licenseUrl, note,
         page: `https://commons.wikimedia.org/wiki/File:${name}`,
-        src: width && width <= 960 ? original : sized(960),
-        thumbnail: width && width <= 330 ? null : sized(330),
+        src: local ?? (width && width <= 960 ? original : sized(960)),
+        thumbnail: local ?? (width && width <= 330 ? null : sized(330)),
         original,
       };
     }
@@ -67,6 +67,7 @@ export function showPhoto(figure, photo, name) {
     const label = photo.license === 'Public domain' ? 'Обществено достояние' : photo.license;
     caption.append(' · ', creditLink(photo.licenseUrl, label));
   }
+  if (photo.note) caption.append(' · ', photo.note);
   setPhotoSource(img, photo);
 }
 

@@ -14,10 +14,12 @@ export const ALWAYS_KEYS = new Set([
   'teatri:1', // Народен театър „Иван Вазов“
   'galerii:5', 'galerii:6', // „Квадрат 500“ и „Двореца“
   'muzei:2', 'muzei:16', // Боянската църква и НИМ
-  'koncertni_zali:0', 'koncertni_zali:5', // Арена 8888 и НДК
+  'koncertni_zali:5', // НДК
+  'arheologia:7', // Ротондата „Св. Георги“
 ]);
 // В тези слоеве останалите обекти са само точки с изскачащ прозорец.
 const POINTS_ONLY = new Set(['muzei', 'galerii', 'teatri', 'koncertni_zali']);
+const PHOTO_ONLY = new Set(['koncertni_zali:0', 'arheologia:1', 'arheologia:2', 'arheologia:3']);
 
 const designs = {
   museum: { size: [10, 7, 6], wall: '#e8d6ba', roof: '#936752' },
@@ -191,6 +193,9 @@ export function addTerrainFoundation(model, footprint, project) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geometry.computeVertexNormals();
   const base = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#c8c0b2', roughness: 1, side: THREE.DoubleSide }));
+  // Някои модели са завъртени в оста си целите (параметричните, Синодалната палата). Цокълът е в метри
+  // на картата като контура, затова се завърта обратно, за да остане под стените.
+  base.rotation.z = -model.rotation.z;
   base.visible = false;
   base.frustumCulled = false;
   model.add(base);
@@ -203,19 +208,23 @@ export function createPlaces(themes, project, customModel) {
   const buildings = new Map();
   const records = new Set();
   const byLayer = new Map();
+  const bounds = new WeakMap();
 
-  function addPoint(layer, f, atlas) {
+  function addRecord(layer, f, atlas) {
     if (f.geometry.type !== 'Point' || isUnderground(layer, f)) return;
     const key = `${layer.id}:${f.id}`;
     if (records.has(key)) return;
     const place = placeOf(atlas, layer, f);
+    // При маршрутите решението следва мястото на спирката.
+    const photoOnly = place.keys.some((k) =>
+      PHOTO_ONLY.has(k) || (k.startsWith('pametnici:') && k !== 'pametnici:14'));
     const { ref, footprint } = place;
     const id = footprint ? `ref:${ref}` : place.key;
     const kind = layer.style?.icon;
     const always = ALWAYS_LAYERS.has(layer.id) || ALWAYS_KEYS.has(key);
     // Винаги видимите записи без свой модел (махнатите сгради) остават само точки: на мястото им
     // се вижда обикновената сграда от града, а не обща кутия.
-    if ((POINTS_ONLY.has(layer.id) && !always) || (ALWAYS_LAYERS.has(layer.id) && !place.model)) {
+    if (photoOnly || (POINTS_ONLY.has(layer.id) && !always) || (ALWAYS_LAYERS.has(layer.id) && !place.model)) {
       records.add(key);
       return;
     }
@@ -230,8 +239,10 @@ export function createPlaces(themes, project, customModel) {
       group.add(model);
       buildings.set(id, { model, ref, entries: [] });
     }
-    buildings.get(id).entries.push({ key, layer: layer.id, route: f.properties.route_name, always });
+    const building = buildings.get(id);
+    building.entries.push({ key, layer: layer.id, route: f.properties.route_name, always });
     records.add(key);
+    return building.model;
   }
 
   function modelOf(key) {
@@ -243,12 +254,13 @@ export function createPlaces(themes, project, customModel) {
 
   return {
     group,
-    addPoint,
+    addRecord,
     modelOf,
     /** Обемът на модела на записа в метри спрямо началото му (за невидимия слой, по който се цели). */
     boundsOf(key) {
       const model = modelOf(key);
       if (!model) return null;
+      if (bounds.has(model)) return bounds.get(model);
       // Мери се в собствените координати на модела, без групата и мястото му на картата.
       const { parent } = model;
       const at = model.position.clone();
@@ -258,6 +270,7 @@ export function createPlaces(themes, project, customModel) {
       const box = new THREE.Box3().setFromObject(model);
       model.position.copy(at);
       parent?.add(model);
+      bounds.set(model, box);
       return box;
     },
     addLayer(layer, atlas) {
@@ -269,7 +282,7 @@ export function createPlaces(themes, project, customModel) {
         models.userData.terrainInstances = true;
         group.add(models);
       } else {
-        features.forEach((f) => addPoint(layer, f, atlas));
+        features.forEach((f) => addRecord(layer, f, atlas));
       }
       byLayer.set(layer.id, { models, minZoom: kind === 'gate' ? ENTRANCES_ZOOM : PLACES_ZOOM });
     },

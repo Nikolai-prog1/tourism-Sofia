@@ -30,6 +30,49 @@ POINT_CORRECTIONS = {
     # Входът на комплекса е южно от жилищната зона, близо до двете църкви.
     ("manastiri", "Кремиковки манастир Свети Георги"): [23.50703, 42.79721],
 }
+ARCHITECTURE_EXCLUDED = {1, 3, 5, 25, 26, 29}
+PRINTING_HOUSE = {
+    "name": "Бившата Държавна печатница · „Квадрат 500“",
+    "address": "ул. „19 февруари“ № 1",
+    "description": "Сградата на бившата Държавна печатница, проектирана от Фридрих Шванберг, днес е част от Националната галерия „Квадрат 500“.",
+}
+ARCHITECTURE_ADDITIONS = {
+    30: ([23.322154, 42.697034], {
+        "name": "Хотел „София Балкан Палас“ (бивш „Шератон“)",
+        "address": "пл. „Света Неделя“ № 5",
+        "description": "Хотел „Балкан“, по-късно „Шератон“, заема западното крило на южната сграда на Ларгото. До него е Президентството, а във вътрешния двор се намира Ротондата „Св. Георги“.",
+        "website": "https://www.sofiabalkanpalace.com/",
+    }),
+    31: ([23.323788, 42.697936], {
+        "name": "Министерски съвет",
+        "address": "бул. „Княз Александър Дондуков“ № 1",
+        "description": "Министерският съвет заема източната част на северната сграда на Ларгото. Главният вход е откъм бул. „Княз Александър Дондуков“, а западното крило на ансамбъла е ЦУМ.",
+        "website": "https://www.gov.bg/",
+    }),
+}
+
+# Център на контура от подложката или точката на самия паметник в OpenStreetMap.
+MONUMENT_POINTS = {
+    0: [23.332476, 42.691486],  # КАИС, гробницата в контур 69, OSM 456857607
+    1: [23.334650, 42.693484],  # Между двете статуи 3688583817 и 3688583818
+    2: [23.310420, 42.692254],  # Контур 251683273
+    3: [23.323834, 42.692389],  # 3527080400
+    4: [23.338432, 42.694498],  # Контур 696756848
+    5: [23.328590, 42.688223],  # 1117218042
+    6: [23.333947, 42.694301],  # 2289261248
+    7: [23.335334, 42.694949],  # 1678441192
+    8: [23.333440, 42.693892],  # 3534142163
+    9: [23.330184, 42.695859],  # 2637650781
+    10: [23.332318, 42.693743],  # Контур 310482763
+    11: [23.331506, 42.696365],  # 4913020290
+    12: [23.335329, 42.696665],  # 212950297
+    13: [23.334500, 42.690685],  # Център на площадката на постамента 353308317
+    14: [23.321398, 42.697961],  # Контур на постамента 1473691885
+    15: [23.329365, 42.695968],  # 3514048761
+    16: [23.323952, 42.693976],  # 3526994601
+    17: [23.330365, 42.696431],  # 3540035696
+}
+ROUTE_MONUMENTS = {39: 10, 43: 11, 46: 9, 57: 14}
 PARK_KIND = {"Зп": "Парк", "Тго": "Градина", "Тзсп": "Специална зелена площ"}
 
 
@@ -88,6 +131,30 @@ def props_of(p, layer_id):
     return {k: v for k, v in o.items() if v not in (None, "")}
 
 
+def update_places(lid, features):
+    if lid == "arhitektura":
+        features = [f for f in features if f["id"] not in ARCHITECTURE_EXCLUDED | ARCHITECTURE_ADDITIONS.keys()]
+        for f in features:
+            if f["id"] == 24:
+                f["properties"].update(PRINTING_HOUSE)
+        features.extend({
+            "type": "Feature", "id": fid, "properties": props,
+            "geometry": {"type": "Point", "coordinates": point},
+        } for fid, (point, props) in ARCHITECTURE_ADDITIONS.items())
+    if lid in {"pametnici", "marshruti"}:
+        points = MONUMENT_POINTS if lid == "pametnici" else {
+            fid: MONUMENT_POINTS[mid] for fid, mid in ROUTE_MONUMENTS.items()
+        }
+        for f in features:
+            if f["id"] in points and f["geometry"]["type"] == "Point":
+                f["geometry"]["coordinates"] = points[f["id"]]
+            if lid == "pametnici" and f["id"] == 13:
+                f["properties"]["description"] = (
+                    "Постаментът е в Княжеската градина. Фигурите на върха са свалени през декември 2023 г."
+                )
+    return features
+
+
 def build_layer(src, layer):
     fc = json.loads(src.read_text(encoding="utf-8"))
     lid, geom = layer["id"], layer["geometry"]
@@ -103,6 +170,7 @@ def build_layer(src, layer):
         coords = POINT_CORRECTIONS.get((lid, props.get("name"))) if geometry["type"] == "Point" else None
         feats.append({"type": "Feature", "id": i, "properties": props,
                       "geometry": {"type": geometry["type"], "coordinates": rnd(coords or geometry["coordinates"], nd)}})
+    feats = update_places(lid, feats)
     if geom == "route":
         # линия на всеки маршрут: спирките по реда им (права линия между тях, не уличен маршрут)
         routes = {}

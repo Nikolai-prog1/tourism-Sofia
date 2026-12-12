@@ -43,7 +43,8 @@ export const detailed = {
   'arhitektura:9': () => import('./university.js'), // Софийски университет
   'arhitektura:20': () => import('./party-house.js'), // Партиен дом
   'arhitektura:17': () => import('./theology.js'), // Богословски факултет
-  'arhitektura:29': () => import('./seminary.js'), // Духовна семинария
+  'arhitektura:30': () => import('./balkan-palace.js'), // Хотел „София Балкан Палас“
+  'arhitektura:31': () => import('./council-of-ministers.js'), // Министерски съвет
   'arhitektura:23': () => import('./drawing-school.js'), // Държавно рисувално училище
   'muzei:16': () => import('./nim.js'), // Национален исторически музей
   'arhitektura:16': () => import('./tzum.js'), // ЦУМ
@@ -51,6 +52,5 @@ export const detailed = {
   'arhitektura:6': () => import('./mineral-bath.js'), // Минерална баня, Регионален исторически музей
   'arhitektura:21': () => import('./opera.js'), // Софийска опера и балет
   'arhitektura:2': () => import('./buyuk-mosque.js'), // Буюк джамия, НАИМ (и 'muzei:14')
-  'arhitektura:25': () => import('./tv-tower.js'), // Телевизионна кула
   'pametnici:14': () => import('./sofia-statue.js'), // Статуята на Св. София
 };

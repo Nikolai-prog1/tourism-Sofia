@@ -31,6 +31,14 @@ export function createFlight(map, terrain, { reduced }) {
     map.setCenterClampedToGround(true);
   });
 
+  // MapLibre 5.24 замразява височината на центъра във всяко easeTo и flyTo при релеф, а я пуска
+  // само след движение с freezeElevation или в края на плъзгане. След инерцията на плъзгането
+  // и след бутоните ± тя остава замразена и центърът не следва новите плочки на релефа.
+  // Пускаме я, както MapLibre в края на полет: камерата остава на място, а центърът слиза на земята.
+  map.on('moveend', () => {
+    if (map._elevationFreeze && !map.isEasing() && map.getCenterClampedToGround()) map._finalizeElevation?.();
+  });
+
   function mapGround(center) {
     const height = map.queryTerrainElevation(center);
     // MapLibre дава 0 и когато още няма плочка. В обхвата на картата няма морско равнище.
@@ -90,11 +98,17 @@ export function createFlight(map, terrain, { reduced }) {
   }
 
   function arrive(id, exact) {
-    exact.then((height) => {
+    exact.then(() => {
       if (id !== request || map.isMoving()) return;
       const center = map.getCenter();
-      const ground = mapGround(center) ?? height;
-      if (ground != null && Math.abs(map.getCenterElevation() - ground) > 2) {
+      const ground = mapGround(center);
+      // Земята под центъра още не е нарисувана: MapLibre ще вдигне центъра заедно с плочката.
+      // Ако го вдигнем ние по-рано, картата се отдалечава, докато плочката дойде.
+      if (ground == null) {
+        map.setCenterClampedToGround(true);
+        return;
+      }
+      if (Math.abs(map.getCenterElevation() - ground) > 2) {
         const view = { center, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
         animate('easeTo', view, 300, ground, 0, clampAtGround);
       } else {
@@ -120,8 +134,9 @@ export function createFlight(map, terrain, { reduced }) {
     const exact = terrain.groundAt(at).catch(() => null);
     const estimate = mapGround(at) ?? map.getCenterElevation();
     if (initial) {
+      // Без полет: MapLibre държи центъра на земята и го вдига с всяка нова плочка на релефа.
       map.jumpTo({ ...view, elevation: estimate });
-      arrive(id, exact);
+      map.setCenterClampedToGround(true);
       return;
     }
     if (reduced()) {

@@ -67,6 +67,10 @@ body { font-size: 17px; line-height: 1.6; }
 /* Stage: the map */
 .stage { position: relative; height: 100svh; min-height: 480px; background: var(--color-paper-2); isolation: isolate; }
 .map { position: absolute; inset: 0; }
+/* Картата се показва, щом подложката и релефът под изгледа са заредени (main.js, showLoadedMap). */
+.map .maplibregl-canvas { transition: opacity var(--dur-long) var(--ease-out); }
+.map.is-loading .maplibregl-canvas { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .map .maplibregl-canvas { transition: none; } }
 .noscript { position: absolute; top: calc(var(--nav-h) + var(--space-lg)); left: var(--gutter); z-index: 3; color: var(--color-ink-2); }
 .map-status { position: absolute; z-index: 4; left: 50%; bottom: var(--space-xl); transform: translateX(-50%); max-width: calc(100% - var(--space-xl)); margin: 0; padding: var(--space-xs) var(--space-sm); background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--panel-radius); box-shadow: var(--panel-shadow); font-size: var(--text-sm); }
 .map-status.is-error, .layer-message.is-error, .finder__results.is-error { color: var(--color-error); }

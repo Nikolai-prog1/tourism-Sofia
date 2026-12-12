@@ -223,13 +223,14 @@ def main():
     public_tree = STRtree(public)
     print(f"Контури за обработка: {len(parts):,}", flush=True)
 
-    # Връзка към подробните модели: точката на всеки модел попада в контур.
+    # Връзка към подробните модели по вътрешна точка на всеки кадастрален контур.
     city = json.loads((OUT / "city" / "manifest.json").read_text(encoding="utf-8"))
     model_at = {}
     for model, fp in city.get("footprints", {}).items():
-        point = Point(*from_ll.transform(*fp["at"]))
-        for i in tree.query(point, predicate="within"):
-            model_at[int(i)] = int(model)
+        for at in fp.get("partPoints", [fp["at"]]):
+            point = Point(*from_ll.transform(*at))
+            for i in tree.query(point, predicate="within"):
+                model_at[int(i)] = int(model)
 
     # Пробни точки за всички стени наведнъж, за да проверим улиците с една заявка.
     records, probes, owners = [], [], []

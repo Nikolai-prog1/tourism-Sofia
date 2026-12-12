@@ -56,6 +56,13 @@ test('подземен обект се надписва така', () => {
   assert.equal(finder.poi(themes.byId[layerId], f).subtitle, 'Подземен обект');
 });
 
+test('статуята на София е първа в списъка и в резултатите за паметници', () => {
+  const layer = themes.byId.pametnici;
+  assert.equal(finder.layer(index, layer)[0].key, 'pametnici:14');
+  const section = finder.sections(index, norm(layer.title)).find((s) => s.layer === layer);
+  assert.equal(section.items[0].key, 'pametnici:14');
+});
+
 test('търсенето: само групи с намерено, храмовете първи', () => {
   const sections = finder.sections(index, norm('Боян'));
   assert.ok(sections.length > 0);

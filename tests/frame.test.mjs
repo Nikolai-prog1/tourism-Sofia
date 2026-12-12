@@ -29,7 +29,7 @@ test('оста на завъртян правоъгълник', () => {
 });
 
 test('localPlan е ringsAround в метри', () => {
-  const fp = atlas.footprints[atlas.refs['arhitektura:29']];
+  const fp = atlas.footprints[atlas.refs['arhitektura:30']];
   const a = localPlan(fp, 4.3), b = ringsAround(fp.rings, fp.at, metresFrom(fp.at), 4.3);
   assert.deepEqual(a, b);
   assert.equal(localPlan({ at: [0, 0], rings: null }, 0), null);
@@ -41,7 +41,7 @@ test('през проекцията на сцената разликата с м
   const merc = ([lon, lat]) => [lon / 360, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
   const o = merc(ORIGIN), unit = 1 / (40075016.68557849 * Math.cos(ORIGIN[1] * Math.PI / 180));
   const project = (p) => { const m = merc(p); return [(m[0] - o[0]) / unit, (m[1] - o[1]) / unit]; };
-  for (const key of ['arhitektura:29', 'manastiri:3', 't:2276']) {
+  for (const key of ['arhitektura:30', 'manastiri:3', 't:2276']) {
     const fp = atlas.footprints[atlas.refs[key]];
     const scene = ringsAround(fp.rings, fp.at, project)[0], metres = ringsAround(fp.rings, fp.at)[0];
     const size = Math.max(...metres.map(([x, y]) => Math.hypot(x, y)));

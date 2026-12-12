@@ -12,6 +12,9 @@ import { FAITH } from './details.js';
 import { iconOf, isUnderground, norm } from './layers.js';
 
 const byName = (a, b) => a.name.localeCompare(b.name, 'bg');
+const byPlace = (l, a, b) =>
+  (l.id === 'pametnici' ? Number(b.id === 14) - Number(a.id === 14) : 0)
+  || byName(a.properties, b.properties);
 
 /**
  * themes: тематичните слоеве (loadThemes) с избрания маршрут themes.route;
@@ -45,7 +48,7 @@ export function createFinder({ themes, colors, photoOf, open }) {
     return (index.layers[l.id] ?? [])
       .filter((f) => !route || !themes.route || f.properties.route_name === themes.route)
       .sort((a, b) => route ? a.properties.route_name.localeCompare(b.properties.route_name, 'bg')
-        || a.properties.n - b.properties.n : byName(a.properties, b.properties))
+        || a.properties.n - b.properties.n : byPlace(l, a, b))
       .map((f) => poi(l, f));
   }
 
@@ -62,7 +65,7 @@ export function createFinder({ themes, colors, photoOf, open }) {
     for (const l of themes.layers) {
       const hits = (index.layers[l.id] ?? []).filter(({ properties: p }) =>
         norm(`${p.name} ${p.address || ''} ${l.title} ${p.route_name || ''}`).includes(needle))
-        .sort((a, b) => byName(a.properties, b.properties));
+        .sort((a, b) => byPlace(l, a, b));
       out.push({ title: l.title, layer: l, items: hits.map((f) => poi(l, f)) });
     }
     return out.filter((s) => s.items.length);

@@ -48,7 +48,10 @@
     "author": "© Plamen Agov • studiolemontree",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "hash": "15"
+    "hash": "15",
+    "width": 766,
+    "height": 680,
+    "local": "data/photos/places/pametnici-0-01.jpg"
   },
   {
     "features": [
@@ -264,12 +267,13 @@
       "pametnici:12"
     ],
     "file": "Levski`s monument1.jpg",
-    "width": 2048,
-    "height": 1536,
+    "width": 907,
+    "height": 680,
     "author": "Elena Chochkova",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "hash": "c6"
+    "hash": "c6",
+    "local": "data/photos/places/pametnici-12-04.jpg"
   },
   {
     "features": [
@@ -637,18 +641,6 @@
   },
   {
     "features": [
-      "koncertni_zali:0"
-    ],
-    "file": "Arena armeec.JPG",
-    "width": 3168,
-    "height": 4752,
-    "author": "Biso",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-    "hash": "30"
-  },
-  {
-    "features": [
       "koncertni_zali:7"
     ],
     "file": "Winter Sports Palace (Sofia, BUL).jpg",
@@ -773,12 +765,13 @@
       "pametnici:3"
     ],
     "file": "Petko and his son Pencho Slaveykov.jpg",
-    "width": 1600,
-    "height": 1200,
+    "width": 907,
+    "height": 680,
     "author": "Preslav",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "hash": "ec"
+    "hash": "ec",
+    "local": "data/photos/places/pametnici-3-05.jpg"
   },
   {
     "features": [
@@ -1085,23 +1078,184 @@
       "pametnici:1"
     ],
     "file": "Streets in Sofia b 2009 20090406 122.JPG",
-    "width": 2848,
-    "height": 4272,
+    "width": 453,
+    "height": 680,
     "author": "Apostoloff",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "hash": "79"
+    "hash": "79",
+    "local": "data/photos/places/pametnici-1-07.jpg"
   },
   {
     "features": [
       "pametnici:1"
     ],
     "file": "Streets in Sofia b 2009 20090406 121.JPG",
-    "width": 2848,
-    "height": 4272,
+    "width": 453,
+    "height": 680,
     "author": "Apostoloff",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "hash": "64"
+    "hash": "64",
+    "local": "data/photos/places/pametnici-1-08.jpg"
+  },
+  {
+    "features": [
+      "pametnici:5"
+    ],
+    "file": "Popa Sofia TB.jpg",
+    "width": 920,
+    "height": 506,
+    "local": "data/photos/places/pametnici-5.jpg",
+    "author": "Todor Bozhinov",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "hash": "d1"
+  },
+  {
+    "features": [
+      "pametnici:6"
+    ],
+    "file": "20140616 Sofia 139.jpg",
+    "width": 382,
+    "height": 680,
+    "local": "data/photos/places/pametnici-6.jpg",
+    "author": "Mark Ahsmann",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "hash": "25"
+  },
+  {
+    "features": [
+      "pametnici:7"
+    ],
+    "file": "National Library, Sofia, Bulgaria.jpg",
+    "width": 920,
+    "height": 612,
+    "local": "data/photos/places/pametnici-7.jpg",
+    "author": "J L C A",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "hash": "63"
+  },
+  {
+    "features": [
+      "pametnici:8"
+    ],
+    "file": "Sofia Monument to the bulgarian airmen 20090405 001.JPG",
+    "width": 373,
+    "height": 680,
+    "local": "data/photos/places/pametnici-8.jpg",
+    "author": "Apostoloff",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "hash": "2f"
+  },
+  {
+    "features": [
+      "pametnici:9",
+      "marshruti:46"
+    ],
+    "file": "20140614 Sofia 080.jpg",
+    "width": 510,
+    "height": 680,
+    "local": "data/photos/places/pametnici-9.jpg",
+    "author": "Mark Ahsmann",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "hash": "76"
+  },
+  {
+    "features": [
+      "pametnici:13"
+    ],
+    "file": "Monument to the Soviet Army, Sofia.JPG",
+    "width": 433,
+    "height": 680,
+    "local": "data/photos/places/pametnici-13.jpg",
+    "author": "Ferran Cornellà",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "hash": "ed",
+    "note": "Архивна снимка"
+  },
+  {
+    "features": [
+      "pametnici:15"
+    ],
+    "file": "20140614 Sofia 092.jpg",
+    "width": 510,
+    "height": 680,
+    "local": "data/photos/places/pametnici-15.jpg",
+    "author": "Mark Ahsmann",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "hash": "50"
+  },
+  {
+    "features": [
+      "pametnici:16"
+    ],
+    "file": "John Atanasoff sculpture, Sofia (P1070793).jpg",
+    "width": 510,
+    "height": 680,
+    "local": "data/photos/places/pametnici-16.jpg",
+    "author": "Matti Blume",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "hash": "c7"
+  },
+  {
+    "features": [
+      "pametnici:17"
+    ],
+    "file": "Vazov statue in Sofia.jpg",
+    "width": 907,
+    "height": 680,
+    "local": "data/photos/places/pametnici-17.jpg",
+    "author": "DIMSFIKAS",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "hash": "d9"
+  },
+  {
+    "features": [
+      "koncertni_zali:0"
+    ],
+    "file": "Eagle.jpg - panoramio.jpg",
+    "width": 342,
+    "height": 265,
+    "local": "data/photos/places/arena-exterior.jpg",
+    "author": "Румен Календерски",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "hash": "94",
+    "note": "Изрязан кадър от фасадата"
+  },
+  {
+    "features": [
+      "arhitektura:30"
+    ],
+    "file": "Sheraton Hotel Sofia IMG 4600.JPG",
+    "width": 920,
+    "height": 613,
+    "local": "data/photos/places/balkan-palace.jpg",
+    "author": "Apostoloff",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "hash": "65"
+  },
+  {
+    "features": [
+      "arhitektura:31"
+    ],
+    "file": "Council of Ministers of Bulgaria building Sofia.jpg",
+    "width": 920,
+    "height": 668,
+    "local": "data/photos/places/council-of-ministers.jpg",
+    "author": "Radosław Botev",
+    "license": "CC BY 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/pl/",
+    "hash": "78"
   }
 ]

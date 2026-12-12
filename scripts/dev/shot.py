@@ -1,6 +1,6 @@
 """Рендер на един подробен модел от web/js/buildings от няколко гледни точки.
 
-    python scripts/dev/shot.py arhitektura:29 out/sem 5,28,150 230,22,190
+    python scripts/dev/shot.py arhitektura:30 out/balkan 263,21,130 330,45,165
 
 Всяка гледна точка е "az,el[,dist[,z]]": az е посоката, от която гледа камерата (градуси от
 север), el е височината в градуси, dist е разстоянието в метри, z е височината на точката,
@@ -16,6 +16,7 @@ from playwright.sync_api import sync_playwright
 CHROME = os.environ.get('CHROME', 'C:/Program Files/Google/Chrome/Application/chrome.exe')
 BASE = os.environ.get('SITE', 'http://127.0.0.1:8765')
 
+sys.stdout.reconfigure(encoding='utf-8')
 key, name = sys.argv[1], Path(sys.argv[2])
 name.parent.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as pw:

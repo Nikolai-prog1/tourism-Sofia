@@ -52,9 +52,14 @@ export function templeCard(t, w = {}, height) {
 }
 
 /** Камерата към храм в кадастъра: по-голямата и по-високата сграда се гледа отдалеч. */
-export function templeCamera(b, height = 10, bearing = 0) {
+export function templeCamera(b, height = 10, bearing = 0, view) {
   const size = Math.max(20, Math.sqrt(b.area), height * 1.2);
-  return { center: b.centroid, zoom: Math.min(18.6, 19.7 - Math.log2(size / 14)), pitch: 60, bearing: bearing + 25 };
+  return {
+    center: b.centroid,
+    zoom: Math.min(view?.maxZoom ?? 18.6, 19.7 - Math.log2(size / 14)),
+    pitch: view?.pitch ?? 60,
+    bearing: view?.bearing ?? bearing + 25,
+  };
 }
 
 const POI_FIELDS = ['kind', 'area', 'trees', 'opening_hours', 'price_range', 'seating_capacity', 'district', 'public_transport'];

@@ -54,3 +54,22 @@ test('място с контур в кадастъра се цели по кон
   const area = areas.find(({ properties: p }) => p.layer === 'arhitektura' && p.id === f.id);
   assert.deepEqual(area.geometry.coordinates, placeOf(atlas, l, f).footprint.rings);
 });
+
+test('избраните обекти със снимки и спирките им остават без 3D модел', () => {
+  const modelSet = createPlaces(themes, metresFrom([23.3225, 42.6965]), () => null);
+  for (const [layerId, ids] of [
+    ['koncertni_zali', [0]], ['arheologia', [1, 2, 3]], ['marshruti', [39, 43, 46]],
+    ['pametnici', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17]],
+  ]) {
+    const layer = themes.byId[layerId];
+    const { features } = read(`data/layers/${layer.file}`);
+    for (const id of ids) {
+      modelSet.addRecord(layer, features.find((feature) => feature.id === id), atlas);
+      assert.equal(modelSet.modelOf(`${layerId}:${id}`), null);
+    }
+  }
+  const layer = themes.byId.pametnici;
+  const statue = read(`data/layers/${layer.file}`).features.find((feature) => feature.id === 14);
+  modelSet.addRecord(layer, statue, atlas);
+  assert.ok(modelSet.modelOf('pametnici:14'));
+});

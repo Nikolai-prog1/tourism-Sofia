@@ -5,11 +5,12 @@ import { addCityLayer, loadCity } from './city.js';
 import { createCityFacades, FACADES_ZOOM } from './facades.js';
 import { createProceduralFacades } from './procedural-facades.js';
 import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
-import { createTerrain, INITIAL_ELEVATION, REGION } from './terrain.js';
+import { createTerrain, REGION } from './terrain.js';
 import { createFlight } from './flight.js';
 import { legendIcon, paintIcon, registerIcon } from './icons.js';
 import { loadScan } from './scan.js';
 import { THEATRE_VIEW } from './theatre.js';
+import { templeViews } from './models.js';
 import { loadPlacePhotos, photoGallery, setPhotoSource, showPhoto } from './photos.js';
 import { createIntro } from './intro.js';
 import { createScene } from './scene.js';
@@ -86,8 +87,9 @@ const map = new maplibregl.Map({
   container: 'map',
   style: 'https://tiles.openfreemap.org/styles/positron',
   ...HOME,
-  elevation: INITIAL_ELEVATION,
-  centerClampedToGround: false,
+  // Докато релефът се зарежда, центърът на изгледа е на земята: когато дойде плочката, камерата
+  // се вдига заедно с нея и картината не подскача. Полетите (flight.js) управляват височината сами.
+  centerClampedToGround: true,
   maxPitch: 85,
   maxBounds: REGION,
   minZoom: 8,
@@ -96,10 +98,43 @@ const map = new maplibregl.Map({
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
+// Докато плочките на подложката и релефа не са дошли, моделите стоят в празно поле.
+// Картата се показва плавно, когато стилът, източниците и плочките под изгледа са заредени,
+// и най-късно след 3 с. (areTilesLoaded е вярно и преди първата заявка за плочка.)
+function showLoadedMap() {
+  map.getContainer().classList.remove('is-loading');
+  map.off('render', showWhenLoaded);
+}
+function showWhenLoaded() {
+  if (map.getTerrain() && map.loaded()) showLoadedMap();
+}
+map.getContainer().classList.add('is-loading');
+map.on('render', showWhenLoaded);
+setTimeout(showLoadedMap, 3000);
+
+// Подложката сравнява с число свойства, които липсват в част от обектите (ref_length на път без
+// номер). MapLibre тогава пише в конзолата „Expected value to be of type number, but found null“.
+// Липсващата стойност става число, при което сравнението е невярно, както е било замислено.
+const ORDER = { '<': 1e9, '<=': 1e9, '>': -1e9, '>=': -1e9 };
+function guardNumbers(expression) {
+  if (!Array.isArray(expression)) return expression;
+  const [op, a, b] = expression;
+  if (op in ORDER && expression.length === 3) {
+    const get = (x) => Array.isArray(x) && x[0] === 'get' && x.length === 2;
+    if (get(a) && typeof b === 'number') return [op, ['coalesce', a, ORDER[op]], b];
+    if (typeof a === 'number' && get(b)) return [op, a, ['coalesce', b, -ORDER[op]]];
+  }
+  return expression.map(guardNumbers);
+}
+
 function recolorBase() {
   for (const l of map.getStyle().layers) {
     const id = l.id.toLowerCase();
     const set = (p, v) => { try { map.setPaintProperty(l.id, p, v); } catch { /* слой без това свойство */ } };
+    if (l.filter) {
+      const filter = guardNumbers(l.filter);
+      if (JSON.stringify(filter) !== JSON.stringify(l.filter)) map.setFilter(l.id, filter);
+    }
     if (l.type === 'background') set('background-color', C.land);
     else if (l.type === 'fill') {
       if (id.includes('water')) set('fill-color', C.water);
@@ -219,7 +254,7 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
     },
     paint: { 'text-color': C.label, 'text-halo-color': C.halo, 'text-halo-width': 1.8 },
   });
-  placeModels.addPoint(featuredLayer, start.theatre, atlas);
+  placeModels.addRecord(featuredLayer, start.theatre, atlas);
   map.addSource('th-selected', { type: 'geojson', data: collection() });
     map.addLayer({ id: 'th-selected-line', type: 'line', source: 'th-selected', filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': C.templeSel, 'line-width': 3.5 } });
     map.addLayer({ id: 'th-selected-pt', type: 'circle', source: 'th-selected', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 13, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': C.templeSel, 'circle-stroke-width': 3, 'circle-pitch-alignment': 'viewport' } });
@@ -296,11 +331,13 @@ function dismissIntro() {
 
 function updateTemples() {
   if (!map.getSource('temple-points')) return;
-  const visible = [...temples.values()].filter(templeVisible);
+  const all = [...temples.values()];
+  const visible = all.filter(templeVisible);
+  const footprints = all.filter((t) => t.building && (featuredTemples.has(t.id) || templeVisible(t)));
   visible.forEach(addTemple);
   map.getSource('temple-points').setData(collection(visible.map((t) =>
     point(t.building?.centroid ?? [t.lon, t.lat], { i: t.id, name: t.name, faith: t.faith }, t.id))));
-  map.getSource('temple-footprints').setData(collection(visible.filter((t) => t.building).map((t) => ({
+  map.getSource('temple-footprints').setData(collection(footprints.map((t) => ({
     type: 'Feature', id: t.id, properties: { i: t.id, faith: t.faith },
     geometry: { type: 'Polygon', coordinates: t.building.rings },
   }))));
@@ -309,7 +346,7 @@ function updateTemples() {
 
 // Забележителните сгради, манастирите и избраните обекти са с 3D модел винаги.
 // Храм в такава сграда се показва със своя модел, дори вероизповеданието да е изключено.
-const alwaysTemples = new Set();
+const alwaysTemples = new Set(featuredTemples);
 const allTempleData = once(() => Promise.all(Object.values(templeData).map((load) => load())));
 function prewarmLandmarks() {
   if (map.isMoving()) {
@@ -318,25 +355,74 @@ function prewarmLandmarks() {
   }
   scene.prewarm().catch((error) => console.warn('Подготовка на шейдърите:', error));
 }
+
+// Оставяме един кадър между моделите. Последователните scheduler.yield() могат
+// да се изпълнят преди едно и също рисуване и да задържат кадъра.
+const yieldToBrowser = () => new Promise((resolve) => requestAnimationFrame(() => {
+  if (window.scheduler?.yield) window.scheduler.yield().then(resolve);
+  else setTimeout(resolve, 0);
+}));
+async function waitForLandmarkTurn() {
+  await yieldToBrowser();
+  while (map.isMoving()) {
+    await new Promise((resolve) => map.once('moveend', resolve));
+    await yieldToBrowser();
+  }
+}
+
 const loadLandmarkModels = once(async () => {
   const ids = new Set([...ALWAYS_LAYERS, ...[...ALWAYS_KEYS].map((key) => key.split(':')[0])]);
   const layers = [...ids].map((id) => themes.byId[id]).filter(Boolean);
   await Promise.all([getAtlas(), getLandmarks(), allTempleData(), ...layers.map((l) => l.load())]);
+  await waitForLandmarkTurn();
+
+  const center = map.getCenter().toArray();
+  const queue = [];
   const refs = new Set();
   for (const l of layers) {
     for (const f of l.data.features) {
-      if (!ALWAYS_LAYERS.has(l.id) && !ALWAYS_KEYS.has(`${l.id}:${f.id}`)) continue;
-      const ref = TH.footprintRef(atlas, l, f);
+      if (f.geometry.type !== 'Point') continue;
+      const key = `${l.id}:${f.id}`;
+      // Останалите записи от слоя (например другите разкопки) се строят, когато слоят се включи.
+      if (!ALWAYS_LAYERS.has(l.id) && !ALWAYS_KEYS.has(key)) continue;
+      const { ref, footprint, marker } = TH.placeOf(atlas, l, f);
       if (ref != null) refs.add(ref);
+      queue.push({
+        distance: metres(center, footprint?.at ?? marker ?? f.geometry.coordinates),
+        build: () => placeModels.addRecord(l, f, atlas),
+        prepareBounds: () => placeModels.boundsOf(key),
+      });
     }
   }
   for (const [key, ref] of Object.entries(atlas.refs)) {
     const id = Number(key.slice(2));
     if (!key.startsWith('t:') || !refs.has(ref) || !temples.has(id)) continue;
-    addTemple(temples.get(id));
     alwaysTemples.add(id);
+    const temple = temples.get(id);
+    if (temple.building) queue.push({ distance: metres(center, temple.building.centroid), build: () => {
+      if (models.has(id)) return false;
+      addTemple(temple);
+      return true;
+    } });
   }
-  layers.forEach((l) => placeModels.addLayer(l, atlas));
+  queue.sort((a, b) => a.distance - b.distance);
+  // Обемите за клик са на картата от самото начало: за още непостроен модел обемът е по контура
+  // от кадастъра, а всяка секунда се обновява по построените модели.
+  addLandmarkHit(layers);
+  let hitsAt = performance.now();
+  for (const { build, prepareBounds } of queue) {
+    const started = performance.now();
+    if (build()) {
+      if (performance.now() - started >= 8) await waitForLandmarkTurn();
+      prepareBounds?.();
+      syncModels();
+      if (performance.now() - hitsAt >= 1000) {
+        addLandmarkHit(layers);
+        hitsAt = performance.now();
+      }
+    }
+    await waitForLandmarkTurn();
+  }
   addLandmarkHit(layers);
   syncModels();
   if (window.requestIdleCallback) requestIdleCallback(prewarmLandmarks);
@@ -486,7 +572,7 @@ const hitAt = (point, layers) => layers.length ? map.queryRenderedFeatures(point
 /** Какво има под курсора: първо храмовете, после тематичните слоеве. */
 function pick(point) {
   const t = hitAt(point, visibleOnly(['temple-hit', 'temples-points']));
-  if (t) return { temple: t.properties.i };
+  if (t && (modelsOn() || templeVisible(temples.get(t.properties.i)))) return { temple: t.properties.i };
   const f = hitAt(point, TH.hitLayers(map, themes));
   if (!f) {
     const featured = hitAt(point, visibleOnly(['featured-theatre']));
@@ -686,7 +772,7 @@ async function select(id) {
   if (b) {
     await prepareModel(model);
     if (request !== selection) return;
-    flight.to(templeCamera(b, height, map.getBearing()),
+    flight.to(templeCamera(b, height, map.getBearing(), templeViews[id]),
       { padding: detailPadding($('#detail')), lift: modelLift(height) });
   }
   markCurrent(`t:${id}`);
@@ -736,7 +822,7 @@ async function openPoi(l, record, clickAt) {
   state.poi = { l, f };
   dismissIntro();
   TH.registerThemeIcons(map, l);
-  placeModels.addPoint(l, f, atlas);
+  placeModels.addRecord(l, f, atlas);
   syncModels();
   const p = f.properties;
   const place = TH.siteOf(l, f);
