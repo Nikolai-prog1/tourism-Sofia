@@ -164,9 +164,7 @@ body { font-size: 17px; line-height: 1.6; }
   border-top: 1.5px solid var(--item-color); border-right: 1.5px solid var(--item-color);
 }
 .objcard:hover { background: var(--item-tint); }
-.objcard[aria-current="true"] {
-  background: var(--item-tint); border-color: var(--item-color); box-shadow: inset 2px 0 var(--item-color);
-}
+.objcard[aria-current="true"] { background: var(--item-tint); border-color: var(--item-color); }
 .objcard:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .objcard__media {
   position: relative; display: grid; place-items: center; width: 49px; height: 46px; overflow: hidden;
@@ -295,7 +293,7 @@ body { font-size: 17px; line-height: 1.6; }
 .maplibregl-ctrl-attrib { background: color-mix(in oklab, var(--color-paper-2) 80%, transparent) !important; color: var(--color-muted); font-size: 11px; }
 .maplibregl-ctrl-attrib a { color: var(--color-ink-2) !important; }
 .maplibregl-ctrl-bottom-right { z-index: 2; }
-.has-detail .maplibregl-ctrl-top-right { right: calc(var(--detail-width) + 32px); }
+.has-detail :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right) { right: calc(var(--detail-width) + 32px); }
 .maplibregl-ctrl-top-right { top: calc(var(--nav-h) + var(--space-xs)); }
 .maplibregl-popup-content { overflow: hidden; background: var(--color-paper); border-radius: 8px !important; color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); padding: var(--space-xs) var(--space-sm); font-family: var(--font-body); font-size: var(--text-sm); box-shadow: none; }
 .maplibregl-popup-tip { display: none; }
@@ -362,6 +360,8 @@ body { font-size: 17px; line-height: 1.6; }
   background: var(--color-paper); border-right: var(--rule-hair) solid var(--color-rule);
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
+/* Когато резултатите не се побират, се свива и превърта само техният списък. */
+.intro__body > :not(.intro__results) { flex-shrink: 0; }
 .intro__title { max-width: none; margin-bottom: var(--space-md); font: var(--display-weight) var(--text-intro)/1.04 var(--font-display); letter-spacing: -0.02em; }
 .intro__lead { max-width: 30ch; margin-bottom: var(--space-xl); font-size: var(--text-lead); line-height: 1.45; color: var(--color-ink-2); }
 .intro__search { position: relative; }
@@ -490,7 +490,7 @@ body { font-size: 17px; line-height: 1.6; }
   .panel--layers { top: auto; bottom: var(--space-xs); max-height: 52svh; left: var(--space-xs); width: calc(100% - 2 * var(--space-xs)); }
   .has-detail .panel--layers { display: none; }
   .panel--detail { top: auto; bottom: var(--space-xs); left: var(--space-xs); right: var(--space-xs); width: auto; max-height: 46svh; z-index: 4; }
-  .has-detail .maplibregl-ctrl-top-right { right: 0; }
+  .has-detail :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right) { right: 0; }
 }
 @media (max-width: 30rem) {
   .nav { gap: var(--space-sm); }
