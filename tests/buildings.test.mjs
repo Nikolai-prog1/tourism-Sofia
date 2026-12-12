@@ -84,12 +84,14 @@ for (const [key, load] of Object.entries(detailed)) {
 }
 
 // „view“ от registry.js важи и когато записът е храм: при избор на Боянската църква камерата
-// гледа както при музея в нея, а не с общия изглед за храмове.
+// гледа както при музея в нея, а не с общия изглед за храмове; същото е при Ротондата.
 test('изгледът към храм идва и от подробния му модел', async () => {
   const { templeView } = await import(new URL('js/landmarks.js', web));
   const { templeViews } = await import(new URL('js/models.js', web));
-  const { view } = await detailed['t:1311']();
-  assert.deepEqual(templeView(1311), view);
-  assert.deepEqual(templeView(2759), templeViews[2759]);
+  for (const id of [1311, 2759]) {
+    const { view } = await detailed[`t:${id}`]();
+    assert.deepEqual(templeView(id), view);
+    assert.equal(templeViews[id], undefined);
+  }
   assert.equal(templeView(2276), null);
 });
