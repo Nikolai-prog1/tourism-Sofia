@@ -791,6 +791,8 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- избор и детайли ---------- */
 const modelLift = (height) => height >= 30 ? height / 3 : 0;
+// Изгледът към храм; подробните модели (landmarks.js) носят свой, ако вече са заредени.
+const templeView = (id) => landmarks?.templeView(id) ?? templeViews[id];
 async function prepareModel(model) {
   if (!model?.visible) return;
   let timeout;
@@ -859,7 +861,7 @@ async function select(id) {
   if (b) {
     await prepareModel(model);
     if (request !== selection) return;
-    flight.to(templeCamera(b, height, map.getBearing(), templeViews[id]),
+    flight.to(templeCamera(b, height, map.getBearing(), templeView(id)),
       { padding: detailPadding($('#detail')), lift: modelLift(height) });
   }
   markCurrent(`t:${id}`);
@@ -1006,11 +1008,11 @@ async function previewKey(key) {
   try {
     await mapReady;
     if (kind === 't') {
-      const t = await templeById(id);
+      const [t] = await Promise.all([templeById(id), getLandmarks()]);
       if (!t?.building) return;
       const model = models.get(id);
       const height = model?.userData.height;
-      shot = { target: templeCamera(t.building, height, map.getBearing(), templeViews[id]), lift: modelLift(height), model };
+      shot = { target: templeCamera(t.building, height, map.getBearing(), templeView(id)), lift: modelLift(height), model };
     } else {
       const l = themes.byId[kind];
       const [data] = await Promise.all([l.load(), getAtlas(), getLandmarks()]);
@@ -1132,6 +1134,12 @@ document.querySelectorAll('#index [data-id]').forEach((btn) => {
 });
 
 /* ---------- въведение върху картата ---------- */
+// На телефон въведението е лист върху долния край на картата; източниците ѝ се качват над него.
+new ResizeObserver(() => {
+  const sheet = compact.matches && !$('#intro').hidden ? $('.intro__body').getBoundingClientRect() : null;
+  const lift = sheet ? Math.max(0, map.getContainer().getBoundingClientRect().bottom - sheet.top) : 0;
+  document.documentElement.style.setProperty('--sheet-h', `${Math.round(lift)}px`);
+}).observe($('.intro__body'));
 // Акценти: подбрани обекти с 3D модел и снимка. Ключът е като в place_photos.json; снимката е
 // от сайта (своя или от place_photos.json), за да не тегли началната страница нищо отвън.
 const HIGHLIGHTS = [
@@ -1141,11 +1149,7 @@ const HIGHLIGHTS = [
     page: 'https://commons.wikimedia.org/wiki/File:National-theatre-Bulgaria_2022.jpg',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
   }],
-  ['arheologia:6', 'Древна Сердика', {
-    src: 'data/photos/serdica.jpg', author: 'Bin im Garten', license: 'CC BY-SA 3.0',
-    page: 'https://commons.wikimedia.org/wiki/File:Archaeological_Complex_Serdica_in_Sofia_2012_PD.jpg',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
-  }],
+  ['t:2759', 'Ротонда „Св. Георги“'],
   ['t:1311', 'Боянската църква'],
 ];
 const pickKey = (key) => {

@@ -82,3 +82,14 @@ for (const [key, load] of Object.entries(detailed)) {
     assert.ok(share > MIN_ON_FOOTPRINT, `само ${(share * 100).toFixed(0)} % от модела е върху контура`);
   });
 }
+
+// „view“ от registry.js важи и когато записът е храм: при избор на Боянската църква камерата
+// гледа както при музея в нея, а не с общия изглед за храмове.
+test('изгледът към храм идва и от подробния му модел', async () => {
+  const { templeView } = await import(new URL('js/landmarks.js', web));
+  const { templeViews } = await import(new URL('js/models.js', web));
+  const { view } = await detailed['t:1311']();
+  assert.deepEqual(templeView(1311), view);
+  assert.deepEqual(templeView(2759), templeViews[2759]);
+  assert.equal(templeView(2276), null);
+});

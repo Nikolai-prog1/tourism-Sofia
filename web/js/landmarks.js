@@ -52,6 +52,9 @@ export function landmarkView(layer, feature, atlas) {
   return { bearing: (spec.face + 166) % 360, pitch: 59, maxZoom: spec.form === 'tv' ? 16.8 : 18.8 };
 }
 
+/** Изгледът към храм: от models.js, иначе от подробния му модел в buildings/ (например Бояна). */
+export const templeView = (id) => templeViews[id] ?? modules[`t:${id}`]?.view ?? null;
+
 function material(color) {
   if (!materials.has(color)) materials.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.84 }));
   return materials.get(color);

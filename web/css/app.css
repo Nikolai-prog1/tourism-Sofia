@@ -396,8 +396,9 @@ body { font-size: 17px; line-height: 1.6; }
 .intro.is-listing .intro__open { margin-top: var(--space-md); }
 
 /* Акцентите: снимката на мястото до 3D модела му; стрелките водят камерата, името отваря обекта */
+/* Отдолу остава място за източниците на картата (долния десен ъгъл). */
 .feature {
-  position: absolute; left: calc(var(--intro-w) + var(--space-lg)); bottom: var(--space-lg); pointer-events: auto;
+  position: absolute; left: calc(var(--intro-w) + var(--space-lg)); bottom: var(--space-xl); pointer-events: auto;
   width: min(34rem, calc(100% - var(--intro-w) - 2 * var(--space-lg)));
   display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto;
   grid-template-areas: "photo count count" "photo name name" "photo credit credit" "steps steps nav";
@@ -484,6 +485,8 @@ body { font-size: 17px; line-height: 1.6; }
   .feature__nav { margin-top: 0; }
   .feature__nav .iconbtn { width: 40px; height: 40px; }
   .is-intro .map-status { left: 50%; }
+  /* Източниците на картата стоят над листа на въведението (--sheet-h от main.js). */
+  .is-intro .maplibregl-ctrl-bottom-right { bottom: var(--sheet-h, 0px); }
   .panel--layers { top: auto; bottom: var(--space-xs); max-height: 52svh; left: var(--space-xs); width: calc(100% - 2 * var(--space-xs)); }
   .has-detail .panel--layers { display: none; }
   .panel--detail { top: auto; bottom: var(--space-xs); left: var(--space-xs); right: var(--space-xs); width: auto; max-height: 46svh; z-index: 4; }
