@@ -1,0 +1,126 @@
+/* Телефон и таблет: същата страница, нагодена за пръст, малък екран и изрезите на екрана.
+   Зарежда се след app.css и само допълва правилата там. */
+
+:root {
+  /* Изрезите на екрана (камера, заоблени ъгли, лента за жестове); 0 на компютър. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --nav-h: calc(64px + var(--safe-top));
+}
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
+button, a, summary, label, input { touch-action: manipulation; }
+
+/* Лентата отгоре стои под изреза на камерата и встрани от заоблените ъгли. */
+.nav { padding-top: var(--safe-top); padding-left: max(var(--space-lg), var(--safe-left)); padding-right: max(var(--space-lg), var(--safe-right)); }
+.maplibregl-ctrl-top-right { right: var(--safe-right); }
+.maplibregl-ctrl-bottom-right { right: var(--safe-right); bottom: var(--safe-bottom); }
+.maplibregl-ctrl-bottom-left { left: var(--safe-left); bottom: var(--safe-bottom); }
+.panel { bottom: calc(var(--space-md) + var(--safe-bottom)); }
+.panel--layers { left: calc(var(--space-md) + var(--safe-left)); }
+.panel--detail { right: calc(var(--space-md) + var(--safe-right)); }
+.map-status { bottom: calc(var(--space-xl) + var(--safe-bottom)); }
+
+/* Посочване има само с мишка: на сензорен екран картичките не подскачат след докосване. */
+@media (hover: none) {
+  .intro__card:hover { transform: none; }
+}
+
+/* Пръстът иска по-големи цели (WCAG 2.5.8, 44 px по указанията на Apple и Google). */
+@media (pointer: coarse) {
+  .iconbtn, .nav__controls .iconbtn { width: 44px; height: 44px; }
+  .nav__controls .btn { min-height: 44px; }
+  .switch { min-height: 44px; }
+  .group__summary { min-height: 48px; }
+  .lrow__more { min-height: 36px; padding-inline: 10px; }
+  .detail__more summary { min-height: 44px; }
+  .finder__more { padding-block: var(--space-xs); }
+  .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+  /* Под 16 px iOS приближава страницата, щом полето получи фокус. */
+  .finder input, .select select { font-size: 16px; }
+}
+
+/* Менюто с връзките на страницата; на широк екран връзките са в лентата. */
+.nav__menu, .nav__extra { display: none; }
+@media (max-width: 60rem) {
+  .nav__menu { display: inline-grid; order: 1; }
+  .nav.is-menu .nav__extra { display: list-item; list-style: none; }
+  .nav.is-menu nav ul {
+    display: grid; gap: 0; position: absolute; top: calc(var(--nav-h) - 1px); right: max(var(--space-sm), var(--safe-right));
+    min-width: 220px; padding: var(--space-xs) 0; background: var(--color-paper);
+    border: var(--rule-hair) solid var(--color-rule); border-radius: var(--panel-radius); box-shadow: var(--panel-shadow);
+  }
+  .nav.is-menu nav ul a { display: flex; align-items: center; min-height: 48px; padding: 0 var(--space-md); border: 0; font-size: var(--text-md); }
+}
+
+/* Дръжката на листа; видима е само на тесен екран. */
+.panel__grip { display: none; }
+
+@media (max-width: 860px) {
+  .nav { padding-left: max(var(--space-sm), var(--safe-left)); padding-right: max(var(--space-sm), var(--safe-right)); }
+  .wordmark { font-size: var(--text-lg); }
+
+  /* Листове отдолу: свити показват началото, разгънати стигат до лентата. */
+  .panel--layers, .panel--detail {
+    --sheet-peek: 52svh;
+    --sheet-full: calc(100% - var(--nav-h) - var(--space-xs));
+    top: auto; bottom: 0; left: var(--safe-left); right: var(--safe-right); width: auto;
+    max-height: var(--sheet-peek);
+    padding-top: 0; padding-bottom: calc(var(--space-md) + var(--safe-bottom));
+    border-bottom: 0; border-radius: 16px 16px 0 0;
+    box-shadow: 0 -6px 28px color-mix(in oklab, var(--color-ink) 16%, transparent);
+    transition: max-height var(--dur-long) var(--ease-out);
+  }
+  .panel--detail { --sheet-peek: 46svh; }
+  .panel.is-full { max-height: var(--sheet-full); }
+  .panel.is-dragging { transition: none; user-select: none; }
+
+  .panel__grip {
+    display: block; position: sticky; top: 0; z-index: 2;
+    width: calc(100% + 2 * var(--space-md)); height: 24px; margin: 0 calc(-1 * var(--space-md)) var(--space-2xs);
+    border: 0; padding: 0; background: var(--color-paper); cursor: grab; touch-action: none;
+  }
+  .panel__grip::before { content: ""; position: absolute; left: 50%; top: 9px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--color-rule); }
+  .panel__grip:focus-visible { outline-offset: -4px; }
+  .panel__head { touch-action: none; }
+
+  /* В свития лист името е отгоре, а снимката е под него и по-ниска. */
+  .panel--detail { display: flex; flex-direction: column; }
+  .panel--detail > * { flex: none; }
+  .panel--detail > .photo { order: 1; }
+  .panel--detail > .detail__addr ~ :not(.photo) { order: 2; }
+  .panel--detail > .panel__head { margin-bottom: var(--space-sm); }
+  .panel--detail > .detail__addr { margin-bottom: var(--space-md); }
+  .panel--detail .photo img { aspect-ratio: 16 / 9; }
+  .detail__name { font-size: var(--text-xl); }
+
+  .maplibregl-ctrl-attrib.maplibregl-compact { margin-bottom: var(--space-xs); }
+  .intro__body { bottom: calc(var(--space-md) + var(--safe-bottom)); left: calc(var(--space-md) + var(--safe-left)); width: calc(100% - 2 * var(--space-md) - var(--safe-left) - var(--safe-right)); }
+}
+
+/* Телефон легнал: екранът е нисък, затова листовете стоят встрани, а лентата е по-тясна. */
+@media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+  :root { --nav-h: calc(52px + var(--safe-top)); }
+  .panel--layers, .panel--detail {
+    top: calc(var(--nav-h) + var(--space-xs)); bottom: calc(var(--space-xs) + var(--safe-bottom));
+    width: min(360px, 48vw); max-height: none; border-radius: var(--panel-radius); border-bottom: var(--rule-hair) solid var(--color-rule);
+    padding-top: var(--space-md); padding-bottom: var(--space-md);
+  }
+  .panel--layers { left: calc(var(--space-xs) + var(--safe-left)); right: auto; }
+  .panel--detail { right: calc(var(--space-xs) + var(--safe-right)); left: auto; }
+  .panel.is-full { max-height: none; }
+  .panel__grip { display: none; }
+  .panel__head { touch-action: auto; }
+  .has-detail .maplibregl-ctrl-top-right { right: calc(min(360px, 48vw) + var(--space-md) + var(--safe-right)); }
+  .intro__body { max-height: calc(100% - 2 * var(--space-md)); }
+  .intro__title { font-size: var(--text-2xl); }
+  .intro__lead { display: none; }
+}
+
+/* Инсталирана като приложение: няма адресна лента, страницата е само картата и панелите. */
+@media (display-mode: standalone) {
+  .stage { height: 100dvh; }
+}

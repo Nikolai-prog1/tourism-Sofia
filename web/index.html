@@ -2,13 +2,22 @@
 <html lang="bg">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#FFFDFB">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="София 3D">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
   <title>София в 3D · София Туризъм</title>
   <meta name="description" content="Интерактивна 3D карта на София с кадастрални сгради, храмове, музеи, забележителности, паркове и маршрути.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link href="vendor/fonts/fonts.css" rel="stylesheet">
   <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet">
   <link href="css/app.css" rel="stylesheet">
+  <link href="css/mobile.css" rel="stylesheet">
   <script type="importmap">
     { "imports": {
         "three": "./vendor/three/three.module.js",
@@ -22,14 +31,18 @@
   <header class="nav" id="top">
     <a class="wordmark" href="#top">София Туризъм</a>
     <nav aria-label="Основна навигация">
-      <ul>
+      <ul id="nav-links">
         <li><a href="#register">Всички храмове</a></li>
         <li><a href="#method">Как е направено</a></li>
+        <li class="nav__extra"><a href="#sources">Източници</a></li>
       </ul>
     </nav>
     <div class="nav__controls">
       <button class="iconbtn" type="button" id="map-home" aria-label="Начален изглед" title="Начален изглед">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4m-2.5 0a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <button class="iconbtn nav__menu" type="button" id="nav-menu" aria-controls="nav-links" aria-expanded="false" aria-label="Меню">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
       </button>
       <button class="btn btn--secondary" type="button" id="show-layers" aria-controls="layers" aria-expanded="false">Слоеве</button>
     </div>

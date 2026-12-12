@@ -17,6 +17,7 @@ import { createScene } from './scene.js';
 import { once, readJSON } from './data.js';
 import { createFinder } from './finder.js';
 import { createObjLists } from './objlist.js';
+import { addMapControls, MAP_LOCALE, mapPixelRatio, setupNavMenu, setupSheets } from './mobile.js';
 import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js';
 
 const maplibregl = window.maplibregl;
@@ -94,9 +95,14 @@ const map = new maplibregl.Map({
   maxBounds: REGION,
   minZoom: 8,
   antialias: true,
+  pixelRatio: mapPixelRatio(),
+  locale: MAP_LOCALE,
   attributionControl: { compact: true },
 });
-map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+addMapControls(maplibregl, map, { status: (text) => {
+  message($('#map-status'), text, true);
+  setTimeout(() => { if ($('#map-status').textContent === text) message($('#map-status')); }, 5000);
+} });
 
 // Докато плочките на подложката и релефа не са дошли, моделите стоят в празно поле.
 // Картата се показва плавно, когато стилът, източниците и плочките под изгледа са заредени,
@@ -589,7 +595,10 @@ function pick(point) {
 
 function wireMapEvents() {
   popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: 'tip' });
+  // На сензорен екран няма посочване: подсказката след докосване би останала да виси над картата.
+  const noHover = matchMedia('(hover: none)');
   map.on('mousemove', (e) => {
+    if (noHover.matches) return;
     const hit = pick(e.point);
     const onScan = hitAt(e.point, visibleOnly(['scan-points']));
     const onTransit = transport?.hitAt(e.point, !hit);
@@ -652,6 +661,9 @@ showLayers.addEventListener('click', () => {
   togglePanel($('#layers').hidden);
 });
 $('#exit-explore').addEventListener('click', () => { togglePanel(false); showLayers.focus(); });
+setupNavMenu($('.nav'), $('#nav-menu'));
+// На тесен екран панелите са листове отдолу; плъзгане надолу ги затваря както бутонът ×.
+setupSheets([$('#layers'), $('#detail'), $('#poi')], compact, (panel) => panel.querySelector('.panel__head .iconbtn').click());
 
 function homeView(initial = false) {
   const side = intro?.isOpen() ? $('.intro__body') : $('#layers').hidden ? null : $('#layers');
