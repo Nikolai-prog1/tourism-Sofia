@@ -1012,7 +1012,10 @@ async function previewKey(key) {
       if (!t?.building) return;
       const model = models.get(id);
       const height = model?.userData.height;
-      shot = { target: templeCamera(t.building, height, map.getBearing(), templeView(id)), lift: modelLift(height), model };
+      const target = templeCamera(t.building, height, map.getBearing(), templeView(id));
+      // В акцента малкият храм (Бояна, Ротондата) е по-отблизо: да се вижда моделът, а не полето около него.
+      if (Math.sqrt(t.building.area) < 30) target.zoom = Math.min(target.zoom + 0.6, 20);
+      shot = { target, lift: modelLift(height), model };
     } else {
       const l = themes.byId[kind];
       const [data] = await Promise.all([l.load(), getAtlas(), getLandmarks()]);
