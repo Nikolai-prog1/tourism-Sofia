@@ -1,98 +1,129 @@
-// Въведението върху картата: заглавие, търсене, теми и акценти със снимки.
-// Модулът знае само за своя DOM. Какво се търси, какво има в темите и какво става
-// при избор на обект подава main.js; обектите се рисуват с неговия render (objButton).
-//
-//   const intro = createIntro(root, { search, themes, highlights, render, onClose });
-//   intro.show(); intro.hide(); intro.isOpen();
-//
-// search(q) → Promise<item[]>; themes: [{ id, title, color, items: () => Promise<item[]> }];
-// highlights() → Promise<{ title, photo, pick }[]>. Изборът на обект извиква item.pick.
-
-export function createIntro(root, { search, themes, highlights, render, onClose, setPhoto }) {
-  const input = root.querySelector('.intro__search input');
+// Търсенето и темите споделят един списък и една поредност на заявките.
+export function createIntro(root, { search, themes, highlights, render, showPhoto, onToggle }) {
+  const input = root.querySelector('input');
   const results = root.querySelector('.intro__results');
   const themeBar = root.querySelector('.intro__themes');
-  const themeList = root.querySelector('.intro__list');
-  const strip = root.querySelector('.intro__strip');
-
-  const list = (items) => {
-    const ol = document.createElement('ol');
-    ol.className = 'objlist';
-    ol.append(...items.map(render));
-    return ol;
-  };
-  const message = (box, text) => {
-    const p = document.createElement('p');
-    p.className = 'intro__empty';
-    p.textContent = text;
-    box.replaceChildren(p);
-  };
-
+  const map = document.getElementById('map');
+  let active;
   let request = 0;
-  input.addEventListener('input', async () => {
-    const q = input.value.trim();
-    const mine = ++request;
-    results.hidden = q.length < 2;
-    if (results.hidden) { results.replaceChildren(); return; }
-    let items;
-    try { items = await search(q); } catch { if (mine === request) message(results, 'Търсенето не се зареди. Опитай отново.'); return; }
-    if (mine !== request) return;
-    if (items.length) results.replaceChildren(list(items)); else message(results, 'Нищо не отговаря на търсенето.');
-  });
 
-  for (const t of themes) {
+  async function update() {
+    const mine = ++request;
+    const q = input.value.trim();
+    const searching = q.length >= 2;
+    results.hidden = !active && !searching;
+    results.replaceChildren();
+    if (results.hidden) return;
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = 'Зареждане…';
+    results.append(status);
+    try {
+      const [group, hits] = await Promise.all([active?.items(), searching ? search(q) : null]);
+      if (mine !== request) return;
+      const keys = group && new Set(group.map(item => item.key));
+      const items = keys && hits ? hits.filter(item => keys.has(item.key)) : hits ?? group;
+      status.textContent = items.length ? 'Намерени места · ' + items.length : 'Няма намерени места.';
+      if (!items.length) return;
+      const list = document.createElement('ol');
+      list.className = 'objlist';
+      const more = document.createElement('button');
+      more.className = 'btn btn--secondary';
+      more.textContent = 'Покажи още';
+      results.append(list, more);
+      const appendPage = () => {
+        const start = list.childElementCount;
+        list.append(...items.slice(start, start + 20).map(render));
+        more.hidden = list.childElementCount >= items.length;
+        if (start) list.children[start].querySelector('button').focus();
+      };
+      more.addEventListener('click', appendPage);
+      appendPage();
+      results.scrollTop = 0;
+    } catch {
+      if (mine === request) status.textContent = 'Списъкът не се зареди. Опитай отново.';
+    }
+  }
+
+  function choose(theme) {
+    active = theme;
+    themeBar.querySelectorAll('button').forEach((b, i) => {
+      b.setAttribute('aria-pressed', String(themes[i] === active));
+    });
+    update();
+  }
+  for (const theme of themes) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-pressed', 'false');
-    b.style.setProperty('--theme-color', t.color);
-    b.textContent = t.title;
-    b.addEventListener('click', async () => {
-      const on = b.getAttribute('aria-pressed') !== 'true';
-      themeBar.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
-      b.setAttribute('aria-pressed', String(on));
-      themeList.hidden = !on;
-      if (!on) return;
-      message(themeList, 'Зареждане…');
-      try { themeList.replaceChildren(list(await t.items())); } catch { message(themeList, 'Темата не се зареди. Опитай отново.'); }
-    });
+    b.setAttribute('aria-controls', results.id);
+    b.style.setProperty('--theme-color', theme.color);
+    b.textContent = theme.title;
+    b.addEventListener('click', () => choose(active === theme ? null : theme));
     li.append(b);
     themeBar.append(li);
   }
-
-  highlights().then((items) => {
-    strip.replaceChildren(...items.map((h) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'intro__card';
-      const img = document.createElement('img');
-      img.alt = '';
-      img.loading = 'lazy';
-      if (h.photo) setPhoto(img, h.photo, true);
-      const name = document.createElement('span');
-      name.textContent = h.title;
-      b.append(img, name);
-      b.addEventListener('click', h.pick);
-      return b;
-    }));
-  }).catch(() => { strip.hidden = true; });
-
-  const hide = () => {
-    if (root.hidden) return;
-    root.hidden = true;
-    document.body.classList.remove('is-intro');
-    onClose?.();
-  };
-  const show = () => {
-    root.hidden = false;
-    document.body.classList.add('is-intro');
-  };
-  root.querySelector('.intro__open').addEventListener('click', hide);
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || root.hidden) return;
-    if (input.value) { input.value = ''; results.hidden = true; return; }
-    hide();
+  input.addEventListener('input', update);
+  input.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    const first = results.querySelector('.objcard');
+    if (e.key === 'Enter') first?.click();
+    if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
   });
 
+  const feature = root.querySelector('.feature');
+  highlights().then(items => gallery(feature, items, showPhoto))
+    .catch(() => { feature.hidden = true; });
+
+  function hide() {
+    if (root.hidden) return;
+    const focused = root.contains(document.activeElement);
+    root.hidden = true;
+    onToggle();
+    map.inert = false;
+    document.body.classList.remove('is-intro');
+    if (focused) map.querySelector('canvas')?.focus({ preventScroll: true });
+  }
+  function show() {
+    root.hidden = false;
+    onToggle();
+    map.inert = true;
+    document.body.classList.add('is-intro');
+  }
+  root.querySelector('.intro__open').addEventListener('click', hide);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || root.hidden) return;
+    e.preventDefault();
+    if (!input.value && !active) return hide();
+    input.value = '';
+    choose(null);
+    input.focus();
+  });
   return { show, hide, isOpen: () => !root.hidden };
+}
+
+function gallery(root, items, showPhoto) {
+  const [pick, prev, next] = root.querySelectorAll('button');
+  const progress = root.querySelector('.feature__progress');
+  const figure = root.querySelector('figure');
+  const number = n => String(n).padStart(2, '0');
+  progress.append(...items.map(() => document.createElement('span')));
+  let index = 0;
+  function step(delta) {
+    index = (index + delta + items.length) % items.length;
+    const { title, photo } = items[index];
+    showPhoto(figure, photo, title);
+    pick.querySelector('small').textContent = number(index + 1) + ' / ' + number(items.length);
+    pick.querySelector('span').textContent = title;
+    [...progress.children].forEach((el, i) => el.classList.toggle('current', i === index));
+  }
+  pick.addEventListener('click', () => items[index].pick());
+  prev.addEventListener('click', () => step(-1));
+  next.addEventListener('click', () => step(1));
+  root.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+  step(0);
 }

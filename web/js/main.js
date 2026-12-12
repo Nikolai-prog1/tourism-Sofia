@@ -11,7 +11,7 @@ import { legendIcon, paintIcon, registerIcon } from './icons.js';
 import { loadScan } from './scan.js';
 import { THEATRE_VIEW } from './theatre.js';
 import { templeViews } from './models.js';
-import { loadPlacePhotos, photoGallery, setPhotoSource, showPhoto } from './photos.js';
+import { loadPlacePhotos, photoGallery, showPhoto } from './photos.js';
 import { createIntro } from './intro.js';
 import { createScene } from './scene.js';
 import { once, readJSON } from './data.js';
@@ -83,9 +83,10 @@ const collection = (features = []) => ({ type: 'FeatureCollection', features });
 const point = (coordinates, properties, id) => ({ type: 'Feature', id, properties, geometry: { type: 'Point', coordinates } });
 
 /* ---------- карта ---------- */
+const baseStyle = 'https://tiles.openfreemap.org/styles/positron';
 const map = new maplibregl.Map({
   container: 'map',
-  style: 'https://tiles.openfreemap.org/styles/positron',
+  style: baseStyle,
   ...HOME,
   // Докато релефът се зарежда, центърът на изгледа е на земята: когато дойде плочката, камерата
   // се вдига заедно с нея и картината не подскача. Полетите (flight.js) управляват височината сами.
@@ -97,6 +98,19 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true },
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+
+// Без първия стил няма style.load и изборът на обект би чакал без обратна връзка.
+const retry = $('.map-retry');
+function baseError() { retry.hidden = false; }
+map.on('error', baseError);
+map.once('style.load', () => {
+  map.off('error', baseError);
+  retry.hidden = true;
+});
+retry.querySelector('button').addEventListener('click', () => {
+  retry.hidden = true;
+  map.setStyle(baseStyle, { diff: false });
+});
 
 // Докато плочките на подложката и релефа не са дошли, моделите стоят в празно поле.
 // Картата се показва плавно, когато стилът, източниците и плочките под изгледа са заредени,
@@ -642,24 +656,26 @@ const showLayers = $('#show-layers');
 const revealMap = () => $('#stage').scrollIntoView({ behavior: motion.matches ? 'auto' : 'smooth' });
 function togglePanel(open) {
   $('#layers').hidden = !open;
-  showLayers.setAttribute('aria-expanded', String(open));
+  showLayers.setAttribute('aria-expanded', String(open && !intro?.isOpen()));
 }
 togglePanel(!compact.matches);
 compact.addEventListener('change', () => togglePanel(!compact.matches));
 showLayers.addEventListener('click', () => {
   revealMap();
+  if (intro.isOpen()) { intro.hide(); togglePanel(true); return; }
   if (compact.matches && $('#layers').hidden) { closePoi(); closeDetail(); }
   togglePanel($('#layers').hidden);
 });
 $('#exit-explore').addEventListener('click', () => { togglePanel(false); showLayers.focus(); });
 
 function homeView(initial = false) {
-  const side = intro?.isOpen() ? $('.intro__body') : $('#layers').hidden ? null : $('#layers');
+  const side = $('#layers').hidden ? null : $('#layers');
   const left = !side || compact.matches ? 24 : side.getBoundingClientRect().right + 20;
   flight.to({ bounds: [[23.32558, 42.69383], [23.33347, 42.69694]], bearing: HOME.bearing,
     pitch: HOME.pitch, maxZoom: 17.45 }, { padding: { left, top: 85, right: 30, bottom: 30 }, initial });
 }
 $('#map-home').addEventListener('click', async () => {
+  intro.hide();
   selection++;
   revealMap();
   await mapReady;
@@ -1005,7 +1021,17 @@ document.querySelectorAll('#index [data-id]').forEach((btn) => {
 /* ---------- въведение върху картата ---------- */
 // Акценти: подбрани обекти със снимки. Ключът е като в place_photos.json.
 const HIGHLIGHTS = [
-  ['t:2276', 'Александър Невски'], ['arhitektura:4', 'Народният театър'], ['arheologia:6', 'Древна Сердика'],
+  ['t:2276', 'Александър Невски'],
+  ['arhitektura:4', 'Народният театър', {
+    src: 'data/photos/theatre.jpg', author: 'JukoFF', license: 'CC BY-SA 4.0',
+    page: 'https://commons.wikimedia.org/wiki/File:National-theatre-Bulgaria_2022.jpg',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+  }],
+  ['arheologia:6', 'Древна Сердика', {
+    src: 'data/photos/serdica.jpg', author: 'Bin im Garten', license: 'CC BY-SA 3.0',
+    page: 'https://commons.wikimedia.org/wiki/File:Archaeological_Complex_Serdica_in_Sofia_2012_PD.jpg',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+  }],
   ['t:1311', 'Боянската църква'],
 ];
 const pickKey = (key) => {
@@ -1014,8 +1040,9 @@ const pickKey = (key) => {
 };
 intro = createIntro($('#intro'), {
   render: lists.button,
-  setPhoto: setPhotoSource,
-  search: async (q) => finder.sections(await loadIndex(), TH.norm(q)).flatMap((s) => s.items).slice(0, 40),
+  showPhoto,
+  onToggle: () => togglePanel(!$('#layers').hidden),
+  search: async (q) => finder.sections(await loadIndex(), TH.norm(q)).flatMap((s) => s.items),
   themes: [
     { id: 'temples', title: 'Храмове', color: C.temple,
       items: async () => { const index = await loadIndex(); return Object.keys(FAITH).flatMap((f) => finder.temples(index, f)); } },
@@ -1026,8 +1053,8 @@ intro = createIntro($('#intro'), {
   ],
   highlights: async () => {
     await getPhotos();
-    return HIGHLIGHTS.map(([key, title]) => ({
-      title, photo: placePhotos.get(key)?.[0] ?? (key.startsWith('t:') ? wiki[key.slice(2)]?.photo : null), pick: () => pickKey(key),
+    return HIGHLIGHTS.map(([key, title, photo = photoOf(key)]) => ({
+      title, photo, pick: () => pickKey(key),
     }));
   },
 });
