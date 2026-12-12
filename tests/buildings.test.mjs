@@ -91,7 +91,8 @@ test('изгледът към храм идва и от подробния му 
   for (const id of [1311, 2759]) {
     const { view } = await detailed[`t:${id}`]();
     assert.deepEqual(templeView(id), view);
-    assert.equal(templeViews[id], undefined);
   }
+  // изгледът към Ротондата е известен и преди моделите да се заредят (директен линк)
+  assert.deepEqual(templeView(2759), templeViews[2759]);
   assert.equal(templeView(2276), null);
 });

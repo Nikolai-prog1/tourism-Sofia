@@ -8,12 +8,13 @@
 // направени от изток. Оста е тази на контура: +x гледа на 108° (изток-югоизток), +y на 18°.
 import { Parts, placed, window, outline } from './kit.js';
 import { metresFrom, ringsAround } from '../frame.js';
+import { templeViews } from '../models.js';
 
 const AXIS = -18;
 const CENTRE = [23.3228653, 42.6969084]; // центърът на барабана
 const palette = {
-  brick: '#a65e44', stone: '#d5cbba', ruin: '#a7765e', rubble: '#a69a8c',
-  roof: '#bc6541', glass: '#2b2725', iron: '#3b3734',
+  brick: '#8f4c38', stone: '#d5cbba', ruin: '#96654f', rubble: '#a69a8c',
+  roof: '#c0663f', glass: '#2b2725', iron: '#3b3734',
 };
 
 const LOW = 8.6; // горе на долния обем
@@ -141,5 +142,5 @@ export function build(footprint) {
   return model;
 }
 
-// Отгоре и от юг-югозапад: двата лица към слънцето са осветени, а дворът се вижда над сградите.
-export const view = { bearing: 18, pitch: 45, maxZoom: 19.3 };
+// От изток, както на снимките (models.js).
+export const view = templeViews[2759];
