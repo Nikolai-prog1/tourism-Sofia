@@ -2,7 +2,7 @@
 import { makeProjector, cssVar, metres } from './geom.js';
 import * as TH from './layers.js';
 import { addCityLayer, loadCity } from './city.js';
-import { createCityFacades, FACADES_ZOOM } from './facades.js';
+import { createCityFacades, FACADES_ZOOM, SAMPLE_FACADES } from './facades.js';
 import { createProceduralFacades } from './procedural-facades.js';
 import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
 import { createTerrain, REGION } from './terrain.js';
@@ -122,7 +122,9 @@ const map = new maplibregl.Map({
   maxPitch: 85,
   maxBounds: REGION,
   minZoom: 8,
-  antialias: true,
+  // Изглаждане на ръбовете (MSAA): без него прозорците и тънките части на 3D моделите трептят при
+  // движение. В MapLibre 5 се задава тук; старата опция antialias вече не се чете.
+  canvasContextAttributes: { antialias: true },
   attributionControl: { compact: true },
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
@@ -202,7 +204,10 @@ const terrain = createTerrain(map, origin, mScale);
 const flight = createFlight(map, terrain, { reduced: () => motion.matches });
 
 const placeModels = createPlaces(themes, project, (l, f, modelAtlas, footprint) => landmarks?.buildLandmark(l, f, modelAtlas, project, footprint));
-const cityFacades = createCityFacades(project, getLandmarks);
+// По подразбиране само няколко сгради са с прозорци, а останалите са сиви обеми (facades.js).
+// С ?facades=all се виждат всички фасади и процедурните прозорци по всяка сграда.
+const allFacades = new URLSearchParams(location.search).get('facades') === 'all';
+const cityFacades = createCityFacades(project, getLandmarks, allFacades ? null : SAMPLE_FACADES);
 const proceduralFacades = createProceduralFacades(project);
 const scene = createScene({ map, origin, project, terrain, places: placeModels, cityFacades, proceduralFacades });
 const models = scene.temples;
@@ -505,6 +510,7 @@ function updateCityFacades() {
   cityFacades.update(bounds, atlas?.directory)
     .then(syncModels)
     .catch((error) => console.warn('Градски фасади:', error));
+  if (!allFacades) return;
   proceduralFacades.update(bounds, show ? map.getCenter().toArray() : null, atlas, map.getZoom())
     .then(() => map.triggerRepaint())
     .catch((error) => console.warn('Процедурни фасади:', error));

@@ -33,9 +33,10 @@ export function addCityLayer(map, atlas) {
     minzoom: atlas.minzoom,
     paint: {
       'fill-extrusion-height': ['get', 'h'],
+      // неутрално сиво: сградите без фасади са само обеми, за да се различават от моделите
       'fill-extrusion-color': [
         'interpolate', ['linear'], ['get', 'h'],
-        3, '#e5ddd0', 20, '#d8d1c5', 65, '#c6c0b9',
+        3, '#dcdcda', 20, '#d0d0ce', 65, '#c0c1c1',
       ],
       'fill-extrusion-vertical-gradient': true,
     },

@@ -3,11 +3,16 @@ import { once, readJSON } from './data.js';
 
 export const FACADES_ZOOM = 17;
 
+// За сравнение пред възложителя: с прозорци са само тези сгради до Градската градина, а другите
+// градски сгради са сиви обеми от кадастъра. Всички фасади се виждат с ?facades=all (main.js).
+export const SAMPLE_FACADES = new Set(['grand-hotel-sofia', 'telephone-palace', 'commerce-chamber']);
+
 const intersects = ([west, south, east, north], bounds) =>
   west <= bounds.getEast() && east >= bounds.getWest()
   && south <= bounds.getNorth() && north >= bounds.getSouth();
 
-export function createCityFacades(project, getLandmarks) {
+/** only: множество от id на сградите, които се показват (null = всички от данните). */
+export function createCityFacades(project, getLandmarks, only = null) {
   const path = 'data/city/facades/';
   const index = once(() => readJSON(path + 'index.json'));
   const active = new Map();
@@ -51,10 +56,11 @@ export function createCityFacades(project, getLandmarks) {
         if (request !== version) return;
         batches.forEach((batch, i) => {
           if (batch.directory !== tileDirectory) return;
+          const shown = batch.buildings.filter((building) => !only || only.has(building.id));
           const model = new THREE.Group();
-          for (const building of batch.buildings) model.add(buildFacadeBuilding(building, project));
+          for (const building of shown) model.add(buildFacadeBuilding(building, project));
           group.add(model);
-          active.set(wantedFiles[i], { model, locations: batch.buildings.flatMap((building) => building.locations) });
+          active.set(wantedFiles[i], { model, locations: shown.flatMap((building) => building.locations) });
         });
       }
       for (const file of active.keys()) if (!wanted.has(file)) remove(file);
