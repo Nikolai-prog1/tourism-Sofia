@@ -8,6 +8,8 @@
 //
 // Обект = { key, text, subtitle, icon, color, photo, pick }. index е data/search.json,
 // needle е заявката, вече минала през norm.
+//
+//   within(тема, намерени) → намерените, които са и в темата (въведението);  placesLabel(n) → „12 места“
 import { FAITH } from './details.js';
 import { iconOf, isUnderground, norm } from './layers.js';
 
@@ -73,3 +75,14 @@ export function createFinder({ themes, colors, photoOf, open }) {
 
   return { temples, scans: (index) => index.scans.map(scan), layer, poi, sections };
 }
+
+/** Намерените обекти, които са и в избраната тема. Без тема са всички намерени, без търсене цялата тема. */
+export function within(group, hits) {
+  if (!group) return hits ?? [];
+  if (!hits) return group;
+  const keys = new Set(group.map((it) => it.key));
+  return hits.filter((it) => keys.has(it.key));
+}
+
+/** Колко места има в списъка, за съобщението над него. */
+export const placesLabel = (n) => (!n ? 'Няма такива места.' : n === 1 ? '1 място' : `${n} места`);

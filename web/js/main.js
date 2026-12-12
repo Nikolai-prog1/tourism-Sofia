@@ -37,9 +37,23 @@ const faithColor = ['match', ['get', 'faith'], 'catholic', C.faith.catholic, 'is
 
 const state = { selected: -1, hover: -1, hoverKey: '', poi: null, intro: true, baseLabels: [], baseBuildings: [] };
 
-const [start, themes] = await Promise.all([
+// Без WebGL 2 няма карта (three.js и MapLibre 5): казваме го и пращаме към списъка, вместо празно поле.
+if (!document.createElement('canvas').getContext('webgl2')) {
+  $('#map-fallback').hidden = false;
+  throw new Error('Браузърът няма WebGL 2.');
+}
+
+// Подложката е единствената външна услуга, без която картата не тръгва. Ако OpenFreeMap не отговори
+// за 8 с, картата започва с празна подложка: обектите, релефът и 3D моделите са от сайта.
+const BASE_STYLE = 'https://tiles.openfreemap.org/styles/positron';
+const loadBaseStyle = () => fetch(BASE_STYLE, { signal: AbortSignal.timeout(8000) })
+  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`подложка: HTTP ${r.status}`))))
+  .catch((error) => { console.warn(error); return null; });
+
+const [start, themes, baseStyle] = await Promise.all([
   readJSON('data/start.json'),
   TH.loadThemes(),
+  loadBaseStyle(),
 ]);
 let atlas = start.atlas;
 const getAtlas = once(async () => {
@@ -83,10 +97,24 @@ const collection = (features = []) => ({ type: 'FeatureCollection', features });
 const point = (coordinates, properties, id) => ({ type: 'Feature', id, properties, geometry: { type: 'Point', coordinates } });
 
 /* ---------- карта ---------- */
-const baseStyle = 'https://tiles.openfreemap.org/styles/positron';
+const FALLBACK_STYLE = {
+  version: 8,
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': C.land } }],
+};
+// Бутоните и описанието на картата са на български (WCAG 3.1.2), а описанието чете екранният четец.
+const LOCALE = {
+  'Map.Title': 'Интерактивна 3D карта на София. Същите обекти са в търсачката и в списъка с храмове под картата.',
+  'NavigationControl.ZoomIn': 'Приближи', 'NavigationControl.ZoomOut': 'Отдалечи',
+  'NavigationControl.ResetBearing': 'Завърти на север',
+  'AttributionControl.ToggleAttribution': 'Източници на картата', 'AttributionControl.MapFeedback': 'Обратна връзка за картата',
+  'Popup.Close': 'Затвори', 'ScaleControl.Meters': 'м', 'ScaleControl.Kilometers': 'км',
+};
 const map = new maplibregl.Map({
   container: 'map',
-  style: baseStyle,
+  style: baseStyle ?? FALLBACK_STYLE,
+  locale: LOCALE,
   ...HOME,
   // Докато релефът се зарежда, центърът на изгледа е на земята: когато дойде плочката, камерата
   // се вдига заедно с нея и картината не подскача. Полетите (flight.js) управляват височината сами.
@@ -98,19 +126,12 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true },
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-
-// Без първия стил няма style.load и изборът на обект би чакал без обратна връзка.
-const retry = $('.map-retry');
-function baseError() { retry.hidden = false; }
-map.on('error', baseError);
-map.once('style.load', () => {
-  map.off('error', baseError);
-  retry.hidden = true;
-});
-retry.querySelector('button').addEventListener('click', () => {
-  retry.hidden = true;
-  map.setStyle(baseStyle, { diff: false });
-});
+map.addControl(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 110 }), 'bottom-right');
+if (!baseStyle) {
+  const notice = $('#base-notice');
+  notice.hidden = false;
+  notice.querySelector('button').addEventListener('click', () => location.reload());
+}
 
 // Докато плочките на подложката и релефа не са дошли, моделите стоят в празно поле.
 // Картата се показва плавно, когато стилът, източниците и плочките под изгледа са заредени,
@@ -163,6 +184,9 @@ function recolorBase() {
       else if (id.includes('boundary')) set('line-color', C.road);
     } else if (l.type === 'symbol') {
       state.baseLabels.push(l.id);
+      if (l.layout?.['text-field'] && !/shield/.test(id)) {
+        map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:bg'], ['get', 'name'], ['get', 'name_en']]);
+      }
       set('text-color', C.label);
       set('text-halo-color', C.halo);
       if (/poi/.test(id)) map.setLayoutProperty(l.id, 'visibility', 'none');
@@ -335,12 +359,19 @@ const faithOn = (faith) => $(`[data-faith="${faith}"]`).checked;
 const templeVisible = (t) => state.selected === t.id || faithOn(t.faith) || (state.intro && featuredTemples.has(t.id));
 
 let intro; // въведението върху картата (js/intro.js), създава се най-долу
-function dismissIntro() {
-  intro?.hide();
-  if (!state.intro) return;
-  state.intro = false;
-  updateTemples();
-  applyThemeVisibility();
+const dismissIntro = () => intro?.hide();
+/**
+ * Въведението е отворено или скрито. Докато е отворено, се виждат избраните храмове и театърът.
+ * „Разгледай картата“ (explore) връща началния изглед към новия отстъп, ако камерата не е местена.
+ */
+function introToggled(open, { explore = false } = {}) {
+  togglePanel(!$('#layers').hidden);
+  if (state.intro !== open) {
+    state.intro = open;
+    updateTemples();
+    applyThemeVisibility();
+  }
+  if (!open && explore && homeFramed && !map.isMoving()) homeView();
 }
 
 function updateTemples() {
@@ -662,26 +693,63 @@ togglePanel(!compact.matches);
 compact.addEventListener('change', () => togglePanel(!compact.matches));
 showLayers.addEventListener('click', () => {
   revealMap();
-  if (intro.isOpen()) { intro.hide(); togglePanel(true); return; }
+  if (intro.isOpen()) {
+    togglePanel(true);
+    intro.hide({ explore: true });
+    return;
+  }
   if (compact.matches && $('#layers').hidden) { closePoi(); closeDetail(); }
   togglePanel($('#layers').hidden);
 });
 $('#exit-explore').addEventListener('click', () => { togglePanel(false); showLayers.focus(); });
 
+// Менюто на тесен екран (popover): затваря се след избор, а Escape затваря само него.
+const siteMenu = $('#site-menu');
+const menuOpen = () => { try { return siteMenu.matches(':popover-open'); } catch { return false; } };
+siteMenu.addEventListener('click', (e) => { if (e.target.closest('a')) siteMenu.hidePopover(); });
+for (const el of [siteMenu, $('.nav__more')]) {
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen()) e.stopPropagation(); });
+}
+
+// Отстъпите на камерата: свободната част от картата между панелите (в пиксели от ръба ѝ).
+function fitPadding({ top, bottom, left, right }) {
+  const { clientHeight: height, clientWidth: width } = map.getContainer();
+  const room = (size, a, b) => Math.max(0, Math.min(1, (size - 160) / (a + b)));
+  const v = room(height, top, bottom), h = room(width, left, right);
+  return { top: Math.round(top * v), bottom: Math.round(bottom * v), left: Math.round(left * h), right: Math.round(right * h) };
+}
+function mapPadding() {
+  const left = $('#layers').hidden || compact.matches ? 24 : $('#layers').getBoundingClientRect().right + 20;
+  return fitPadding({ left, top: 85, right: 30, bottom: 30 });
+}
+/** До въведението камерата гледа в частта от картата вдясно от него и над акцентите. */
+function introPadding() {
+  const frame = map.getContainer().getBoundingClientRect();
+  const nav = $('.nav').getBoundingClientRect().bottom - frame.top;
+  const body = $('.intro__body').getBoundingClientRect();
+  const card = $('.feature');
+  const feature = card.hidden ? null : card.getBoundingClientRect();
+  if (compact.matches) {
+    return fitPadding({ left: 16, right: 16, top: (feature ? feature.bottom - frame.top : nav) + 16, bottom: frame.bottom - body.top + 16 });
+  }
+  return fitPadding({ left: body.right - frame.left + 32, right: 40, top: nav + 24, bottom: feature ? frame.bottom - feature.top + 24 : 40 });
+}
+const HOME_BOUNDS = [[23.32558, 42.69383], [23.33347, 42.69694]];
+let homeFramed = false; // камерата е на началния изглед и потребителят не я е местил
+map.on('movestart', (e) => { if (e.originalEvent) homeFramed = false; });
 function homeView(initial = false) {
-  const side = $('#layers').hidden ? null : $('#layers');
-  const left = !side || compact.matches ? 24 : side.getBoundingClientRect().right + 20;
-  flight.to({ bounds: [[23.32558, 42.69383], [23.33347, 42.69694]], bearing: HOME.bearing,
-    pitch: HOME.pitch, maxZoom: 17.45 }, { padding: { left, top: 85, right: 30, bottom: 30 }, initial });
+  homeFramed = true;
+  flight.to({ bounds: HOME_BOUNDS, bearing: HOME.bearing, pitch: HOME.pitch, maxZoom: 17.45 },
+    { padding: intro?.isOpen() ? introPadding() : mapPadding(), initial });
 }
 $('#map-home').addEventListener('click', async () => {
-  intro.hide();
   selection++;
   revealMap();
   await mapReady;
   closePoi();
   closeDetail();
   transport?.hidePopup();
+  intro?.reset();
   homeView();
 });
 $('#terrain-preview').addEventListener('click', async () => {
@@ -734,22 +802,25 @@ async function prepareModel(model) {
     clearTimeout(timeout);
   }
 }
+async function templeById(id) {
+  if (!temples.has(id)) {
+    const match = (await searchData()).temples.find((t) => t.id === id);
+    if (!match) return null;
+    await templeData[match.faith]();
+  }
+  return temples.get(id) ?? null;
+}
 async function select(id) {
   const request = ++selection;
+  let t;
   try {
-    if (!temples.has(id)) {
-      const match = (await searchData()).temples.find((t) => t.id === id);
-      if (!match) return;
-      await templeData[match.faith]();
-    }
-    await Promise.all([getPhotos(), mapReady]);
+    [t] = await Promise.all([templeById(id), getPhotos(), mapReady]);
   } catch (error) {
     if (request === selection) message($('#map-status'), 'Обектът не се зареди. Опитай отново.', true);
     return;
   }
-  if (request !== selection) return;
+  if (!t || request !== selection) return;
   flight.stop();
-  const t = temples.get(id);
   message($('#map-status'));
   if (compact.matches) togglePanel(false);
   closePoi(false);
@@ -844,8 +915,7 @@ async function openPoi(l, record, clickAt) {
   const place = TH.siteOf(l, f);
   const underground = TH.isUnderground(l, f);
   const route = p.line || p.route_id != null;
-  const at = p.line ? TH.stopsOf(l, p.route_id)[0]?.geometry.coordinates || TH.anchorOf(f)
-    : place?.marker ?? (place?.cadastre ? TH.footprintOf(atlas, l, f)?.at : null) ?? TH.anchorOf(f);
+  const at = poiAnchor(l, f, place);
   const key = `${l.id}:${f.id}`;
   history.replaceState(null, '', `#obekt-${l.id}-${f.id}`);
   markCurrent(key);
@@ -896,7 +966,6 @@ async function openPoi(l, record, clickAt) {
     $('#p-trip-all').onclick = () => line && openPoi(l, line);
   }
 
-  const footprint = TH.footprintOf(atlas, l, f);
   const marker = TH.markerAt(atlas, l, f);
   const geometry = marker ? { type: 'Point', coordinates: marker } : f.geometry;
   const selected = { ...f, geometry, properties: { ...p, selectedIcon: TH.iconId(l, f) } };
@@ -907,12 +976,56 @@ async function openPoi(l, record, clickAt) {
 
   await prepareModel(placeModels.modelOf(key));
   if (request !== selection) return;
-  const padding = detailPadding($('#poi'));
+  const shot = poiShot(l, f, place, at);
+  flight.to(shot.target, { padding: detailPadding($('#poi')), lift: shot.lift });
+}
+
+/** Точката на обекта: маркерът на мястото, контурът от кадастъра или самата геометрия. */
+function poiAnchor(l, f, place = TH.siteOf(l, f)) {
+  const p = f.properties;
+  return p.line ? TH.stopsOf(l, p.route_id)[0]?.geometry.coordinates || TH.anchorOf(f)
+    : place?.marker ?? (place?.cadastre ? TH.footprintOf(atlas, l, f)?.at : null) ?? TH.anchorOf(f);
+}
+/** Накъде гледа камерата при обект от слой (poiCamera в details.js) и колко над земята. */
+function poiShot(l, f, place = TH.siteOf(l, f), at = poiAnchor(l, f, place)) {
+  const p = f.properties;
   const view = place?.model === 'national-theatre' ? THEATRE_VIEW : landmarks?.landmarkView(l, f, atlas);
-  const camera = poiCamera({ geometry: f.geometry, footprint, at, view, line: !!p.line, route, zoom: map.getZoom(), bearing: map.getBearing() });
+  const camera = poiCamera({ geometry: f.geometry, footprint: TH.footprintOf(atlas, l, f), at, view,
+    line: !!p.line, route: p.line || p.route_id != null, zoom: map.getZoom(), bearing: map.getBearing() });
   const { padding: margin, ...frame } = camera.options ?? {};
-  flight.to(camera.fly ?? { bounds: camera.fit, margin, ...frame },
-    { padding, lift: modelLift(placeModels.boundsOf(key)?.max.z) });
+  return { target: camera.fly ?? { bounds: camera.fit, margin, ...frame }, lift: modelLift(placeModels.boundsOf(`${l.id}:${f.id}`)?.max.z) };
+}
+
+/** Акцент от въведението: камерата отива до модела, а панелът остава затворен. */
+async function previewKey(key) {
+  const request = ++selection;
+  homeFramed = false;
+  const [kind, raw] = key.split(':');
+  const id = Number(raw);
+  let shot;
+  try {
+    await mapReady;
+    if (kind === 't') {
+      const t = await templeById(id);
+      if (!t?.building) return;
+      const model = models.get(id);
+      const height = model?.userData.height;
+      shot = { target: templeCamera(t.building, height, map.getBearing(), templeViews[id]), lift: modelLift(height), model };
+    } else {
+      const l = themes.byId[kind];
+      const [data] = await Promise.all([l.load(), getAtlas(), getLandmarks()]);
+      const f = data.features.find((item) => item.id === id);
+      if (!f) return;
+      shot = { ...poiShot(l, f), model: placeModels.modelOf(key) };
+    }
+  } catch (error) {
+    console.warn('Акцент:', error);
+    return;
+  }
+  if (request !== selection || !intro.isOpen()) return;
+  await prepareModel(shot.model);
+  if (request !== selection || !intro.isOpen()) return;
+  flight.to(shot.target, { padding: introPadding(), lift: shot.lift });
 }
 
 function openPark(f, photos, clickAt, at) {
@@ -1019,7 +1132,8 @@ document.querySelectorAll('#index [data-id]').forEach((btn) => {
 });
 
 /* ---------- въведение върху картата ---------- */
-// Акценти: подбрани обекти със снимки. Ключът е като в place_photos.json.
+// Акценти: подбрани обекти с 3D модел и снимка. Ключът е като в place_photos.json; снимката е
+// от сайта (своя или от place_photos.json), за да не тегли началната страница нищо отвън.
 const HIGHLIGHTS = [
   ['t:2276', 'Александър Невски'],
   ['arhitektura:4', 'Народният театър', {
@@ -1041,7 +1155,8 @@ const pickKey = (key) => {
 intro = createIntro($('#intro'), {
   render: lists.button,
   showPhoto,
-  onToggle: () => togglePanel(!$('#layers').hidden),
+  onToggle: introToggled,
+  onFeature: (item) => previewKey(item.key),
   search: async (q) => finder.sections(await loadIndex(), TH.norm(q)).flatMap((s) => s.items),
   themes: [
     { id: 'temples', title: 'Храмове', color: C.temple,
@@ -1053,15 +1168,12 @@ intro = createIntro($('#intro'), {
   ],
   highlights: async () => {
     await getPhotos();
-    return HIGHLIGHTS.map(([key, title, photo = photoOf(key)]) => ({
-      title, photo, pick: () => pickKey(key),
-    }));
+    return HIGHLIGHTS.map(([key, title, photo = photoOf(key)]) => ({ key, title, photo, pick: () => pickKey(key) }));
   },
 });
 // Адрес към обект отваря направо картата; иначе започваме с въведението.
-if (!/^#(hram|sken|obekt)-/.test(location.hash)) {
-  intro.show();
-}
+if (/^#(hram|sken|obekt)-/.test(location.hash)) state.intro = false;
+else intro.show();
 $('.wordmark').addEventListener('click', async (e) => {
   if (intro.isOpen()) return;
   e.preventDefault();

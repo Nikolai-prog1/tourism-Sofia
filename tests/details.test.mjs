@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fitView, poiCamera, poiCard, templeCamera, templeCard, walkTo } from '../web/js/details.js';
+import { fitView, poiCamera, poiCard, safeUrl, templeCamera, templeCard, walkTo } from '../web/js/details.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../web/data/${path}`, import.meta.url), 'utf8'));
 const catalog = read('layers.json');
@@ -108,4 +108,15 @@ test('побиране: отстъпите намаляват свободнот
   assert.deepEqual(betweenPanels.center, full.center);
   assert.ok(Math.abs(full.zoom - betweenPanels.zoom - 1) < 1e-6);
   assert.equal(fitView([bounds[0], bounds[0]], { ...viewport, maxZoom: 18.5 }).zoom, 18.5);
+});
+
+test('адресите от данните: само http(s), mailto и tel стават връзки', () => {
+  assert.equal(safeUrl(' https://visitsofia.bg '), 'https://visitsofia.bg');
+  assert.equal(safeUrl('mailto:info@example.bg'), 'mailto:info@example.bg');
+  assert.equal(safeUrl('tel:+35929000000'), 'tel:+35929000000');
+  for (const bad of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,x', 'www.example.bg', '', null, undefined, 42]) {
+    assert.equal(safeUrl(bad), '', String(bad));
+  }
+  const card = poiCard({ id: 'muzei', one: 'Музей' }, { properties: { name: 'Х', website: 'javascript:alert(1)' }, geometry: { type: 'Point', coordinates: [23.32, 42.69] } }, { at: [23.32, 42.69] });
+  assert.equal(card.website, '');
 });

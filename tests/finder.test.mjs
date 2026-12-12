@@ -12,7 +12,7 @@ globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#123456' });
 globalThis.document ??= { documentElement: {} };
 
 const { loadThemes, norm } = await import('../web/js/layers.js');
-const { createFinder } = await import('../web/js/finder.js');
+const { createFinder, placesLabel, within } = await import('../web/js/finder.js');
 const themes = await loadThemes();
 const index = read('data/search.json');
 const opened = [];
@@ -76,4 +76,19 @@ test('търсенето намира и по слой, и по 3D сканир�
   assert.ok(finder.sections(index, norm('3d сканиране')).some((s) => s.icon === 'scan'));
   const museums = finder.sections(index, norm(themes.byId.muzei.title)).find((s) => s.layer?.id === 'muzei');
   assert.equal(museums.items.length, index.layers.muzei.length);
+});
+
+test('въведението: темата и търсенето се пресичат в един списък', () => {
+  const group = [{ key: 'a' }, { key: 'b' }, { key: 'c' }];
+  const hits = [{ key: 'c' }, { key: 'x' }, { key: 'a' }];
+  assert.deepEqual(within(group, hits).map((it) => it.key), ['c', 'a']);
+  assert.equal(within(group, null), group);
+  assert.equal(within(null, hits), hits);
+  assert.deepEqual(within(null, null), []);
+});
+
+test('въведението: броят на местата над списъка', () => {
+  assert.equal(placesLabel(0), 'Няма такива места.');
+  assert.equal(placesLabel(1), '1 място');
+  assert.equal(placesLabel(12), '12 места');
 });

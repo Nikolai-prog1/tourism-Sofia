@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>София в 3D · София Туризъм</title>
+  <title>София в 3D – София Туризъм</title>
   <meta name="description" content="Интерактивна 3D карта на София с кадастрални сгради, храмове, музеи, забележителности, паркове и маршрути.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link href="vendor/fonts/fonts.css" rel="stylesheet">
@@ -20,8 +20,8 @@
   <a class="skip" href="#stage">Към картата</a>
 
   <header class="nav" id="top">
-    <a class="wordmark" href="#stage">София Туризъм</a>
-    <nav aria-label="Основна навигация">
+    <a class="wordmark" href="#top">София Туризъм</a>
+    <nav class="nav__links" aria-label="Основна навигация">
       <ul>
         <li><a href="#register">Всички храмове</a></li>
         <li><a href="#method">Как е направено</a></li>
@@ -31,48 +31,59 @@
       <button class="iconbtn" type="button" id="map-home" aria-label="Начален изглед" title="Начален изглед">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4m-2.5 0a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
       </button>
-      <button class="btn btn--secondary" type="button" id="show-layers" aria-controls="layers" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Слоеве</button>
+      <button class="btn btn--secondary" type="button" id="show-layers" aria-controls="layers" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 8l9-4.5L21 8l-9 4.5zM3 12.5l9 4.5 9-4.5M3 17l9 4.5 9-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="nav__label">Слоеве</span></button>
+      <button class="iconbtn nav__more" type="button" popovertarget="site-menu" aria-label="Още страници" title="Още страници">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
     </div>
+    <nav class="menu" id="site-menu" popover aria-label="Страници">
+      <a href="#register">Всички храмове</a>
+      <a href="#method">Как е направено</a>
+      <a href="#sources">Източници</a>
+    </nav>
   </header>
 
   <main>
     <section class="stage" id="stage" aria-labelledby="map-title">
       <h1 id="map-title" class="visually-hidden">3D карта на София</h1>
-      <div class="map" id="map" role="application" aria-label="Интерактивна 3D карта на София. Потърси туристически обект или го избери от слоевете."></div>
+      <div class="map" id="map"></div>
       <noscript><p class="noscript">Картата изисква JavaScript. Регистърът на храмовете по-долу работи и без него.</p></noscript>
+      <p class="map-fallback" id="map-fallback" hidden>Картата изисква браузър с WebGL 2. <a href="#register">Списъкът с храмовете</a> работи и без нея.</p>
 
       <p class="map-status" id="map-status" role="status" hidden></p>
-
-      <div class="map-status map-retry" hidden>
-        <span role="alert">Картата не се зареди.</span>
+      <div class="map-status map-notice" id="base-notice" hidden>
+        <p role="status">Подложката на картата не се зареди. Обектите и 3D моделите работят и без нея.</p>
         <button type="button" class="btn btn--secondary">Опитай отново</button>
       </div>
 
-      <!-- Въведение върху картата (js/intro.js) -->
+      <!-- Въведение върху живата карта (js/intro.js) -->
       <section class="intro" id="intro" aria-labelledby="intro-title" hidden>
         <div class="intro__body">
-          <h2 class="intro__title" id="intro-title">София <span>в 3D</span></h2>
-          <p class="intro__lead">Храмове, музеи и забележителности върху картата на града.</p>
+          <h2 class="intro__title" id="intro-title">София, сграда по сграда</h2>
+          <p class="intro__lead">Храмове, музеи и забележителности, построени в 3D върху кадастъра на града.</p>
           <div class="intro__search" role="search">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.6"/></svg>
-            <input type="search" placeholder="Търси място…" autocomplete="off" aria-label="Търси обект" aria-controls="intro-results">
+            <label class="visually-hidden" for="intro-q">Търси място</label>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.6"/></svg>
+            <input type="search" id="intro-q" placeholder="Храм, музей, паметник…" autocomplete="off" aria-controls="intro-results" aria-describedby="intro-status">
           </div>
           <ul class="intro__themes" aria-label="Теми"></ul>
+          <p class="intro__status" id="intro-status" role="status"></p>
           <div class="intro__results" id="intro-results" hidden></div>
-          <div class="intro__go">
-            <button class="btn btn--primary intro__open" type="button"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Разгледай картата</button>
-          </div>
+          <button class="btn btn--primary intro__open" type="button">Разгледай картата</button>
         </div>
+
+        <!-- Акцентите водят камерата до модела; името отваря описанието -->
         <section class="feature" aria-label="Акценти">
-          <figure><figcaption></figcaption></figure>
-          <div class="feature__row">
-            <button type="button" class="feature__pick" aria-live="polite">
-              <small></small><span></span> <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 20L20 4M5 4h15v15"/></svg>
-            </button>
-            <button type="button" aria-label="Предишен обект"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button>
-            <button type="button" aria-label="Следващ обект"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+          <figure class="feature__photo"><figcaption class="feature__credit"></figcaption></figure>
+          <p class="feature__count" aria-hidden="true"></p>
+          <button type="button" class="feature__pick" aria-describedby="feature-hint"></button>
+          <span id="feature-hint" hidden>Отваря описанието на обекта</span>
+          <div class="feature__nav">
+            <button type="button" class="iconbtn feature__prev" aria-label="Предишен акцент"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+            <button type="button" class="iconbtn feature__next" aria-label="Следващ акцент"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
           </div>
-          <div class="feature__progress" aria-hidden="true"></div>
+          <ol class="feature__steps" aria-label="Всички акценти"></ol>
+          <p class="visually-hidden feature__live" aria-live="polite"></p>
         </section>
       </section>
 
@@ -310,7 +321,7 @@
           <div>
             <h3>Софтуер и шрифтове</h3>
             <ul>
-              <li><a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre GL JS</a> 5.6, лиценз BSD-3-Clause</li>
+              <li><a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre GL JS</a> 5.24, лиценз BSD-3-Clause</li>
               <li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r170, лиценз MIT</li>
               <li>Шрифтове Prata и Manrope, SIL Open Font License 1.1</li>
             </ul>

@@ -21,6 +21,9 @@ const roman = (n) => [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
   .reduce((acc, [v, r]) => { while (n >= v) { acc += r; n -= v; } return acc; }, '');
 const wide = { wide: true }, figure = { figure: true };
 
+/** Адрес от данните става връзка само ако е http(s), mailto или tel: `javascript:` не минава. */
+export const safeUrl = (url) => (typeof url === 'string' && /^(https?:|mailto:|tel:)/i.test(url.trim()) ? url.trim() : '');
+
 /** Пешеходен маршрут до точката в Google Maps. */
 export const walkTo = ([lon, lat]) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`;
 
@@ -44,10 +47,10 @@ export function templeCard(t, w = {}, height) {
 
   return {
     kind: FAITH[t.faith], name: t.name, address: t.address, description: t.description,
-    history: t.history || '', source: t.url || '', route: walkTo([t.lon, t.lat]),
+    history: t.history || '', source: safeUrl(t.url), route: walkTo([t.lon, t.lat]),
     facts, data,
     links: [[w.wikipedia, 'Статия в Уикипедия'], [w.website, 'Официален сайт']]
-      .filter(([href]) => href).map(([href, text]) => ({ href, text })),
+      .map(([href, text]) => ({ href: safeUrl(href), text })).filter(({ href }) => href),
   };
 }
 
@@ -87,7 +90,7 @@ export function poiCard(l, f, { underground = false, fields = {}, stops = [], at
     name: p.line ? p.route_name : p.name,
     address: p.address || '',
     route: walkTo(at),
-    website: website || p.website || '',
+    website: safeUrl(website || p.website),
     facts, links,
     description: (p.line ? '' : p.description) || '',
     history: p.history || '',
@@ -146,9 +149,9 @@ export function fillFacts(dl, rows) {
 
 /** Слага връзките в <ul>; външните се отварят в нов раздел. */
 export function fillLinks(ul, links) {
-  ul.replaceChildren(...links.map(({ href, text }) => {
+  ul.replaceChildren(...links.filter(({ href }) => safeUrl(href)).map(({ href, text }) => {
     const li = document.createElement('li'); const a = document.createElement('a');
-    a.href = href; a.textContent = text;
+    a.href = safeUrl(href); a.textContent = text;
     if (/^https?:/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; }
     li.append(a);
     return li;

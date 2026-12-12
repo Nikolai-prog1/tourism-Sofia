@@ -62,12 +62,12 @@ export function showPhoto(figure, photo, name) {
   }
   img.addEventListener('load', () => { if (img.parentNode === figure) figure.hidden = false; }, { once: true });
   figure.prepend(img);
-  caption.append('Снимка · ', creditLink(photo.page, photo.author || 'Wikimedia Commons'));
+  caption.append('Снимка: ', creditLink(photo.page, photo.author || 'Wikimedia Commons'));
   if (photo.license) {
-    const label = photo.license === 'Public domain' ? 'Обществено достояние' : photo.license;
-    caption.append(' · ', creditLink(photo.licenseUrl, label));
+    const label = photo.license === 'Public domain' ? 'обществено достояние' : photo.license;
+    caption.append(', ', creditLink(photo.licenseUrl, label));
   }
-  if (photo.note) caption.append(' · ', photo.note);
+  if (photo.note) caption.append(` (${photo.note[0].toLowerCase()}${photo.note.slice(1)})`);
   setPhotoSource(img, photo);
 }
 
