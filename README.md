@@ -11,6 +11,7 @@ scripts/build_facades.py  свързва партидите от scripts/facades
 scripts/build_layers.py  тематичните слоеве: ../Data/Layers/*.geojson → web/data/layers/, проверка на каталога
 scripts/build_catalog.py  началните обекти, имената за търсене и отделните файлове за вероизповеданията
 scripts/build_transport.py  официален GTFS архив на ЦГМ → трасета и спирки в web/data/transport
+scripts/build_vitosha.py  слоят „Витоша“: хижи, ски писти, маршрути и лифтове (OSM през vitosha-peak-explorer и Overture)
 scripts/fetch_wikidata.py  снимка (Wikimedia Commons) и атрибути (Wikidata) → web/data/hramove_wiki.json
 web/index.html          начална страница + карта + регистър
 web/js/main.js          MapLibre карта, three.js слой, филтри, търсене, детайли
@@ -23,6 +24,7 @@ web/js/places.js        стилизирани обеми на сгради, п�
 web/js/icons.js         знаци за картата, легендата и търсачката
 web/js/theatre.js       архитектурен модел на Народния театър
 web/js/landmarks.js     архитектурни обеми, фасади и паметници
+web/js/lifts.js         3D лифтовете на Витоша: стълбове, станции, въжета, седалки и кабини по релефа
 web/js/transport.js     слоеве за транспорт, спирки наблизо и заявки към живите потоци на ЦГМ
 web/js/geom.js          проекция lon/lat → метри
 web/css/                tokens.css, base.css, app.css

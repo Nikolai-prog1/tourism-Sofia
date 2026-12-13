@@ -6,12 +6,14 @@
 //   scene.addTemple(храм) / scene.addScan(id, модел) / scene.hasScan(id)
 //   scene.temples (id → модел) / scene.scans (групата на сканиранията)
 //   scene.sync({ show, context, zoom, refs, themesOn, route, selected, featured, templeOn, scans })
+//   scene.lifts.setData(geojson) — 3D лифтовете на Витоша (lifts.js), видими с включения им слой
 //
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат, градските фасади и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
 import { omitModeledBuildings } from './city.js';
 import { FACADES_ZOOM } from './facades.js';
+import { createLifts, LIFTS_LAYER, LIFTS_ZOOM } from './lifts.js';
 import { ringsAround } from './frame.js';
 import { addTerrainFoundation, PLACES_ZOOM } from './places.js';
 import { createSun } from './sun.js';
@@ -24,7 +26,8 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
   const scanGroup = new THREE.Group();
   const temples = new Map();
   const loadedScans = new Set();
-  const modelGroups = [templeGroup, places.group, scanGroup, cityFacades.group, proceduralFacades.group];
+  const lifts = createLifts({ project, terrain });
+  const modelGroups = [templeGroup, places.group, scanGroup, cityFacades.group, proceduralFacades.group, lifts.group];
   let cityFilter = '';
   let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
@@ -50,6 +53,7 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(mScale, -mScale, mScale));
       this.camera.projectionMatrix = m.multiply(l);
       terrain.align(templeGroup, places.group, scanGroup, cityFacades.group, proceduralFacades.group);
+      if (lifts.align()) map.triggerRepaint();
       if (this.sun) {
         const c = map.getCenter(), zoom = map.getZoom(), canvas = map.getCanvas();
         const [x, y] = project([c.lng, c.lat]);
@@ -107,6 +111,7 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       buildings: places.buildings(),
     });
     for (const [id, model] of temples) model.visible = shown.has(`temple:${id}`);
+    lifts.group.visible = show && zoom >= LIFTS_ZOOM && themesOn.has(LIFTS_LAYER);
     places.restyle(zoom, show, shown);
     cityFacades.group.visible = show && context && zoom >= FACADES_ZOOM;
     const locations = cityFacades.group.visible ? cityFacades.locations() : [];
@@ -121,5 +126,5 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
     map.triggerRepaint();
   }
 
-  return { layer, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
+  return { layer, temples, lifts, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
 }

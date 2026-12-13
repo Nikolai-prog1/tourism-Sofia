@@ -84,6 +84,38 @@ export function addThemeLayer(map, l, { atlas, beforeId, labelColor, halo }) {
       });
       return;
     }
+    if (l.geometry === 'line') {
+      // Линии с цвят от данните (маркировка, трудност на пистата, работи ли лифтът; build_vitosha.py).
+      const tow = ['all', ['has', 'lift'], ['!', ['in', ['get', 'lift'], ['literal', ['gondola', 'chair_lift', 'cable_car', 'mixed_lift']]]]];
+      const width = ['interpolate', ['linear'], ['zoom'], 10, 1.6, 14, 3, 17, 5];
+      map.addLayer({
+        id: lid(l, 'casing'), type: 'line', source: src,
+        layout: { ...vis, 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': halo, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3.2, 14, 5.4, 17, 8], 'line-opacity': 0.85 },
+      }, beforeId);
+      map.addLayer({
+        id: lid(l, 'line'), type: 'line', source: src,
+        layout: { ...vis, 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['coalesce', ['get', 'color'], color], 'line-width': width,
+          'line-dasharray': ['case', tow, ['literal', [1.2, 1]], ['literal', [1, 0]]],
+        },
+      }, beforeId);
+      // Широка невидима линия: по тънката линия се цели трудно с пръст.
+      map.addLayer({
+        id: lid(l, 'hit'), type: 'line', source: src, layout: vis,
+        paint: { 'line-color': '#000', 'line-opacity': 0.001, 'line-width': 18 },
+      }, beforeId);
+      map.addLayer({
+        id: lid(l, 'label'), type: 'symbol', source: src, minzoom: 13,
+        layout: {
+          ...vis, 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'],
+          'text-size': 12, 'text-max-angle': 30, 'symbol-spacing': 400,
+        },
+        paint: { 'text-color': ['coalesce', ['get', 'color'], color], 'text-halo-color': halo, 'text-halo-width': 1.6 },
+      });
+      return;
+    }
     if (l.geometry === 'route') {
       map.addLayer({
         id: lid(l, 'line'), type: 'line', source: src, filter: ['==', ['geometry-type'], 'LineString'],
@@ -114,7 +146,8 @@ export function addThemeLayer(map, l, { atlas, beforeId, labelColor, halo }) {
   }
 }
 
-const partsOf = (l) => ['fill', 'line', 'pt', 'label'].map((p) => lid(l, p));
+const PARTS = ['casing', 'fill', 'line', 'hit', 'pt', 'label'];
+const partsOf = (l) => PARTS.map((p) => lid(l, p));
 
 /** Видимост и филтър на маршрута според T.on и T.route. */
 export function applyThemes(map, T, showModels) {
@@ -138,11 +171,11 @@ export function hitLayers(map, T) {
   const ids = [];
   for (const l of [...T.layers].reverse()) {
     if (!T.on.has(l.id)) continue;
-    ['pt', 'label', 'line', 'fill'].forEach((p) => { const id = lid(l, p); if (map.getLayer(id)) ids.push(id); });
+    ['pt', 'label', 'hit', 'line', 'fill'].forEach((p) => { const id = lid(l, p); if (map.getLayer(id)) ids.push(id); });
   }
   return ids;
 }
-export function layerOfHit(T, f) { return T.byId[f.layer.id.replace(/^th-/, '').replace(/-(fill|line|pt|label)$/, '')]; }
+export function layerOfHit(T, f) { return T.byId[f.layer.id.replace(/^th-/, '').replace(/-(fill|line|hit|pt|label)$/, '')]; }
 
 /* ---------- панелът със слоевете ---------- */
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -219,6 +252,11 @@ export function updateGroup(T, g) {
 export function anchorOf(f) {
   const g = f.geometry;
   if (g.type === 'Point') return g.coordinates;
+  if (g.type === 'LineString' || g.type === 'MultiLineString') {
+    // Линия: средата на най-дългата ѝ част (по брой точки).
+    const line = g.type === 'LineString' ? g.coordinates : [...g.coordinates].sort((a, b) => b.length - a.length)[0];
+    return line[Math.floor(line.length / 2)];
+  }
   const ring = g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon'
     ? g.coordinates.map((p) => p[0]).sort((a, b) => b.length - a.length)[0] : g.coordinates;
   const n = ring.length;

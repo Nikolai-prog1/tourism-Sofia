@@ -552,6 +552,7 @@ async function toggleTheme(l) {
       if (!l.input.checked) return;
       TH.addThemeLayer(map, l, { atlas, beforeId: map.getLayer('context') ? 'context' : 'temple-hit', labelColor: C.label, halo: C.halo });
       placeModels.addLayer(l, atlas);
+      if (l.id === 'vitosha_lifti') scene.lifts.setData(l.data);
       themes.on.add(l.id);
     }, l.message);
   }

@@ -28,6 +28,7 @@
   --layer-routes: #0F0472;
   --layer-nature: #3E8E2E;
   --layer-info: #0060A8;
+  --layer-vitosha: #2E5E6E;
   --nav-h: 64px;
   --intro-w: clamp(22.5rem, 34vw, 34rem);
   --intro-pad: clamp(var(--space-lg), 3.2vw, var(--space-2xl));

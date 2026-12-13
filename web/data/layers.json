@@ -183,6 +183,54 @@
       ]
     },
     {
+      "id": "vitosha",
+      "title": "Витоша",
+      "color": "--layer-vitosha",
+      "source": "scripts/build_vitosha.py",
+      "layers": [
+        {
+          "id": "vitosha_hizhi",
+          "title": "Хижи и заслони",
+          "one": "Хижа или заслон",
+          "file": "vitosha_hizhi.geojson",
+          "geometry": "point",
+          "style": {
+            "icon": "hut"
+          }
+        },
+        {
+          "id": "vitosha_pisti",
+          "title": "Ски писти",
+          "one": "Ски писта",
+          "file": "vitosha_pisti.geojson",
+          "geometry": "line",
+          "style": {
+            "icon": "ski"
+          }
+        },
+        {
+          "id": "vitosha_marshruti",
+          "title": "Маршрути",
+          "one": "Маркиран маршрут",
+          "file": "vitosha_marshruti.geojson",
+          "geometry": "line",
+          "style": {
+            "icon": "hike"
+          }
+        },
+        {
+          "id": "vitosha_lifti",
+          "title": "Въжени линии и лифтове",
+          "one": "Лифт",
+          "file": "vitosha_lifti.geojson",
+          "geometry": "line",
+          "style": {
+            "icon": "lift"
+          }
+        }
+      ]
+    },
+    {
       "id": "info",
       "title": "Информация за туристи",
       "color": "--layer-info",
@@ -245,6 +293,14 @@
     "website": "Сайт",
     "kind": "Вид",
     "area": "Площ",
-    "trees": "Дървесни масиви"
+    "trees": "Дървесни масиви",
+    "elevation": "Надморска височина",
+    "beds": "Легла",
+    "status": "Състояние",
+    "difficulty": "Трудност",
+    "length": "Дължина",
+    "marking": "Маркировка",
+    "capacity": "Капацитет",
+    "seats": "Места в седалка"
   }
 }

@@ -65,8 +65,10 @@ export function templeCamera(b, height = 10, bearing = 0, view) {
   };
 }
 
-const POI_FIELDS = ['kind', 'area', 'trees', 'opening_hours', 'price_range', 'seating_capacity', 'district', 'public_transport'];
-const NARROW = new Set(['kind', 'area', 'seating_capacity', 'district']);
+const POI_FIELDS = ['kind', 'area', 'trees', 'opening_hours', 'price_range', 'seating_capacity', 'district', 'public_transport',
+  // слоят „Витоша“
+  'status', 'elevation', 'beds', 'length', 'difficulty', 'marking', 'capacity', 'seats'];
+const NARROW = new Set(['kind', 'area', 'seating_capacity', 'district', 'elevation', 'beds', 'length', 'difficulty', 'marking', 'capacity', 'seats']);
 
 /** Обект от тематичен слой. stops са спирките на маршрута му (за линия или спирка), at е точката му. */
 export function poiCard(l, f, { underground = false, fields = {}, stops = [], at, website } = {}) {
@@ -84,6 +86,7 @@ export function poiCard(l, f, { underground = false, fields = {}, stops = [], at
   const links = [];
   if (p.phone) links.push({ href: `tel:${p.phone.replace(/[^\d+]/g, '')}`, text: p.phone });
   if (p.email) links.push({ href: `mailto:${p.email}`, text: p.email });
+  if (safeUrl(p.osm)) links.push({ href: p.osm, text: 'В OpenStreetMap' });
   return {
     kind: p.line ? (l.id === 'marshruti' ? 'Туристически маршрут' : 'Поклоннически път')
       : underground ? 'Подземен обект' : l.one,

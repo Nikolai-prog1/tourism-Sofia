@@ -223,7 +223,9 @@ def validate(catalog, built):
             if not any(field in f["properties"] for l in g["layers"] for f in built.get(l["id"], {"features": []})["features"]):
                 errors.append(f"{g['id']}: полето за филтър {field} липсва в данните")
     known = set(catalog["fields"]) | {"name", "address", "description", "history", "note", "unnamed", "entrances", "route_id",
-                                       "route_name", "stop", "stops", "n", "route_description", "line"}
+                                       "route_name", "stop", "stops", "n", "route_description", "line",
+                                       # слоят „Витоша“ (build_vitosha.py): цвят на линията, връзка към OSM, 3D лифтовете
+                                       "color", "osm", "lift", "open", "pylons"}
     for lid, fc in built.items():
         for f in fc["features"]:
             extra = set(f["properties"]) - known
@@ -242,6 +244,10 @@ def main():
     built = {}
     for g in catalog["groups"]:
         for layer in g["layers"]:
+            if g.get("source"):
+                # Слоевете с друг скрипт (например build_vitosha.py) само се проверяват.
+                built[layer["id"]] = json.loads((OUT / layer["file"]).read_text(encoding="utf-8"))
+                continue
             src = args.data / "Layers" / layer["file"]
             fc = build_layer(src, layer)
             built[layer["id"]] = fc
@@ -249,6 +255,8 @@ def main():
         add_park_entrances(built["parkove"], built["parkove_vhodove"])
     for g in catalog["groups"]:
         for layer in g["layers"]:
+            if g.get("source"):
+                continue
             fc = built[layer["id"]]
             out = OUT / layer["file"]
             out.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
