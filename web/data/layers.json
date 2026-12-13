@@ -114,6 +114,7 @@
     {
       "id": "routes",
       "title": "Маршрути",
+      "hidden": true,
       "color": "--layer-routes",
       "filter": {
         "type": "select",

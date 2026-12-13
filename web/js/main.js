@@ -89,8 +89,23 @@ let transport;
 const transportModule = once(() => import('./transport.js'));
 const getTransport = once(async () => {
   const [{ createTransport }] = await Promise.all([transportModule(), mapReady]);
-  return (transport = createTransport(map, { Popup: maplibregl.Popup, status: $('#transit-status'), label: C.label, halo: C.halo }));
+  return (transport = createTransport(map, {
+    Popup: maplibregl.Popup, status: $('#transit-status'), label: C.label, halo: C.halo,
+    onLine: (r) => lineFinder?.show(r),
+  }));
 });
+// Търсачката на линии се зарежда с транспорта: при първото докосване на полето или включване на вид.
+let lineFinder;
+const getLineFinder = once(async () => {
+  const [{ createLineFinder }, t] = await Promise.all([import('./transit-finder.js'), getTransport()]);
+  lineFinder = createLineFinder({
+    input: $('#transit-q'), list: $('#transit-lines'), current: $('#transit-line'),
+    lines: (query) => t.lines(query), pick: pickLine, clear: () => t.clearLine(),
+  });
+  lineFinder.show(null);
+  return lineFinder;
+});
+$('#transit-q').addEventListener('focus', () => getLineFinder().then((f) => f.refresh()), { once: true });
 const nearby = async (host, access) => (await transportModule()).showNearby(host, access);
 
 const collection = (features = []) => ({ type: 'FeatureCollection', features });
@@ -307,6 +322,9 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
     });
   updateTemples();
   applyLayerToggles();
+  // Кадастралните сгради са включени от началото (сивите обеми; три сгради с фасади).
+  const context = $('[data-layer="context"]');
+  if (context.checked) loadToggle(context, () => loadCityContext(context)).then(applyLayerToggles);
   const band = () => [PLACES_ZOOM, ENTRANCES_ZOOM, FACADES_ZOOM].filter((zoom) => map.getZoom() >= zoom).length;
   let zoomBand = band();
   map.on('zoom', () => {
@@ -586,10 +604,33 @@ document.querySelectorAll('[data-transit]').forEach((input) => input.addEventLis
   if (!input.checked) {
     message($('#transit-load'));
     if (transport) await toggle(transport);
+    lineFinder?.refresh();
     return;
   }
   await loadToggle(input, async () => toggle(await getTransport()), $('#transit-load'));
+  if (input.dataset.transit !== 'live') (await getLineFinder()).refresh();
 }));
+
+/** Линия от търсачката: включва вида ѝ, оставя ярка само нея и я показва цялата. */
+async function pickLine(r) {
+  dismissIntro();
+  selection++;
+  const request = selection;
+  const input = $(`[data-transit="${r.mode}"]`);
+  if (!input.checked) {
+    input.checked = true;
+    await loadToggle(input, async () => (await getTransport()).toggleMode(r.mode, input), $('#transit-load'));
+    lineFinder?.refresh();
+  }
+  if (!input.checked) return;
+  const shown = await transport.selectLine(r.id);
+  if (!shown?.bounds || request !== selection) return;
+  if (state.poi) closePoi();
+  if (state.selected >= 0) closeDetail();
+  if (compact.matches) togglePanel(false);
+  flight.to({ bounds: shown.bounds, bearing: map.getBearing(), pitch: Math.min(map.getPitch(), 25), maxZoom: 16 },
+    { padding: mapPadding() });
+}
 
 /* ---------- взаимодействие с картата ---------- */
 let popup, parkPopup;
@@ -757,33 +798,6 @@ $('#map-home').addEventListener('click', async () => {
   transport?.hidePopup();
   intro?.reset();
   homeView();
-});
-$('#terrain-preview').addEventListener('click', async () => {
-  selection++;
-  revealMap();
-  await mapReady;
-  if (state.poi) closePoi();
-  if (state.selected >= 0) closeDetail();
-  transport?.hidePopup();
-  if (compact.matches) togglePanel(false);
-  const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
-  flight.to({ center: [23.33, 42.69], zoom: 9.7, bearing: 0, pitch: 55 },
-    { padding: { left, top: 85, right: 30, bottom: 30 } });
-});
-$('#city-facades-preview').addEventListener('click', async () => {
-  selection++;
-  revealMap();
-  await mapReady;
-  if (state.poi) closePoi();
-  if (state.selected >= 0) closeDetail();
-  if (compact.matches) togglePanel(false);
-  const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
-  const input = $('[data-layer="context"]');
-  $('[data-layer="models-3d"]').checked = input.checked = true;
-  await loadToggle(input, () => loadCityContext(input));
-  applyLayerToggles();
-  flight.to({ center: [23.32496, 42.69400], zoom: compact.matches ? 17.25 : 18.05,
-    bearing: 172, pitch: 53 }, { padding: { left, top: 84, right: 28, bottom: 32 } });
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || intro?.isOpen()) return;

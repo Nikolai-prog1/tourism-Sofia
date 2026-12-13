@@ -25,7 +25,11 @@ export async function loadThemes() {
     if (!site.underground) continue;
     for (const key of site.features) if (byId[key.split(':')[0]]) byId[key.split(':')[0]].hasUnderground = true;
   }
-  return { catalog, groups: catalog.groups, layers, byId, sites, on: new Set(), route: '' };
+  // Скритите групи (hidden в каталога, засега „Маршрути“) не са в панела, търсенето и въведението.
+  // Записите им остават в byId, за да работят местата (sites) и старите адреси към тях.
+  const groups = catalog.groups.filter((g) => !g.hidden);
+  const shown = layers.filter((l) => !l.group.hidden);
+  return { catalog, groups, layers: shown, byId, sites, on: new Set(), route: '' };
 }
 
 export const norm = (s) => s.toLowerCase().replace(/[„“”"'.,]/g, '');

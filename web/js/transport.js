@@ -1,5 +1,5 @@
 import { once, readJSON } from './data.js';
-import { metres } from './geom.js';
+import { boundsOf, metres } from './geom.js';
 import { decodeRealtime } from './gtfs-rt.js';
 
 const DATA = 'data/transport/';
@@ -39,12 +39,52 @@ const stopName = (name) => name.replace(/(^|[\s-])([\p{L}]+)/gu, (_, space, word
   space + (word.length <= 2 || ['НДК', 'ЦУМ', 'БАН', 'МБАЛ', 'НБУ', 'БНТ', 'ПЖИ', 'БНБ', 'ВМА'].includes(word)
     ? word : word[0] + word.slice(1).toLocaleLowerCase('bg')));
 
+// Номерата идват ту на латиница, ту на кирилица (12TM, 10ТМ): еднаквите на вид букви са една буква.
+const LOOKALIKE = { A: 'А', B: 'В', E: 'Е', K: 'К', M: 'М', H: 'Н', O: 'О', P: 'Р', C: 'С', T: 'Т', X: 'Х', Y: 'У' };
+export const lineKey = (text) => text.toLocaleUpperCase('bg').replace(/\s+/g, '').replace(/[ABEKMHOPCTXY]/g, (c) => LOOKALIKE[c]);
+
+/** „Надлез Надежда – Ж.к. Люлин 3“: крайните спирки на линията без повторенията на кръговите курсове. */
+export function lineTitle(r) {
+  const ends = [...new Set((r.longName || '').split(/\s+-\s+/).map((part) => part.trim()).filter(Boolean))];
+  return ends.map((end) => stopName(end).replace(/(^|\s)(Ж\.[Кк]\.|ПЛ\.|УЛ\.|Бул\.|БУЛ\.|Кв\.|КВ\.|НА)(?=\s|$)/gu,
+    (_, space, word) => space + word.toLocaleLowerCase('bg'))).join(' – ');
+}
+
+/**
+ * Линиите по номер или крайна спирка, подредени по вид транспорт и номер.
+ * Без заявка: всички линии на включените видове (shown). Със заявка: от всички видове,
+ * първо точният номер, после номерата, които започват така, после линиите с такава крайна спирка,
+ * накрая линиите през такава спирка (stops от network.json).
+ */
+export function matchLines(routes, query = '', shown = keys, stops = []) {
+  const q = lineKey(query.trim());
+  const place = query.trim().toLocaleLowerCase('bg');
+  const byPlace = place.length >= 2 && /\p{L}/u.test(place);
+  const via = new Set(byPlace ? stops.filter((s) => s.name.toLocaleLowerCase('bg').includes(place)).flatMap((s) => s.lines) : []);
+  const rank = (r) => {
+    if (!q) return shown.includes(r.mode) ? 0 : -1;
+    const name = lineKey(r.name), short = r.mode === 'metro' ? name.replace(/^М/, '') : name;
+    if (name === q || short === q) return 0;
+    if (name.startsWith(q) || short.startsWith(q)) return 1;
+    if (byPlace && [r.longName, ...(r.destinations ?? [])].some((s) => s?.toLocaleLowerCase('bg').includes(place))) return 2;
+    return -1;
+  };
+  return Object.entries(routes).map(([id, r]) => ({ id, ...r, rank: rank(r) }))
+    .map((r) => (r.rank < 0 && via.has(r.id) ? { ...r, rank: 3 } : r)).filter((r) => r.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || keys.indexOf(a.mode) - keys.indexOf(b.mode) || byLine.compare(a.name, b.name)
+      || lineTitle(a).localeCompare(lineTitle(b), 'bg'));
+}
+
+export const modeName = (mode) => modes[mode][0];
+export const modeColor = (mode) => modes[mode][1];
+export const badgeText = (r) => r.mode === 'metro' ? r.name.replace(/^М/, 'M').replace(/^(?=\d)/, 'M') : r.name;
+
 function badges(routes, lines) {
   const box = el('span', '', 'transit-badges');
   for (const id of [...lines].sort((a, b) => keys.indexOf(routes[a].mode) - keys.indexOf(routes[b].mode)
     || byLine.compare(routes[a].name, routes[b].name))) {
     const r = routes[id];
-    const badge = el('span', r.mode === 'metro' ? r.name.replace(/^М/, 'M').replace(/^(?=\d)/, 'M') : r.name, 'transit-badge');
+    const badge = el('span', badgeText(r), 'transit-badge');
     badge.style.setProperty('--mode', modes[r.mode][1]);
     badge.title = `${modes[r.mode][0]} ${r.name}`;
     box.append(badge);
@@ -127,8 +167,9 @@ function pollRealtime(channel, receive, interval = 25000) {
   return () => { pause(); document.removeEventListener('visibilitychange', visibility); };
 }
 
-export function createTransport(map, { Popup, status, label, halo }) {
+export function createTransport(map, { Popup, status, label, halo, onLine = () => {} }) {
   const active = new Set();
+  let selected = ''; // избраната от търсачката линия: само тя е ярка и само нейните спирки се виждат
   let data, live = false, popup, stopPopup, vehiclePopup, stopPositions, stopArrivals;
   let vehicleFeatures = new Map(), vehicleFrame = 0;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -156,6 +197,7 @@ export function createTransport(map, { Popup, status, label, halo }) {
     const source = map.getSource(stopId);
     if (!source) return;
     source.setData(collection(visible ? data.stops.flatMap((s) => {
+      if (selected) return s.lines.includes(selected) ? [feature(s.at, { stop: s.id, mode: data.routes[selected].mode, label: stopName(s.name) })] : [];
       const mode = [...keys].reverse().find((key) => active.has(key) && s.lines.some((id) => data.routes[id].mode === key));
       return mode ? [feature(s.at, { stop: s.id, mode, label: stopName(s.name) })] : [];
     }) : []));
@@ -172,6 +214,45 @@ export function createTransport(map, { Popup, status, label, halo }) {
     popup = null;
     previous?.remove();
     return open;
+  }
+  // Избраната линия е отгоре и по-дебела, другите линии на същите видове остават бледи за ориентир.
+  function highlight() {
+    const on = ['==', ['get', 'route'], selected];
+    const width = (thin, thick) => selected ? ['case', on, thick, thin] : thin;
+    for (const mode of keys) for (const id of [routeId(mode), routeId(mode) + '-approx']) {
+      if (!map.getLayer(id)) continue;
+      map.setPaintProperty(id, 'line-opacity', selected ? ['case', on, 1, 0.12] : 0.85);
+      map.setPaintProperty(id, 'line-width', ['interpolate', ['linear'], ['zoom'], 10, width(1.6, 3.2), 15, width(3.8, 7)]);
+      map.setLayoutProperty(id, 'line-sort-key', selected ? ['case', on, 1, 0] : 0);
+    }
+  }
+  function clearLine() {
+    if (!selected) return;
+    selected = '';
+    highlight();
+    stops();
+    onLine(null);
+  }
+  /** Показва една линия; видът ѝ трябва да е включен. Връща линията и обхвата ѝ за камерата. */
+  async function selectLine(id) {
+    await sourceData();
+    const r = data.routes[id];
+    if (!r || !active.has(r.mode)) return null;
+    const paths = await shapes[r.mode]();
+    const path = paths.features.find((f) => f.properties.route === id);
+    const at = data.stops.filter((s) => s.lines.includes(id)).map((s) => s.at);
+    hidePopup();
+    selected = id;
+    highlight();
+    stops();
+    const route = { id, ...r, title: lineTitle(r), stops: at.length, path: !!path };
+    onLine(route);
+    return { ...route, bounds: path ? boundsOf(path.geometry.coordinates) : at.length ? boundsOf(at) : null };
+  }
+  /** Линиите за търсачката (matchLines) с включените в момента видове. */
+  async function lines(query) {
+    await sourceData();
+    return matchLines(data.routes, query, keys.filter((mode) => active.has(mode)), data.stops);
   }
   async function toggleMode(mode, input) {
     const id = routeId(mode);
@@ -192,6 +273,8 @@ export function createTransport(map, { Popup, status, label, halo }) {
     if (input.checked) active.add(mode); else active.delete(mode);
     visibility(id, input.checked);
     visibility(id + '-approx', input.checked);
+    if (!input.checked && selected && data.routes[selected].mode === mode) clearLine();
+    highlight();
     stops();
     if (!input.checked) hidePopup();
   }
@@ -347,5 +430,5 @@ export function createTransport(map, { Popup, status, label, halo }) {
     p.setLngLat(stop || isVehicle ? hit.geometry.coordinates : e.lngLat).setDOMContent(body).addTo(map);
     p.on('close', () => { if (p === popup) { popup = null; hidePopup(); } });
   }
-  return { toggleMode, toggleLive, hitAt, show, hidePopup };
+  return { toggleMode, toggleLive, hitAt, show, hidePopup, lines, selectLine, clearLine, selected: () => selected };
 }
