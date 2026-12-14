@@ -120,6 +120,22 @@ test('Света София заема едно и също място по це
   assert.equal(onMap.userData.height, 22);
 });
 
+test('Руската църква заема едно и също място в слоя с храмовете и по началото на атласа', async () => {
+  const { footprint } = sites.place('t:2758', atlas);
+  const temple = read('data/hramove.json').features.find((entry) => entry.id === 2758);
+  const { buildTemple } = await import(new URL('js/temple.js', web));
+  const { build } = await detailed['t:2758']();
+  const project = metresFrom(footprint.at);
+  const { centroid, rings } = temple.building;
+  const onMap = buildTemple(rings[0].map(metresFrom(centroid)), temple);
+  onMap.position.set(...project(centroid), 0);
+  const mapBox = new THREE.Box3().setFromObject(onMap, true);
+  const atlasBox = new THREE.Box3().setFromObject(build(footprint, project), true);
+  assert.ok(mapBox.min.distanceTo(atlasBox.min) < 0.01, `разлика ${mapBox.min.distanceTo(atlasBox.min)}`);
+  assert.ok(mapBox.max.distanceTo(atlasBox.max) < 0.01, `разлика ${mapBox.max.distanceTo(atlasBox.max)}`);
+  assert.ok(onMap.userData.height > 30);
+});
+
 for (const [key, load] of Object.entries(detailed)) {
   test(`подробен модел ${key}`, async () => {
     const place = sites.place(key, atlas);
