@@ -1,4 +1,4 @@
-// Куполи, барабани, сводове и камбанария на храм-паметника „Св. Александър Невски“.
+// Куполи, барабани, сводове, апсиди и камбанария на храм-паметника „Св. Александър Невски“.
 // Всичко е в оста на храма (nevsky.js): +x към олтара, +y на север, +z нагоре, метри.
 // Ъглите в плана са от +x обратно на часовника.
 import * as THREE from 'three';
@@ -22,10 +22,6 @@ export function place(P, mat, geometry, x, y, z, angle = 0, scale = 1) {
   const s = Array.isArray(scale) ? scale : [scale, scale, scale];
   P.add(mat, geometry, new THREE.Matrix4().makeTranslation(x, y, z)
     .multiply(new THREE.Matrix4().makeRotationZ(angle)).scale(new THREE.Vector3(...s)));
-}
-
-function own(P, mat, geometry, x, y, z) {
-  P.own(mat, geometry, new THREE.Matrix4().makeTranslation(x, y, z));
 }
 
 /** Стена, допирателна към окръжност (x, y, r) при ъгъл a; външната страна гледа навън. */
@@ -81,10 +77,12 @@ export const DOME = [[1, 0], [1, 0.06], [0.985, 0.22], [0.94, 0.42], [0.85, 0.6]
 
 /**
  * Купол или полукупол: лист върху тяло на въртене и ребра по меридианите.
- * from/span ограничават обхвата (полукуполите над апсидите и раменете на кръста).
+ * from/span ограничават обхвата (полукуполите над апсидите и раменете на кръста);
+ * stretch удължава купола по y (полукупол над правоъгълно крило).
  */
-export function dome(P, mat, x, y, z, r, rise, { ribs = 16, rib = 'edge', from = 0, span = tau, profile = DOME } = {}) {
-  own(P, mat, turn(profile.map(([a, b]) => [a * r, b * rise]), from, span, Math.max(12, Math.round(56 * span / tau))), x, y, z);
+export function dome(P, mat, x, y, z, r, rise, { ribs = 16, rib = 'edge', from = 0, span = tau, profile = DOME, stretch = 1 } = {}) {
+  P.own(mat, turn(profile.map(([a, b]) => [a * r, b * rise]), from, span, Math.max(12, Math.round(56 * span / tau))),
+    new THREE.Matrix4().makeTranslation(x, y, z).scale(new THREE.Vector3(1, stretch, 1)));
   const whole = span >= tau - 1e-6;
   const count = whole ? ribs : Math.round(ribs * span / tau) + 1;
   for (let i = 0; i < count; i++) {
@@ -92,20 +90,27 @@ export function dome(P, mat, x, y, z, r, rise, { ribs = 16, rib = 'edge', from =
     const [c, s] = [Math.cos(a), Math.sin(a)];
     for (let k = 1; k < profile.length - 1; k++) {
       const [r0, h0] = profile[k - 1], [r1, h1] = profile[k];
-      P.rod(rib, [x + c * (r0 * r + 0.04), y + s * (r0 * r + 0.04), z + h0 * rise],
-        [x + c * (r1 * r + 0.04), y + s * (r1 * r + 0.04), z + h1 * rise], Math.max(0.04, r * 0.0075));
+      P.rod(rib, [x + c * (r0 * r + 0.04), y + s * (r0 * r + 0.04) * stretch, z + h0 * rise],
+        [x + c * (r1 * r + 0.04), y + s * (r1 * r + 0.04) * stretch, z + h1 * rise], Math.max(0.04, r * 0.0075));
     }
   }
 }
 
-/** Кръгъл профил по окръжност (пояс, корниз, цокъл). */
-export function ring(P, mat, x, y, z, profile, from = 0, span = tau) {
-  own(P, mat, turn(profile, from, span, Math.max(12, Math.round(56 * span / tau))), x, y, z);
+/** Стена по профила на полукупол върху стената f: затваря гърба му там, където стърчи. */
+export function domeBack(f, u, z, r, rise, o = -0.3, depth = 0.3) {
+  f.panel('stone', [...DOME.map(([a, b]) => [u + a * r, z + b * rise]),
+    ...DOME.slice(0, -1).reverse().map(([a, b]) => [u - a * r, z + b * rise])], o, depth);
+}
+
+/** Кръгъл профил по окръжност (пояс, корниз, цокъл); stretch го удължава по y като dome. */
+export function ring(P, mat, x, y, z, profile, from = 0, span = tau, stretch = 1) {
+  P.own(mat, turn(profile, from, span, Math.max(12, Math.round(56 * span / tau))),
+    new THREE.Matrix4().makeTranslation(x, y, z).scale(new THREE.Vector3(1, stretch, 1)));
 }
 
 /**
  * Барабан с арковидни прозорци, колонки между тях и „кокошници“ по горния ръб:
- * малки арки с медна обшивка, които правят зъбчатия силует под купола.
+ * малки арки с обшивка (медна или бяла), които правят зъбчатия силует под купола.
  */
 export function drum(P, x, y, z, r, h, n, { from = 0, span = tau, win = 0.5, crown = 'copper', wall = 'stone', skirt = 0 } = {}) {
   ring(P, wall, x, y, z - skirt, [[r, 0], [r, h + skirt]], from, span);
@@ -123,7 +128,8 @@ export function drum(P, x, y, z, r, h, n, { from = 0, span = tau, win = 0.5, cro
     const kw = Math.min(2 * r * Math.sin(step / 2) * 0.92, w + 1.4);
     f.arch('stone', f.mid, z + h - 0.3, kw, kw / 2 + 0.25, -0.12, 0.32);
     arcBand(f, crown, f.mid, z + h - 0.05, kw / 2 - 0.02, kw / 2 + 0.16, -0.14, 0.42);
-    arcBand(f, 'ivory', f.mid, z + h - 0.05, kw / 2 - 0.3, kw / 2 - 0.12, 0.08, 0.1);
+    // При бяла обшивка вътрешният пояс е в сянка, за да личи профилът на архиволтата.
+    arcBand(f, crown === 'ivory' ? 'shade' : 'ivory', f.mid, z + h - 0.05, kw / 2 - 0.3, kw / 2 - 0.12, 0.08, 0.1);
   }
   for (let i = span >= tau - 1e-6 ? 0 : 1; i < n; i++) {
     const a = from + step * i;
@@ -141,64 +147,94 @@ export function crownDome(P, x, y, z, r, rise, crossSize, mat = 'gold', ribs = 1
   cross(P, mat, x, y, top + r * 0.15, crossSize);
 }
 
-/** Полуцилиндричен свод по оста axis ('x' или 'y'), от from до to, с фалцове по дължината. */
-export function vault(P, mat, axis, c, from, to, z, r, thick = 0.3) {
-  const n = 24;
-  const pts = [
-    ...Array.from({ length: n + 1 }, (_, i) => [(r + thick) * Math.cos(Math.PI * i / n), (r + thick) * Math.sin(Math.PI * i / n)]),
-    ...Array.from({ length: n + 1 }, (_, i) => [r * Math.cos(Math.PI * (n - i) / n), r * Math.sin(Math.PI * (n - i) / n)]),
-  ];
-  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))),
+/**
+ * Тяло по оста x от from до to със сечение section: [[y, z], ...] в равнина x = const.
+ * Матрицата праща x на формата в y, y на формата в z и дълбочината в x.
+ */
+export function along(P, mat, section, from, to) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(section.map(([a, b]) => new THREE.Vector2(a, b))),
     { depth: to - from, bevelEnabled: false, curveSegments: 1 });
-  const m = axis === 'x'
-    ? new THREE.Matrix4().set(0, 0, 1, from, 1, 0, 0, c, 0, 1, 0, z, 0, 0, 0, 1)
-    : new THREE.Matrix4().set(1, 0, 0, c, 0, 0, 1, from, 0, 1, 0, z, 0, 0, 0, 1);
-  P.own(mat, g, m);
-  const seams = Math.round(Math.PI * r / 0.85);
-  for (let i = 1; i < seams; i++) {
-    const t = Math.PI * i / seams, s = (r + thick + 0.03) * Math.cos(t), h = z + (r + thick + 0.03) * Math.sin(t);
-    const a = axis === 'x' ? [from, c + s, h] : [c + s, from, h];
-    const b = axis === 'x' ? [to, c + s, h] : [c + s, to, h];
-    P.rod('edge', a, b, 0.045);
+  P.own(mat, g, new THREE.Matrix4().set(0, 0, 1, from, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1));
+}
+
+/** Фалцове напреко на покрив по оста x: профилът [[y, z], ...] се повтаря през step. */
+export function seams(P, profile, from, to, step = 0.9, lift = 0.03) {
+  const n = Math.max(1, Math.round((to - from) / step));
+  for (let i = 1; i < n; i++) {
+    const x = from + (to - from) * i / n;
+    for (let k = 1; k < profile.length; k++) {
+      const [y0, z0] = profile[k - 1], [y1, z1] = profile[k];
+      P.rod('edge', [x, y0, z0 + lift], [x, y1, z1 + lift], 0.04);
+    }
   }
 }
 
 /**
- * Камбанарията: кръгла беседка с осем арки на сдвоени колони, камбани вътре,
- * корниз с кокошници и позлатен купол. z е горната страна на квадратната кула.
+ * Сегментен свод по оста x с половин ширина half: от петата z до билото z + rise,
+ * с дебелина thick. Връща профила на горната повърхност (за фалцовете).
  */
-export function belfry(P, x, y, z, r) {
-  ring(P, 'ivory', x, y, z, [[r + 0.5, 0], [r + 0.5, 0.25], [r + 0.3, 0.4], [r + 0.3, 0.75], [r, 0.8], [0.01, 0.8]]);
-  const floor = z + 0.8, spring = floor + 3.3, top = spring + 1.3;
-  // Тъмна вътрешност, в която висят камбаните.
-  ring(P, 'dark', x, y, floor, [[0.5, 0], [0.5, top - floor], [r - 0.35, top - floor]]);
-  for (const [a, size, d] of [[0, 1.25, 1.75], [Math.PI / 2, 0.95, 1.85], [Math.PI, 1.05, 1.8], [-Math.PI / 2, 0.95, 1.85]]) {
-    place(P, 'bronze', bell, x + d * Math.cos(a), y + d * Math.sin(a), spring - 0.4 - size, 0, [size, size, size]);
-    P.rod('dark', [x + d * Math.cos(a), y + d * Math.sin(a), spring - 0.4], [x + d * Math.cos(a), y + d * Math.sin(a), top - 0.1], 0.05);
+export function barrel(P, mat, from, to, half, z, rise, thick = 0.25, n = 20) {
+  const R = (half * half + rise * rise) / (2 * rise), zc = z + rise - R, a = Math.asin(half / R);
+  const arc = (r) => Array.from({ length: n + 1 }, (_, i) => {
+    const t = Math.PI / 2 - a + 2 * a * i / n;
+    return [r * Math.cos(t), zc + r * Math.sin(t)];
+  });
+  const top = arc(R + thick);
+  along(P, mat, [...top, ...arc(R).reverse()], from, to);
+  return top;
+}
+
+/**
+ * Камбанарията: осмостенен фенер върху осмостенен цокъл. Всяка стена има арка между плътни
+ * стълбове с колонки, над нея кокошник с бяла архиволта и златна обшивка; между кокошниците
+ * слиза позлатеният купол. base е горната страна на кулата, sill е первазът на арките,
+ * r е разстоянието от оста до стените на фенера.
+ */
+export function belfry(P, x, y, base, sill, r) {
+  const n = 8, side = 2 * r * Math.tan(Math.PI / n), w = side * 0.47, spring = sill + 2.6, kc = spring + 0.7;
+  const kw = side * 0.92, octagon = (a) => Array.from({ length: n }, (_, i) => {
+    const t = Math.PI / n + tau * i / n, R = a / Math.cos(Math.PI / n);
+    return [x + R * Math.cos(t), y + R * Math.sin(t)];
+  });
+  // Цокълът: осмостен с вдлъбнато поле на всяка стена и корниз под парапета.
+  const plinth = r + 0.3;
+  P.prism('stone', [octagon(plinth)], base, sill - 0.5 - base);
+  for (let i = 0; i < n; i++) {
+    const f = around(P, x, y, plinth, Math.PI + tau * i / n, 2 * plinth * Math.tan(Math.PI / n));
+    f.box('shade', f.mid, 0.02, base + 0.4, f.length * 0.62, 0.04, sill - base - 2.2);
+    for (const [mat, dz, out, h] of [['ivory', 0, 0.18, 0.18], ['shade', 0.18, 0.1, 0.1], ['stone', 0.28, 0.3, 0.24], ['ivory', 0.52, 0.42, 0.12]]) {
+      f.box(mat, f.mid, out / 2, sill - 1.15 + dz, f.length + out * 0.8, out, h);
+    }
   }
-  const n = 8, w = 2 * r * Math.sin(Math.PI / n) * 0.66;
+  // Тъмната вътрешност с камбаните; през арките се вижда тъмно, както на снимките.
+  ring(P, 'dark', x, y, sill - 0.5, [[0.01, 0], [r - 0.62, 0], [r - 0.62, kc - sill + 0.5], [0.01, kc - sill + 0.5]]);
+  for (const [a, size, d] of [[0, 1.15, 1.6], [Math.PI / 2, 0.9, 1.7], [Math.PI, 1.0, 1.65], [-Math.PI / 2, 0.9, 1.7]]) {
+    place(P, 'bronze', bell, x + d * Math.cos(a), y + d * Math.sin(a), spring - 0.3 - size, 0, [size, size, size]);
+    P.rod('dark', [x + d * Math.cos(a), y + d * Math.sin(a), spring - 0.3], [x + d * Math.cos(a), y + d * Math.sin(a), kc], 0.05);
+  }
   for (let i = 0; i < n; i++) {
     const a = Math.PI + tau * i / n;
-    const f = around(P, x, y, r, a, 2 * r * Math.sin(Math.PI / n) + 0.25);
-    // Парапет с плътни плочи и арка с профилирана архиволта.
-    f.box('stone', f.mid, -0.1, floor, w + 0.1, 0.4, 0.9);
-    f.box('ivory', f.mid, -0.1, floor + 0.9, w + 0.3, 0.55, 0.14);
-    spandrel(f, 'stone', f.mid, spring, w, top + 0.4, -0.35, 0.6);
-    arcBand(f, 'ivory', f.mid, spring, w / 2, w / 2 + 0.22, 0.25, 0.14);
-    for (const s of [-1, 1]) {
-      const b = a + s * Math.PI / n;
-      for (const k of [-1, 1]) {
-        const c = b + k * 0.075;
-        place(P, 'ivory', shaft, x + Math.cos(c) * (r - 0.05), y + Math.sin(c) * (r - 0.05), floor + 1.04, 0, [0.9, 0.9, spring - floor - 1.2]);
-      }
+    const f = around(P, x, y, r, a, side + 0.04), m = f.mid, L = f.length, pw = (L - w) / 2;
+    // Парапет, два стълба и стената над арката до кокошника.
+    f.box('stone', m, -0.3, sill - 0.5, L, 0.6, 0.5);
+    f.box('ivory', m, 0.06, sill - 0.12, w + 0.3, 0.36, 0.12);
+    for (const k of [-1, 1]) f.box('stone', m + k * (w / 2 + pw / 2), -0.3, sill, pw, 0.6, spring - sill);
+    const arc = (u0, rad, zc, from, to, steps = 14) => Array.from({ length: steps + 1 }, (_, j) => {
+      const t = from + (to - from) * j / steps;
+      return [u0 + rad * Math.cos(t), zc + rad * Math.sin(t)];
+    });
+    f.panel('stone', [[0, spring], ...arc(m, w / 2, spring, Math.PI, 0), [L, spring], [L, kc],
+      ...arc(m, kw / 2, kc, 0, Math.PI), [0, kc]], -0.6, 0.6);
+    arcBand(f, 'ivory', m, spring, w / 2, w / 2 + 0.2, 0, 0.12);
+    // Кокошникът: бяла архиволта с вдлъбнат вътрешен пояс; отгоре го обвива златото на купола
+    // (снимки 01, 10 и 11).
+    arcBand(f, 'ivory', m, kc, kw / 2 - 0.06, kw / 2 + 0.1, -0.62, 0.8);
+    arcBand(f, 'gold', m, kc, kw / 2 + 0.1, kw / 2 + 0.24, -0.62, 0.84);
+    arcBand(f, 'shade', m, kc, kw / 2 - 0.34, kw / 2 - 0.16, 0, 0.08);
+    for (const k of [-1, 1]) {
+      const [px, py] = f.point(m + k * (w / 2 + 0.14), 0.1);
+      place(P, 'ivory', shaft, px, py, sill, 0, [0.75, 0.75, spring - sill]);
     }
-    // Кокошник над всяка арка.
-    const kw = 2 * r * Math.sin(Math.PI / n) * 0.95;
-    f.arch('stone', f.mid, top + 0.35, kw, kw / 2 + 0.2, -0.3, 0.5);
-    arcBand(f, 'gold', f.mid, top + 0.55, kw / 2 - 0.02, kw / 2 + 0.14, -0.32, 0.58);
   }
-  // Пълнежът зад плоските чела на арките, за да няма процепи между тях.
-  ring(P, 'stone', x, y, spring + w / 2 + 0.1, [[r - 0.2, 0], [r - 0.2, top + 0.4 - spring - w / 2 - 0.1]]);
-  ring(P, 'ivory', x, y, top, [[r + 0.05, 0], [r + 0.35, 0.18], [r + 0.42, 0.42], [r + 0.2, 0.55], [r, 0.6]]);
-  crownDome(P, x, y, top + 0.75, r * 0.98, r * 0.7, 0.75);
+  crownDome(P, x, y, kc - 0.1, r - 0.35, 4.3, 0.6);
 }

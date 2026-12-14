@@ -2,18 +2,25 @@
 //
 // Ос по дължината на храма (−10° от изток): +x към олтара, +y на север, +z нагоре, метри от
 // footprint.at. Контурът (node scripts/dev/plan.mjs t:2276) е 76,5 × 65 м: притвор и стълбище
-// на запад при x = −36,8, полукръгла апсида до x = 39,7, ниски галерии до y = ±25…27.
+// на запад при x = −36,8, обход около апсидата до x = 39,7, ниски галерии до y = ±25…27.
 //
-// Обемите отдолу нагоре: галерии с ъглови павилиони → кораб с покрив над страничните
-// нефове → кръст от четири полуцилиндрични свода → четири полубарабана с полукуполи около
-// средокръстието → барабан с 16 прозореца и златен купол. Отпред са портикът с три арки и
-// камбанарията. Височините са по снимки 01, 02 и 05 в object-photos (до кръста на купола
-// ≈ 45 м, на камбанарията ≈ 51 м); детайлите на фасадите са приблизителни.
+// Обемите отдолу нагоре: галерии с обход около апсидата и ниски ъглови павилиони → притвор
+// с три арки между два пилона → западен блок с фронтон, рамене и полукуполи → горна кула
+// с кулички и камбанария → кораб: странични нефове с извити покриви, светлинник с аркада
+// и сегментен свод → северно и южно рамо с големи арки → средокръстие с ъглови кули,
+// полубарабани, барабан и златен купол → източно рамо, главна и странични апсиди.
+//
+// Височините са от снимки с възстановена камера и от рендери, наложени върху тях (снимки 03, 11
+// и 12): подът на притвора е 1,4 м, корнизът на галериите 6,7 м, на западния блок 22,4 м, на
+// кулата 33,8 м; арките на камбанарията са от 37,9 м, кръстът ѝ ≈ 47,3 м; върхът на златния
+// купол е 43,1 м, кръстът му ≈ 46,7 м. Детайлите на фасадите са приблизителни.
 import * as THREE from 'three';
 import { Parts, bays, outline } from './kit.js';
 import { hip } from '../theatre-roofs.js';
 import { metresFrom } from '../frame.js';
-import { DOME, arcBand, around, belfry, cross, crownDome, dome, drum, place, ring, spandrel, vault } from './nevsky-domes.js';
+import {
+  along, arcBand, around, barrel, belfry, cross, crownDome, dome, domeBack, drum, place, ring, seams,
+} from './nevsky-domes.js';
 
 const AXIS = -10;
 // Началото на оста: footprint.at на записа в кадастралния атлас. На картата храмовете се
@@ -33,16 +40,27 @@ const palette = {
 
 const sides = [-1, 1];
 const FL = 1.4; // подът на храма над площада
-const GH = 8.2; // височина на галериите
+const GH = 6.0; // стените на галериите; корнизът стига 6,7 м
 const X0 = 8.7; // средокръстието: срещу страничните стълбища в контура
 const C = 9.5; // половината от квадрата под барабана
-const ARM = 8; // радиус на сводовете на кръста
-const SPRING = 11.8; // пета на сводовете
-const VAULT_TOP = SPRING + ARM + 0.3;
+const ARM = 8; // половината от ширината на рамената на кръста
+const ARMTOP = 15.6; // корнизът на рамената; над него са полубарабаните
+const T = -21.4; // оста на кулата и камбанарията
+const TW = 4.75; // половината от ширината на горната кула (9,5 м по снимка 12)
+const SH = 22.4; // корнизът на западния блок и петата на полукуполите до кулата
+const NAVE = 9.5; // стената на светлинника над кораба
+const AISLE = 17; // стената на страничните нефове
+const AP = 28.5; // центърът на главната апсида и на обхода около нея
+const AMB = 11.2; // външният радиус на обхода (по контура)
 
-// Контурът на галериите (северната половина от запад на изток, южната е огледална).
+// Контурът на галериите: северната половина от запад на изток, с дъгата на обхода до оста.
 const GALLERY = [[-24.4, 11.7], [-24.4, 24.8], [-2.3, 24.8], [-2.3, 27], [19.7, 27], [19.7, 24],
-  [25.2, 23.8], [29.9, 21.2], [32.3, 16.6], [32.5, 11]];
+  [25.2, 23.8], [29.9, 21.2], [32.3, 16.6], [32.5, 11],
+  ...Array.from({ length: 9 }, (_, i) => {
+    const a = Math.asin(10.2 / AMB) * (1 - i / 8);
+    return [AP + AMB * Math.cos(a), AMB * Math.sin(a)];
+  })];
+const RING = [...GALLERY, ...GALLERY.slice(0, -1).reverse().map(([x, y]) => [x, -y])];
 
 // Малките арки под корнизите (ломбардски фриз): една обща геометрия.
 const lombard = (() => {
@@ -76,7 +94,7 @@ function uAt(f, [x, y]) {
   return (x - f.origin[0]) * f.t[0] + (y - f.origin[1]) * f.t[1];
 }
 
-// Стъпалният корниз: зъбци, профилиран камък, плоча с медна обшивка.
+// Стъпалният корниз: зъбци, профилиран камък, плоча с медна обшивка (горе на z + 0,79).
 function cornice(f, z, from = 0, to = f.length, extra = 0) {
   const u = (from + to) / 2;
   for (const [mat, dz, out, h] of [['ivory', 0, 0.2, 0.2], ['shade', 0.2, 0.12, 0.12], ['stone', 0.32, 0.36, 0.26],
@@ -104,6 +122,42 @@ function crossRelief(f, u, z, s) {
   }
 }
 
+/** Висок тесен кръст в релеф (отстрани на фронтона), от z до z + h. */
+function tallCross(f, u, z, h) {
+  f.box('ivory', u, 0.07, z, 0.22, 0.14, h);
+  f.box('ivory', u, 0.07, z + h * 0.64, h * 0.36, 0.14, 0.2);
+  for (const [du, dz] of [[0, -0.05], [0, h - 0.2], [-h * 0.18, h * 0.64 - 0.02], [h * 0.18, h * 0.64 - 0.02]]) {
+    f.box('ivory', u + du, 0.1, z + dz, 0.34, 0.16, 0.25);
+  }
+}
+
+/** Резбован фриз: вдлъбнато поле с бяла рамка и розети. */
+function ornament(f, u, z, w, h) {
+  f.box('shade', u, 0.02, z, w, 0.06, h);
+  for (const dz of [-0.1, h]) f.box('ivory', u, 0.07, z + dz, w + 0.2, 0.14, 0.1);
+  for (const s of sides) f.box('ivory', u + s * (w / 2 + 0.05), 0.07, z, 0.1, 0.14, h);
+  const n = Math.max(2, Math.round(w / (h * 0.9)));
+  for (let i = 0; i < n; i++) {
+    const v = u - w / 2 + (i + 0.5) * w / n;
+    arcBand(f, 'ivory', v, z + h / 2, h * 0.2, h * 0.32, 0.04, 0.08, 0, Math.PI * 2, 12);
+    f.box('ivory', v, 0.07, z + h / 2 - 0.07, 0.14, 0.1, 0.14);
+  }
+}
+
+/** Правоъгълна плоча с рамка (страничните пилони на притвора). */
+function plaque(f, u, z, w, h) {
+  f.box('shade', u, 0.02, z, w, 0.06, h);
+  for (const dz of [-0.15, h]) f.box('ivory', u, 0.07, z + dz, w + 0.3, 0.14, 0.15);
+  for (const s of sides) f.box('ivory', u + s * (w / 2 + 0.075), 0.07, z, 0.15, 0.14, h);
+}
+
+/** Икона в рамка (западната страна на кулата). */
+function icon(f, u, z) {
+  f.box('ivory', u, 0.06, z, 2.0, 0.12, 2.6);
+  f.box('mosaic', u, 0.12, z + 0.2, 1.6, 0.06, 2.2);
+  f.box('gold', u, 0.15, z + 0.65, 0.8, 0.04, 1.3);
+}
+
 /** Арковиден прозорец с бяла рамка, перваз и колонки отстрани. */
 function arched(f, u, z, w, h, cols = true) {
   f.arch('shade', u, z - 0.14, w + 0.6, h + 0.42, 0, 0.05);
@@ -129,8 +183,21 @@ function group(f, u, z, w, h, n = 2) {
   f.box('ivory', u, 0.2, z - 0.32, 2 * half + 0.3, 0.4, 0.2);
 }
 
-/** Портал: дървена врата с бронзови пояси, мозаечен тимпан и профилирана архиволта. */
-function door(f, u, z, w, h) {
+/** Петорен прозорец в челото на рамо: три високи в средата, по един по-нисък отстрани. */
+function quintet(f, u, z) {
+  f.box('shade', u, 0.02, z - 0.1, 6.6, 0.04, 4.6);
+  for (const [du, w, h] of [[-2.65, 0.9, 3.7], [-1.32, 1.0, 4.6], [0, 1.0, 4.8], [1.32, 1.0, 4.6], [2.65, 0.9, 3.7]]) {
+    arched(f, u + du, z, w, h, false);
+  }
+  for (const du of [-1.98, -0.66, 0.66, 1.98]) f.column('ivory', u + du, 0.2, z, 0.1, 3.9);
+  f.box('ivory', u, 0.2, z - 0.32, 7.0, 0.4, 0.2);
+}
+
+/**
+ * Портал: дървена врата с бронзови пояси, мозаечен тимпан и профилирана архиволта.
+ * frame са материалите на архиволтата (в сянката на притвора са по-тъмни).
+ */
+function door(f, u, z, w, h, frame = ['ivory', 'stone']) {
   const spring = z + h;
   f.box('dark', u, 0.01, z, w + 0.1, 0.04, h);
   for (const s of sides) {
@@ -139,11 +206,29 @@ function door(f, u, z, w, h) {
   }
   arcBand(f, 'mosaic', u, spring, 0.01, w / 2, 0, 0.06);
   arcBand(f, 'gold', u, spring, w / 2 - 0.12, w / 2, 0.06, 0.04);
-  f.box('ivory', u, 0.1, spring - 0.12, w + 0.2, 0.2, 0.2);
-  for (const [r0, r1, mat, o] of [[w / 2, w / 2 + 0.25, 'ivory', 0.2], [w / 2 + 0.25, w / 2 + 0.55, 'stone', 0.32], [w / 2 + 0.55, w / 2 + 0.75, 'ivory', 0.24]]) {
+  f.box(frame[0], u, 0.1, spring - 0.12, w + 0.2, 0.2, 0.2);
+  for (const [r0, r1, mat, o] of [[w / 2, w / 2 + 0.25, frame[0], 0.2], [w / 2 + 0.25, w / 2 + 0.55, frame[1], 0.32], [w / 2 + 0.55, w / 2 + 0.75, frame[0], 0.24]]) {
     arcBand(f, mat, u, spring, r0, r1, 0, o);
     for (const s of sides) f.box(mat, u + s * (r0 + r1) / 2, o / 2, z, r1 - r0, o, h);
   }
+}
+
+/** Полукръгло чело над вход: каменен пълнеж, бял пояс и медна обшивка над корниза. */
+function crown(f, u, z, r) {
+  arcBand(f, 'stone', u, z, 0.01, r, -0.2, 0.45);
+  arcBand(f, 'ivory', u, z, r - 0.35, r - 0.12, 0.25, 0.1);
+  arcBand(f, 'copper', u, z, r - 0.12, r + 0.14, -0.3, 0.8);
+}
+
+/** Сегментно чело над стена: пълнеж до дъгата с бял пояс и медна обшивка. */
+function crest(f, u, z, w, rise) {
+  const r = (w * w / 4 + rise * rise) / (2 * rise), zc = z + rise - r, a = Math.asin(w / 2 / r);
+  f.panel('stone', Array.from({ length: 13 }, (_, i) => {
+    const t = Math.PI / 2 + a - 2 * a * i / 12;
+    return [u + r * Math.cos(t), zc + r * Math.sin(t)];
+  }), -0.5, 0.5);
+  arcBand(f, 'ivory', u, zc, r - 0.32, r - 0.12, 0, 0.12, Math.PI / 2 - a, Math.PI / 2 + a, 12);
+  arcBand(f, 'copper', u, zc, r - 0.12, r + 0.12, -0.3, 0.6, Math.PI / 2 - a, Math.PI / 2 + a, 12);
 }
 
 /** Скат с фалцове от стената навън: покривите на галериите. */
@@ -165,12 +250,36 @@ function stairs(P, x, y, w, d, along, out, n = 7) {
   }
 }
 
-// Ниските галерии с арковидни прозорци, ъгловите павилиони и страничните входове.
+/**
+ * Полукръгла апсида с център (x, y), обърната към ъгъл dir в плана: стена до h, корниз,
+ * ломбардски фриз, прозорци (и кръстове между тях) и полукупол. Гърбът ѝ е стената зад нея.
+ */
+function apse(P, x, y, r, dir, z0, h, rise, { n, wz, w, wh, crosses = false, ribs = 14 }) {
+  const from = dir - Math.PI / 2, span = Math.PI;
+  ring(P, 'stone', x, y, z0, [[r, 0], [r, h - z0]], from, span);
+  ring(P, 'ivory', x, y, wz - 0.42, [[r + 0.15, 0], [r + 0.15, 0.16], [r, 0.18]], from, span);
+  ring(P, 'ivory', x, y, h - 0.75, [[r, 0], [r + 0.2, 0.15], [r + 0.3, 0.4], [r + 0.45, 0.6], [r + 0.45, 0.75], [r, 0.75]], from, span);
+  for (let i = 0; i < n; i++) {
+    const f = around(P, x, y, r, from + span * (i + 0.5) / n, w + 0.8);
+    arched(f, f.mid, wz, w, wh, false);
+    if (crosses && i) {
+      const g = around(P, x, y, r, from + span * i / n, 1.2);
+      crossRelief(g, g.mid, wz + wh * 0.55, 1.0);
+    }
+  }
+  const k = Math.floor(span * r / 0.64);
+  for (let i = 0; i < k; i++) {
+    const g = around(P, x, y, r, from + span * (i + 0.5) / k, 0.3);
+    g.shape('ivory', lombard, g.mid, 0, h - 1.15);
+  }
+  dome(P, 'copper', x, y, h, r + 0.3, rise, { from, span, ribs });
+}
+
+// Ниските галерии със страничните входове, порталите срещу средокръстието и павилионите.
 function galleries(P) {
-  const ring = [...GALLERY, ...GALLERY.slice().reverse().map(([x, y]) => [x, -y])];
-  P.prism('stone', [ring], 0, GH);
-  P.prism('copper', [ring], GH + 0.75, 0.12);
-  for (const f of outline(P, [...ring, ring[0]])) {
+  P.prism('stone', [RING], 0, GH);
+  P.prism('copper', [RING], GH + 0.75, 0.12);
+  for (const f of outline(P, [...RING, RING[0]])) {
     const [mx, my] = f.mid;
     if ((mx < -20 && Math.abs(my) < 12) || mx > 32.4) continue;
     const L = f.length;
@@ -181,73 +290,109 @@ function galleries(P) {
     for (const u of [0.35, L - 0.35]) pilaster(f, u, FL + 0.16, GH - FL - 0.6);
     const portal = Math.abs(my) > 26 ? uAt(f, [X0, my]) : null;
     const side = Math.abs(my) > 24 && mx < -2 ? uAt(f, [-21.15, my]) : null;
-    for (const u of bays(L, 3.3, 1.9)) {
-      if (portal !== null && Math.abs(u - portal) < 5.2) continue;
-      if (side !== null && Math.abs(u - side) < 2.4) continue;
-      arched(f, u, FL + 1.7, 1.35, 3.5);
+    // Западните затваряния между кулата и павилионите: по три прозореца.
+    const spots = mx < -24 ? [13.1, 15.3, 17.5].map((y) => uAt(f, [mx, Math.sign(my) * y])) : bays(L, 2.6, 1.5);
+    for (const u of spots) {
+      if (portal !== null && Math.abs(u - portal) < 4.4) continue;
+      if (side !== null && Math.abs(u - side) < 2.1) continue;
+      arched(f, u, 2.1, 1.3, 2.9);
     }
     if (side !== null) {
-      door(f, side, FL, 1.9, 3.1);
-      arcBand(f, 'copper', side, GH - 0.2, 1.9, 2.15, -0.1, 0.5);
-      arcBand(f, 'stone', side, GH - 0.2, 0.01, 1.9, -0.1, 0.4);
+      door(f, side, FL, 1.8, 2.7);
+      crown(f, side, GH + 0.1, 2.0);
       stairs(P, -21.15, Math.sign(my) * 24.8, 5.3, 5.4, 'y', Math.sign(my), 7);
     }
   }
   for (const s of sides) {
-    for (const [x0, x1, yOut, rise] of [[-24.4, -2.3, 24.8, 1.5], [-2.3, 19.7, 27, 1.9], [19.7, 25.5, 24, 1.4]]) {
-      shed(P, x0, x1, s * yOut, s * 17, GH + 0.87, rise);
+    for (const [x0, x1, yOut, rise] of [[-24.4, -2.3, 24.8, 0.55], [-2.3, 19.7, 27, 0.7], [19.7, 25.5, 24, 0.5]]) {
+      shed(P, x0, x1, s * yOut, s * AISLE, GH + 0.87, rise);
     }
     // Страничен портал срещу средокръстието, със стълбище.
-    P.box('stone', X0, s * 27.4, 0, 7.6, 0.8, 9.2);
-    const f = face(P, s > 0 ? 'N' : 'S', s * 27.8, X0 - 3.8, X0 + 3.8);
+    P.box('stone', X0, s * 27.4, 0, 6.6, 0.8, GH);
+    const f = face(P, s > 0 ? 'N' : 'S', s * 27.8, X0 - 3.3, X0 + 3.3);
     f.box('plinth', f.mid, 0.12, 0, f.length + 0.24, 0.24, FL);
-    door(f, f.mid, FL, 3.0, 4.4);
-    arcBand(f, 'stone', f.mid, 9.2, 0.01, 3.8, -0.8, 0.8);
-    arcBand(f, 'copper', f.mid, 9.2, 3.8, 4.1, -0.9, 1.15);
-    arcBand(f, 'ivory', f.mid, 9.2, 3.0, 3.25, 0, 0.12);
-    arcBand(f, 'mosaic', f.mid, 9.2, 0.01, 2.6, 0, 0.05);
-    arcBand(f, 'gold', f.mid, 9.2, 2.6, 2.75, 0, 0.08);
-    for (const u of [0.35, f.length - 0.35]) pilaster(f, u, FL, 9.2 - FL);
-    cross(P, 'ivory', X0, s * 27.6, 13.3, 0.6, [1, 0]);
+    for (const u of [0.35, f.length - 0.35]) pilaster(f, u, FL, GH - FL - 0.4);
+    door(f, f.mid, FL, 2.4, 3.2);
+    crown(f, f.mid, GH + 0.1, 3.0);
+    arcBand(f, 'mosaic', f.mid, GH + 0.1, 1.5, 2.45, 0.2, 0.05);
+    cross(P, 'ivory', X0, s * 27.7, GH + 3.2, 0.5, [1, 0]);
     stairs(P, X0, s * 27.8, 5.6, 4.6, 'y', s, 7);
     pavilion(P, s);
   }
 }
 
-// Западните ъглови павилиони със златни куполи.
-function pavilion(P, s) {
-  const x = -26.9, y = s * 21.75, H = 8.6;
-  P.box('stone', x, y, 0, 5, 5.3, H);
-  for (const [side, c, a, b] of [['W', -29.4, y - 2.65, y + 2.65], [s > 0 ? 'N' : 'S', s * 24.4, -29.4, -24.4]]) {
-    const f = face(P, side, c, a, b);
-    f.box('plinth', f.mid, 0.12, 0, f.length + 0.24, 0.24, FL);
-    for (const u of [0.35, f.length - 0.35]) pilaster(f, u, FL, H - FL - 0.4);
-    if (side === 'W') door(f, f.mid, FL, 1.8, 3.4); else arched(f, f.mid, FL + 1.7, 1.3, 3.4);
-    arcBand(f, 'stone', f.mid, H - 0.4, 0.01, 2.3, -0.4, 0.4);
-    arcBand(f, 'copper', f.mid, H - 0.4, 2.3, 2.55, -0.5, 0.7);
-    arcBand(f, 'ivory', f.mid, H - 0.4, 1.5, 1.7, 0, 0.1);
+// Обходът около апсидата: продължението на галериите по дъгата на контура, с пет полета
+// прозорци между пиластри и конусен меден покрив до апсидата.
+function ambulatory(P) {
+  const a0 = Math.asin(10.2 / AMB), from = -a0, span = 2 * a0;
+  ring(P, 'plinth', AP, 0, 0, [[AMB + 0.12, 0], [AMB + 0.12, FL], [AMB, FL + 0.02]], from, span);
+  ring(P, 'ivory', AP, 0, FL, [[AMB + 0.15, 0], [AMB + 0.15, 0.16], [AMB, 0.17]], from, span);
+  ring(P, 'ivory', AP, 0, GH - 0.05, [[AMB, 0], [AMB + 0.2, 0.2], [AMB + 0.32, 0.32], [AMB + 0.52, 0.58],
+    [AMB + 0.6, 0.72], [AMB + 0.6, 0.79], [AMB, 0.79]], from, span);
+  ring(P, 'ivory', AP, 0, GH - 0.5, [[AMB + 0.1, 0], [AMB + 0.1, 0.08], [AMB, 0.08]], from, span);
+  const counts = [3, 4, 4, 4, 3];
+  for (let i = 0; i <= counts.length; i++) {
+    const f = around(P, AP, 0, AMB, from + span * i / counts.length, 0.8);
+    pilaster(f, f.mid, FL + 0.16, GH - FL - 0.6, 0.6);
   }
-  hip(P, x, y, H, 5.3, 5.6, 0.7, 3.6, 3.6, 'copper');
-  drum(P, x, y, H + 0.6, 1.7, 2.7, 8, { crown: 'gold', win: 0.55 });
-  crownDome(P, x, y, H + 3.3, 1.9, 1.75, 0.5);
+  counts.forEach((n, i) => {
+    for (let k = 0; k < n; k++) {
+      const f = around(P, AP, 0, AMB, from + span * (i + (k + 0.75) / (n + 0.5)) / counts.length, 1.4);
+      arched(f, f.mid, 2.1, n === 4 ? 0.7 : 0.95, 2.9, false);
+    }
+  });
+  const k = Math.floor(span * AMB / 0.64);
+  for (let i = 0; i < k; i++) {
+    const g = around(P, AP, 0, AMB, from + span * (i + 0.5) / k, 0.3);
+    g.shape('ivory', lombard, g.mid, 0, GH - 0.42);
+  }
+  // Конусният покрив от външната стена до апсидата, с радиални фалцове.
+  const z = GH + 0.87, r1 = 6.4, rise = 0.7;
+  ring(P, 'copper', AP, 0, z, [[AMB + 0.2, 0], [r1, rise]], -Math.PI / 2, Math.PI);
+  for (let i = 1; i < 26; i++) {
+    const a = -Math.PI / 2 + Math.PI * i / 26, [c, s] = [Math.cos(a), Math.sin(a)];
+    P.rod('edge', [AP + (AMB + 0.15) * c, (AMB + 0.15) * s, z + 0.03], [AP + r1 * c, r1 * s, z + rise + 0.03], 0.04);
+  }
 }
 
-// Портикът с три арки на сдвоени колони и главното стълбище.
+// Западните ъглови павилиони: ниски, със сегментни чела и позлатени куполи на нисък барабан.
+function pavilion(P, s) {
+  const x0 = -29.4, x1 = -24.3, ya = 19.1, yb = 24.4, H = GH;
+  const x = (x0 + x1) / 2, y = s * (ya + yb) / 2;
+  P.box('stone', x, y, 0, x1 - x0, yb - ya, H);
+  const faces = [face(P, 'W', x0, s > 0 ? ya : -yb, s > 0 ? yb : -ya), face(P, s > 0 ? 'N' : 'S', s * yb, x0, x1)];
+  faces.forEach((f, i) => {
+    f.box('plinth', f.mid, 0.12, 0, f.length + 0.24, 0.24, FL);
+    f.box('ivory', f.mid, 0.15, FL, f.length + 0.3, 0.3, 0.16);
+    for (const u of [0.4, f.length - 0.4]) pilaster(f, u, FL + 0.16, H - FL - 0.6, 0.75);
+    cornice(f, H - 0.05, 0, f.length, 1);
+    crest(f, f.mid, H + 0.74, f.length + 0.6, 0.5);
+    if (i === 0) door(f, f.mid, FL, 2.0, 2.9);
+    else arched(f, f.mid, 2.1, 1.3, 2.9);
+  });
+  hip(P, x, y, H + 0.78, x1 - x0 + 0.6, yb - ya + 0.6, 0.3, 3.9, 3.9, 'copper');
+  ring(P, 'stone', x, y, H + 0.9, [[1.8, 0], [1.8, 0.6]]);
+  ring(P, 'ivory', x, y, H + 1.4, [[1.8, 0], [2.0, 0.1], [2.1, 0.25], [2.0, 0.35], [1.8, 0.4]]);
+  crownDome(P, x, y, H + 1.8, 2.15, 1.65, 0.55);
+}
+
+// Притворът: три арки на гранитни колони между два пилона с медни шапки и главното стълбище.
+// Отвътре е в дълбока сянка (снимка 12), затова стените и таванът са тъмни.
 function portico(P) {
-  const x0 = -31.8, x1 = -27.2, Y = 9, spring = FL + 3.6, top = FL + 6.4;
+  const x0 = -31.8, x1 = -27.2, Y = 9.2, A = 4.85, spring = 6.1, top = 7.9, w = 2.5;
   stairs(P, x0, 0, 17.6, 5, 'x', -1, 8);
-  P.box('granite', (x0 + x1) / 2, 0, 0, x1 - x0, 2 * Y, FL);
-  P.box('stone', -27.0, 0, 0, 0.6, 2 * Y, top);
-  const back = face(P, 'W', -27.3, -Y, Y);
-  for (const [y, w] of [[0, 2.5], [-5.4, 2.1], [5.4, 2.1]]) {
-    door(back, back.u(y), FL, w, 3.5);
+  P.box('granite', (x0 + x1) / 2, 0, 0, x1 - x0, 2 * A, FL);
+  const back = face(P, 'W', x1, -A, A);
+  back.box('dark', back.mid, 0.005, FL, back.length, 0.01, top - 0.3 - FL);
+  for (const y of [-3.6, 0, 3.6]) door(back, back.u(y), FL, y ? 1.7 : 2.0, 3.0, ['granite', 'plinth']);
+  for (const g of [face(P, 'N', -A, x0, x1), face(P, 'S', A, x0, x1)]) {
+    g.box('dark', g.mid, 0.005, FL, g.length, 0.01, top - 0.3 - FL);
   }
-  const arches = [[-5.4, 3.6], [0, 4.0], [5.4, 3.6]];
-  const f = face(P, 'W', x0, -Y, Y);
-  const spans = arches.map(([y, w]) => [f.u(y), w]).sort((a, b) => a[0] - b[0]);
+  const f = face(P, 'W', x0, -A, A);
+  const spans = [-3.6, 0, 3.6].map((y) => f.u(y)).sort((a, b) => a - b);
   // Плътната стена над арките: многоъгълник с три полукръгли изреза.
   const pts = [[0, spring]];
-  for (const [u, w] of spans) {
+  for (const u of spans) {
     for (let i = 0; i <= 14; i++) {
       const t = Math.PI * (1 - i / 14);
       pts.push([u + (w / 2) * Math.cos(t), spring + (w / 2) * Math.sin(t)]);
@@ -255,220 +400,317 @@ function portico(P) {
   }
   pts.push([f.length, spring], [f.length, top], [0, top]);
   f.panel('stone', pts, -0.9, 0.9);
-  cornice(f, top - 0.1, 0, f.length, 1);
-  frieze(f, top - 0.5, 0.6, f.length - 0.6);
-  for (const [u, w] of spans) {
-    arcBand(f, 'ivory', u, spring, w / 2, w / 2 + 0.2, 0, 0.12);
-    arcBand(f, 'stone', u, spring, w / 2 + 0.2, w / 2 + 0.55, 0, 0.18);
-    arcBand(f, 'copper', u, spring, w / 2 + 0.55, w / 2 + 0.8, -0.2, 0.45);
-    arcBand(f, 'stone', u, spring, w / 2 + 0.55, w / 2 + 0.8, -0.9, 0.7, 0, Math.PI, 16);
+  cornice(f, top, 0, f.length, 1);
+  for (const u of spans) {
+    arcBand(f, 'ivory', u, spring, w / 2, w / 2 + 0.18, 0, 0.12);
+    arcBand(f, 'stone', u, spring, w / 2 + 0.18, w / 2 + 0.45, 0, 0.18);
+    arcBand(f, 'shade', u, spring, w / 2 + 0.45, w / 2 + 0.52, 0, 0.1);
+    arcBand(f, 'ivory', u, spring, w / 2 + 0.52, w / 2 + 0.7, 0, 0.26);
   }
-  // Пиластри в краищата и сдвоени колони между арките.
-  for (const u of [0.5, f.length - 0.5]) {
-    f.box('stone', u, -0.45, FL, 1.0, 0.9, spring - FL);
-    pilaster(f, u, FL, spring - FL, 1.05);
+  // Гранитни колони между арките и полуколони до пилоните.
+  for (const u of [(spans[0] + spans[1]) / 2, (spans[1] + spans[2]) / 2, 0.25, f.length - 0.25]) {
+    const [px, py] = f.point(u, -0.45);
+    place(P, 'ivory', base, px, py, FL);
+    place(P, 'granite', column, px, py, FL + 0.3, 0, [1.35, 1.35, spring - FL - 0.72]);
+    place(P, 'ivory', capital, px, py, spring - 0.42, 0, 1.25);
   }
-  for (const [u0, w0] of spans.slice(0, 2)) {
-    const next = spans[spans.findIndex(([u]) => u === u0) + 1];
-    const a = u0 + w0 / 2, b = next[0] - next[1] / 2;
-    for (const u of [a + (b - a) * 0.27, a + (b - a) * 0.73]) {
-      const [px, py] = f.point(u, -0.45);
-      place(P, 'ivory', base, px, py, FL);
-      place(P, 'granite', column, px, py, FL + 0.3, 0, [1, 1, spring - FL - 0.72]);
-      place(P, 'ivory', capital, px, py, spring - 0.42);
+  P.box('dark', (x0 + x1) / 2, 0, top - 0.3, x1 - x0, 2 * A, 0.2);
+  P.box('copper', (x0 + x1) / 2 + 0.2, 0, top + 0.8, x1 - x0 + 0.4, 2 * A + 0.4, 0.15);
+  // Страничните пилони: плоча долу, прозорец горе, медна шапка на 13 м.
+  const PH = 12.3;
+  for (const s of sides) {
+    const yc = s * (A + Y) / 2;
+    P.box('stone', (x0 + x1) / 2, yc, 0, x1 - x0, Y - A, PH);
+    const fw = face(P, 'W', x0, s > 0 ? A : -Y, s > 0 ? Y : -A);
+    const fo = face(P, s > 0 ? 'N' : 'S', s * Y, x0, x1);
+    for (const g of [fw, fo]) {
+      g.box('plinth', g.mid, 0.12, 0, g.length + 0.24, 0.24, FL);
+      for (const u of [0.35, g.length - 0.35]) pilaster(g, u, FL, PH - FL - 0.8, 0.7);
+      cornice(g, PH - 0.8, 0, g.length, 1);
+      frieze(g, PH - 1.2, 0.5, g.length - 0.5);
+      arched(g, g.mid, 9.3, 0.85, 2.0);
     }
-    f.box('ivory', (a + b) / 2, -0.45, spring - 0.05, b - a + 0.2, 0.95, 0.12);
+    plaque(fw, fw.mid, 2.6, 2.1, 3.0);
+    ornament(fw, fw.mid, 7.0, 2.6, 0.8);
+    plaque(fo, fo.mid, 2.6, 2.4, 3.0);
+    hip(P, (x0 + x1) / 2, yc, PH, x1 - x0 + 0.6, Y - A + 0.6, 0.8, 1.6, 1.2, 'copper');
   }
-  for (const s of sides) {
-    const g = face(P, s > 0 ? 'N' : 'S', s * Y, x0, x1);
-    spandrel(g, 'stone', g.mid, spring, 2.5, top, -0.6, 0.6);
-    for (const u of [0.55, g.length - 0.55]) g.box('stone', u, -0.3, FL, 1.1, 0.6, spring - FL);
-    arcBand(g, 'ivory', g.mid, spring, 1.25, 1.45, 0, 0.12);
-    cornice(g, top - 0.1, 0, g.length, 1);
-  }
-  P.box('shade', (x0 + x1) / 2, 0, top - 0.5, x1 - x0, 2 * Y, 0.2);
-  P.box('copper', (x0 + x1) / 2 + 0.2, 0, top + 0.7, x1 - x0 + 0.4, 2 * Y + 0.4, 0.2);
 }
 
-// Западният обем: двете крила с малки куполи и квадратната кула на камбанарията.
+// Западният блок до 22,4 м: фронтонът с тройния прозорец, рамената по сегментна дъга от ъгъл
+// до ъгъл, страните със „закомари“ над тройни прозорци и двата полукупола над крилата.
 function westBlock(P) {
-  const x0 = -26.6, x1 = -15.2, Y = 11.7, H = 20.5, T = -21.7, TW = 5.5, TH = 39.5;
-  P.box('stone', (x0 + x1) / 2, 0, 0, x1 - x0, 2 * Y, H);
+  const x0 = -27.2, x1 = -15.2, Y = 11.7;
+  P.box('stone', (x0 + x1) / 2, 0, 0, x1 - x0, 2 * Y, SH);
+  const front = face(P, 'W', x0, -Y, Y), m = front.mid, zc = 17.05;
+  // Фронтонът: голяма арка над тройния прозорец, кръст на върха, резбован фриз над притвора.
+  ornament(front, m, 9.9, 7.6, 1.0);
+  arcBand(front, 'shade', m, zc, 0.01, 4.3, 0, 0.03);
+  arcBand(front, 'ivory', m, zc + 3.2, 0.35, 0.62, 0.03, 0.1, 0, Math.PI * 2, 16);
+  arcBand(front, 'ivory', m, zc, 4.3, 4.62, 0, 0.2);
+  arcBand(front, 'stone', m, zc, 4.62, 5.05, 0, 0.3);
+  arcBand(front, 'copper', m, zc, 5.05, 5.35, -0.1, 0.55);
   for (const s of sides) {
-    const w = face(P, 'W', x0, s > 0 ? TW : -Y, s > 0 ? Y : -TW);
-    pilaster(w, s > 0 ? w.length - 0.4 : 0.4, GH, H - GH - 0.9);
-    group(w, w.mid, 11.6, 0.95, 3.0);
-    crossRelief(w, w.mid, 17.6, 1.1);
-    cornice(w, H - 0.9, 0, w.length, 1);
-    frieze(w, H - 1.3);
-    const n = face(P, s > 0 ? 'N' : 'S', s * Y, x0, x1);
-    for (const u of [0.4, n.length - 0.4]) pilaster(n, u, GH, H - GH - 0.9);
-    for (const u of [n.length * 0.3, n.length * 0.7]) group(n, u, 11.6, 0.95, 3.0);
-    cornice(n, H - 0.9, 0, n.length, 1);
-    frieze(n, H - 1.3);
-    hip(P, (x0 + x1) / 2, s * (Y + TW) / 2, H - 0.1, x1 - x0 + 0.6, Y - TW + 0.6, 0.9, x1 - x0 - 2, Y - TW - 2.2, 'copper');
-    drum(P, T + 0.3, s * 8.7, H + 0.7, 2.3, 3.0, 8, { win: 0.55 });
-    dome(P, 'copper', T + 0.3, s * 8.7, H + 3.7, 2.5, 2.3, { ribs: 12 });
-    cross(P, 'gold', T + 0.3, s * 8.7, H + 6.0, 0.45);
+    front.box('ivory', m + s * 4.46, 0.1, 8.7, 0.32, 0.2, zc - 8.7);
+    pilaster(front, m + s * 5.75, 8.7, zc - 8.7, 0.75);
+    front.box('ivory', m + s * 5.75, 0.17, zc - 0.55, 1.0, 0.34, 0.55);
+    tallCross(front, m + s * 3.5, 12.4, 3.2);
   }
-  // Кулата: от земята до 39,5 м, отпред със западния фронтон.
-  P.box('stone', T, 0, 0, 11, 2 * TW, TH);
-  const front = face(P, 'W', T - 5.5, -TW, TW);
-  // Голямата арка над портика с тройния прозорец.
-  const zc = 15.6;
-  arcBand(front, 'shade', front.mid, zc, 0.01, 4.5, 0, 0.04);
-  arcBand(front, 'ivory', front.mid, zc, 4.5, 4.8, 0, 0.2);
-  arcBand(front, 'stone', front.mid, zc, 4.8, 5.15, 0, 0.3);
-  arcBand(front, 'copper', front.mid, zc, 5.15, 5.45, -0.1, 0.55);
+  group(front, m, 13.2, 1.0, 4.1, 3);
+  cross(P, 'ivory', x0 - 0.15, 0, zc + 5.35, 1.1);
+  // Рамената: горният ръб на западната стена е сегментна дъга от ъгъл до ъгъл (R = 18,2 м,
+  // връх ≈ 26,7 м зад кулата), измерена по архиволтата на снимка 12. Над нея личат полукуполите.
+  const R = 18.2, zr = SH - Math.sqrt(R * R - Y * Y);
   for (const s of sides) {
-    front.box('ivory', front.mid + s * 4.65, 0.1, 9.4, 0.3, 0.2, zc - 9.4);
-    front.box('stone', front.mid + s * 4.98, 0.15, 9.4, 0.36, 0.3, zc - 9.4);
-    crossRelief(front, front.mid + s * 3.4, 10.8, 0.9);
+    const ua = front.u(s * Y), ub = front.u(s * TW);
+    const a = Math.acos((ua - m) / R), b = Math.acos((ub - m) / R), from = Math.min(a, b), to = Math.max(a, b);
+    front.panel('stone', [...Array.from({ length: 13 }, (_, i) => {
+      const t = a + (b - a) * i / 12;
+      return [m + R * Math.cos(t), zr + R * Math.sin(t)];
+    }), [ub, SH]], -0.95, 0.95);
+    // Профилът по ръба: сянка, бял пояс и каменна покривна плоча.
+    arcBand(front, 'shade', m, zr, R - 0.3, R - 0.1, 0, 0.06, from, to, 12);
+    arcBand(front, 'ivory', m, zr, R - 0.1, R + 0.12, 0, 0.18, from, to, 12);
+    arcBand(front, 'stone', m, zr, R + 0.12, R + 0.4, -0.95, 1.18, from, to, 12);
+    cornice(front, SH - 0.8, Math.min(ua, ub), Math.max(ua, ub));
+    pilaster(front, front.u(s * (Y - 0.4)), GH, SH - GH - 0.8, 0.8);
+    arched(front, front.u(s * 8.45), 18.0, 0.7, 2.6);
+    arched(front, front.u(s * 10.5), 9.6, 0.6, 2.1, false);
   }
-  group(front, front.mid, 11.7, 1.1, 4.0, 3);
-  frieze(front, 10.4, 1.5, front.length - 1.5);
-  cross(P, 'ivory', T - 5.4, 0, zc + 5.4, 0.9);
-  for (const [side, c, a, b, z] of [['W', T - 5.5, -TW, TW, 21.2], ['N', TW, T - 5.5, T + 5.5, H],
-    ['S', -TW, T - 5.5, T + 5.5, H], ['E', T + 5.5, -TW, TW, VAULT_TOP]]) {
-    const f = face(P, side, c, a, b);
-    for (const u of [0.45, f.length - 0.45]) pilaster(f, u, side === 'W' ? 9.4 : z, 37.6 - (side === 'W' ? 9.4 : z), 0.9);
-    group(f, f.mid, 27.3, 1.0, 3.4, 3);
-    if (side === 'W') {
-      f.box('ivory', f.mid, 0.06, 32.3, 2.6, 0.12, 3.6);
-      f.box('mosaic', f.mid, 0.12, 32.55, 2.1, 0.06, 3.1);
-      f.box('gold', f.mid, 0.15, 33.0, 1.2, 0.04, 2.0);
-    } else crossRelief(f, f.mid, 33.6, 1.6);
-    frieze(f, 37.2, 0.9, f.length - 0.9);
-    cornice(f, 37.6, 0, f.length, 1);
-    f.box('stone', f.mid, 0.25, 38.4, f.length + 0.5, 0.5, 1.1);
+  // Северната и южната страна: две прозорчета, фриз, тройни прозорци под арка над корниза.
+  for (const s of sides) {
+    const f = face(P, s > 0 ? 'N' : 'S', s * Y, x0, x1), mid = f.mid;
+    for (const u of [0.4, f.length - 0.4]) pilaster(f, u, GH, SH - GH - 0.8, 0.8);
+    cornice(f, SH - 0.8, 0, mid - 2.75, 1);
+    cornice(f, SH - 0.8, mid + 2.75, f.length, 1);
+    frieze(f, SH - 1.2, 0.8, mid - 2.6);
+    frieze(f, SH - 1.2, mid + 2.6, f.length - 0.8);
+    for (const du of [-1.25, 1.25]) arched(f, mid + du, 11.9, 0.9, 2.6);
+    ornament(f, mid, 15.4, 4.6, 0.9);
+    group(f, mid, 17.7, 0.9, 2.9, 3);
+    arcBand(f, 'stone', mid, 20.15, 0.01, 2.45, -0.2, 0.2);
+    arcBand(f, 'ivory', mid, 20.15, 2.25, 2.45, 0, 0.14);
+    arcBand(f, 'copper', mid, 20.15, 2.45, 2.7, -0.2, 0.55);
+    // Полукуполът до кулата: пета на корниза, гръб в стената на кулата. Покрива цялото крило
+    // (5,85 м по x, 6,95 м по y до ръба на блока), връх ≈ 28,2 м (снимки 11 и 12).
+    const from = s > 0 ? 0 : Math.PI, k = (Y - TW) / 5.85;
+    ring(P, 'ivory', T, s * TW, SH - 0.05, [[5.8, 0], [6.0, 0.15], [6.05, 0.35], [5.85, 0.45]], from, Math.PI, k);
+    dome(P, 'copper', T, s * TW, SH + 0.4, 5.85, 5.4, { from, span: Math.PI, ribs: 18, stretch: k });
   }
-  hip(P, T, 0, TH, 11.8, 11.8, 0.7, 9.2, 9.2, 'copper');
-  belfry(P, T, 0, TH + 0.4, 4.1);
 }
 
-// Кораб и странични нефове до 15 м, над тях кръстът от сводове.
-function body(P) {
-  const x0 = -15.2, x1 = 26, Y = 17, H = 15;
-  P.box('stone', (x0 + x1) / 2, 0, 0, x1 - x0, 2 * Y, H);
-  for (const s of sides) {
-    const f = face(P, s > 0 ? 'N' : 'S', s * Y, x0, x1);
-    for (const x of [-11.6, -6.8, -2.0, 20.0, 24.1]) group(f, f.u(x), 10.3, 0.9, 2.7);
-    for (const x of [-14.6, -9.2, -4.4, 0.4, 17.0, 22.2, 25.6]) pilaster(f, f.u(x), GH + 1.5, H - GH - 2.4, 0.6);
-    cornice(f, H - 0.8, 0, f.length, 1);
-    frieze(f, H - 1.2);
+// Горната кула от 22,4 до 33,8 м, 10 × 9,5 м: тройни прозорци, икона на запад, полукръгли
+// кулички на север и юг с малки медни куполи на ъглите и камбанарията на осмостенен цокъл.
+function tower(P) {
+  const x0 = T - 5, x1 = T + 5, top = 33.8;
+  P.box('stone', T, 0, SH - 0.2, x1 - x0, 2 * TW, top - SH + 0.2);
+  for (const [side, c, a, b] of [['W', x0, -TW, TW], ['E', x1, -TW, TW], ['N', TW, x0, x1], ['S', -TW, x0, x1]]) {
+    const f = face(P, side, c, a, b), ends = side === 'W' || side === 'E';
+    const z0 = ends ? 22.7 : SH, z1 = ends ? 33.0 : 30.3;
+    for (const u of [0.45, f.length - 0.45]) pilaster(f, u, z0, z1 - z0, 0.9);
+    frieze(f, 32.6, 0.9, f.length - 0.9);
+    cornice(f, 33.0, 0, f.length, 1);
+    if (ends) {
+      group(f, f.mid, 25.9, 1.0, 2.6, 3);
+      if (side === 'W') icon(f, f.mid, 29.7);
+      else crossRelief(f, f.mid, 30.6, 1.5);
+      continue;
+    }
+    // Малките медни куполи на ъглите от двете страни на куличката.
+    for (const u of [1.45, f.length - 1.45]) {
+      const [px, py] = f.point(u, 0.2);
+      ring(P, 'ivory', px, py, 30.3, [[0.95, 0], [1.05, 0.12], [1.05, 0.28], [0.9, 0.36]]);
+      dome(P, 'copper', px, py, 30.66, 0.9, 0.85, { ribs: 8 });
+    }
   }
-  hip(P, (x0 + x1) / 2, 0, H, x1 - x0 + 0.6, 2 * Y + 0.6, 1.0, x1 - x0 - 4, 2 * Y - 4, 'copper');
-
-  // Четирите рамена на кръста: полуцилиндрични сводове и лунети в челата.
-  vault(P, 'copper', 'x', 0, x0, X0 - C, SPRING, ARM);
-  vault(P, 'copper', 'x', 0, X0 + C, 26.6, SPRING, ARM);
-  for (const s of sides) vault(P, 'copper', 'y', X0, s > 0 ? C : -18.6, s > 0 ? 18.6 : -C, SPRING, ARM);
   for (const s of sides) {
-    P.box('stone', X0, s * (C + 18) / 2, 0, 2 * ARM, 18 - C, SPRING);
-    lunette(P, face(P, s > 0 ? 'N' : 'S', s * 18.6, X0 - ARM, X0 + ARM), [1, 0]);
+    const from = s > 0 ? 0 : Math.PI, y = s * TW, r = 2.1, H = 31.0;
+    ring(P, 'stone', T, y, SH + 2, [[r, 0], [r, H - SH - 2]], from, Math.PI);
+    ring(P, 'ivory', T, y, 27.7, [[r + 0.12, 0], [r + 0.12, 0.22], [r, 0.26]], from, Math.PI);
+    ring(P, 'ivory', T, y, H - 0.7, [[r, 0], [r + 0.2, 0.15], [r + 0.3, 0.4], [r + 0.42, 0.6], [r + 0.42, 0.7], [r, 0.7]], from, Math.PI);
+    for (const k of [-1, 0, 1]) {
+      const f = around(P, T, y, r, s * Math.PI / 2 + k * 0.7, 1.0);
+      arched(f, f.mid, 28.2, k ? 0.42 : 0.5, k ? 1.6 : 1.9, false);
+    }
+    dome(P, 'copper', T, y, H, r + 0.3, 1.4, { from, span: Math.PI, ribs: 10 });
   }
-  P.box('stone', (X0 + C + 26.6) / 2, 0, 0, 26.6 - X0 - C, 2 * ARM, SPRING);
-  lunette(P, face(P, 'E', 26.6, -ARM, ARM), [0, 1]);
+  // Камбанарията: цокъл от 33,8 м, арки от 37,9 м, кръст ≈ 47,3 м (снимки 03 и 12).
+  belfry(P, T, 0, top, 37.9, 4.3);
 }
 
-/** Челото на рамо: лунета под медната обшивка на свода, с тройния прозорец. */
-function lunette(P, f, dir) {
-  const u = f.mid;
-  f.panel('stone', [[0, GH], [f.length, GH],
-    ...Array.from({ length: 25 }, (_, i) => [u + ARM * Math.cos(Math.PI * i / 24), SPRING + ARM * Math.sin(Math.PI * i / 24)])], -0.6, 0.6);
-  arcBand(f, 'copper', u, SPRING, ARM - 0.05, ARM + 0.4, -0.3, 0.55, 0, Math.PI, 24);
-  arcBand(f, 'ivory', u, SPRING, ARM - 0.45, ARM - 0.05, 0, 0.18, 0, Math.PI, 24);
-  arcBand(f, 'shade', u, SPRING, ARM - 1.4, ARM - 1.0, 0, 0.06, 0, Math.PI, 24);
+// Корабът между кулата и средокръстието: странични нефове с извити медни покриви,
+// светлинник с пет прозореца под кокошници и сегментен свод с парапет по билото.
+// Снимка 11: корниз ≈ 15 м, прозорци 15,6–18,9 м, кокошниците са стрехата на свода
+// (медта ги обвива, върховете им са ≈ 20,7 м), билото е ≈ 25 м.
+function nave(P) {
+  const x0 = -15.2, x1 = X0 - C, xa = X0 - ARM, AH = 10.7, CL = 19.5, rise = 5.6;
+  const bx = T + 5; // сводът започва от източната страна на кулата
   for (const s of sides) {
-    pilaster(f, u + s * (ARM - 0.25), GH + 0.6, SPRING - GH - 0.6, 0.5);
-    crossRelief(f, u + s * 5.2, 10.4, 1.1);
+    P.box('stone', (x0 + xa) / 2, s * (NAVE + AISLE) / 2, 0, xa - x0, AISLE - NAVE, AH);
+    const f = face(P, s > 0 ? 'N' : 'S', s * AISLE, x0, xa);
+    for (const x of [-12.4, -7.2, -2.0]) group(f, f.u(x), 7.9, 0.75, 1.9, 2);
+    for (const x of [-9.8, -4.6]) crossRelief(f, f.u(x), 9.0, 0.9);
+    for (const x of [-14.8, 0.3]) pilaster(f, f.u(x), 7.3, AH - 8.1, 0.6);
+    cornice(f, AH - 0.8, 0, f.length, 1);
+    // Извитият покрив над страничния неф: четвърт елипса от корниза до светлинника.
+    const W = AISLE + 0.3 - NAVE, H = 3.2, n = 10;
+    const curve = Array.from({ length: n + 1 }, (_, i) => {
+      const t = Math.PI / 2 * i / n;
+      return [s * (NAVE + W * Math.cos(t)), AH + 0.05 + H * Math.sin(t)];
+    });
+    along(P, 'copper', [[s * NAVE, AH], ...curve], x0, xa);
+    seams(P, curve, x0, xa, 0.85);
   }
-  group(f, u, 12.2, 1.35, 4.5, 3);
-  frieze(f, 11.4, u - 3.4, u + 3.4);
-  cross(P, 'ivory', ...f.point(u, -0.2), VAULT_TOP - 0.1, 0.75, dir);
+  P.box('stone', (x0 + x1) / 2, 0, 0, x1 - x0, 2 * NAVE, CL);
+  for (const s of sides) {
+    const f = face(P, s > 0 ? 'N' : 'S', s * NAVE, x0, x1), n = 5, step = f.length / n;
+    cornice(f, 14.6, 0, f.length);
+    for (let i = 0; i < n; i++) {
+      const u = step * (i + 0.5), kw = step * 0.96;
+      arched(f, u, 15.6, 1.0, 3.3, false);
+      f.arch('stone', u, CL - 0.3, kw, kw / 2 + 0.25, -0.12, 0.3);
+      arcBand(f, 'copper', u, CL - 0.05, kw / 2 - 0.02, kw / 2 + 0.16, -0.14, 0.42);
+      arcBand(f, 'ivory', u, CL - 0.05, kw / 2 - 0.3, kw / 2 - 0.12, 0.08, 0.1);
+      if (i) f.column('ivory', step * i, 0.2, 15.6, 0.1, CL - 15.9);
+    }
+  }
+  // Сводът тръгва от стрехата зад кокошниците, с челна стена при кулата, за да не се вижда
+  // кухината под него между полукуполите.
+  const top = barrel(P, 'copper', bx, x1, NAVE + 0.15, CL, rise);
+  along(P, 'stone', top, bx, bx + 0.3);
+  seams(P, top.filter((_, i) => i % 2 === 0), bx, x1, 0.9);
+  // Парапетът по билото.
+  const ridge = CL + rise + 0.25;
+  for (let x = bx + 0.6; x < x1; x += 1.2) P.rod('edge', [x, 0, ridge], [x, 0, ridge + 0.9], 0.03);
+  for (const dz of [0.45, 0.9]) P.rod('edge', [bx + 0.6, 0, ridge + dz], [x1 - 0.6, 0, ridge + dz], 0.03);
 }
 
-// Средокръстието: полубарабани с полукуполи на четирите страни, барабан и златен купол.
+// Северното и южното рамо: голямата арка с петорния прозорец, кръстове и ъглови пилони.
+function transepts(P) {
+  const x0 = X0 - ARM, x1 = X0 + ARM, yo = 18.6, zc = 10.8, R = 5.85;
+  for (const s of sides) {
+    P.box('stone', X0, s * (C + yo) / 2, 0, 2 * ARM, yo - C, ARMTOP);
+    P.box('copper', X0, s * (C + yo) / 2, ARMTOP, 2 * ARM + 0.3, yo - C + 0.3, 0.15);
+    for (const [side, c] of [['W', x0], ['E', x1]]) {
+      const g = face(P, side, c, s > 0 ? C : -yo, s > 0 ? yo : -C);
+      cornice(g, ARMTOP - 0.8, 0, g.length, 1);
+      frieze(g, ARMTOP - 1.2, 0.4, g.length - 0.4);
+    }
+    const f = face(P, s > 0 ? 'N' : 'S', s * yo, x0, x1), m = f.mid;
+    arcBand(f, 'stone', m, zc, 0.01, R, -0.6, 0.6);
+    arcBand(f, 'shade', m, zc, 0.01, R - 0.8, 0, 0.03);
+    arcBand(f, 'stone', m, zc, R - 0.8, R - 0.45, 0, 0.1);
+    arcBand(f, 'ivory', m, zc, R - 0.45, R - 0.05, 0, 0.18);
+    arcBand(f, 'copper', m, zc, R - 0.05, R + 0.3, -0.35, 0.7);
+    arcBand(f, 'ivory', m, zc + 3.4, 0.3, 0.55, 0.03, 0.1, 0, Math.PI * 2, 16);
+    for (const k of sides) {
+      f.box('ivory', m + k * (R - 0.25), 0.09, GH + 0.8, 0.4, 0.18, zc - GH - 0.8);
+      crossRelief(f, m + k * 4.3, 10.3, 1.2);
+    }
+    quintet(f, m, 8.5);
+    frieze(f, 7.9, m - 3.6, m + 3.6);
+    // Ъгловите пилони с медни шапки.
+    for (const u of [0.95, f.length - 0.95]) {
+      f.box('stone', u, 0.2, GH, 1.9, 0.4, ARMTOP - 0.6 - GH);
+      f.box('shade', u, 0.42, GH + 1.0, 1.0, 0.06, ARMTOP - GH - 3.0);
+      cornice(f, ARMTOP - 1.4, u - 0.95, u + 0.95, 1);
+      const [px, py] = f.point(u, -0.1);
+      hip(P, px, py, ARMTOP - 0.62, 2.5, 2.6, 0.9, 0.6, 0.6, 'copper');
+    }
+  }
+}
+
+// Средокръстието: квадратът до 26,4 м с ниски куполи на ъглите, полубарабаните с полукуполи
+// на север, юг и изток, цокълът и барабанът с 16 прозореца и златният купол.
 function crossing(P) {
-  const top = 29.3;
+  const top = 26.4;
   P.box('stone', X0, 0, 0, 2 * C, 2 * C, top);
+  P.box('copper', X0, 0, top, 2 * C + 0.4, 2 * C + 0.4, 0.15);
   for (const [side, c, a, b] of [['N', C, X0 - C, X0 + C], ['S', -C, X0 - C, X0 + C], ['E', X0 + C, -C, C], ['W', X0 - C, -C, C]]) {
     const f = face(P, side, c, a, b);
-    for (const u of [0.8, f.length - 0.8]) pilaster(f, u, 20, top - 20.9, 1.4);
     cornice(f, top - 0.8, 0, f.length, 1);
-    frieze(f, top - 1.2, 0.2, f.length - 0.2);
+    if (side !== 'W') domeBack(f, f.mid, 23.0, 7.95, 5.0);
   }
-  for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+  // Ъгловите кули с ниски медни куполи.
+  for (const i of sides) {
+    for (const j of sides) {
+      const x = X0 + i * C, y = j * C, w = 3.6;
+      P.box('stone', x, y, 0, w, w, top);
+      for (const [side, c, a, b] of [[j > 0 ? 'N' : 'S', y + j * w / 2, x - w / 2, x + w / 2], [i > 0 ? 'E' : 'W', x + i * w / 2, y - w / 2, y + w / 2]]) {
+        const f = face(P, side, c, a, b);
+        cornice(f, top - 0.8, 0, f.length, 1);
+        frieze(f, top - 1.2, 0.2, f.length - 0.2);
+        arched(f, f.mid, 22.0, 0.7, 2.1, false);
+        for (const u of [0.3, f.length - 0.3]) pilaster(f, u, 17.0, top - 17.8, 0.5);
+      }
+      ring(P, 'stone', x, y, top, [[1.55, 0], [1.55, 0.45]]);
+      dome(P, 'copper', x, y, top + 0.4, 1.9, 1.0, { ribs: 10 });
+    }
+  }
+  for (const a of [0, Math.PI / 2, -Math.PI / 2]) {
     const x = X0 + C * Math.cos(a), y = C * Math.sin(a);
-    drum(P, x, y, 20, 7.6, 4.0, 5, { from: a - Math.PI / 2, span: Math.PI, win: 0.42, skirt: 5.6 });
-    dome(P, 'copper', x, y, 24.0, 7.85, 5.1, { from: a - Math.PI / 2, span: Math.PI, ribs: 20 });
+    drum(P, x, y, 18.0, 7.6, 5.0, 7, { from: a - Math.PI / 2, span: Math.PI, win: 0.42, skirt: 18.0 - ARMTOP });
+    dome(P, 'copper', x, y, 23.0, 7.85, 5.0, { from: a - Math.PI / 2, span: Math.PI, ribs: 20 });
   }
-  hip(P, X0, 0, top, 2 * C + 0.4, 2 * C + 0.4, 0.9, 2 * C - 2, 2 * C - 2, 'copper');
-  ring(P, 'shade', X0, 0, top + 0.6, [[9.0, 0], [9.0, 0.35], [8.6, 0.5]]);
-  drum(P, X0, 0, top + 1.0, 8.3, 5.8, 16, { crown: 'gold', win: 0.45 });
-  crownDome(P, X0, 0, top + 6.7, 8.45, 5.6, 1.0, 'gold', 24);
+  // Цокълът и барабанът.
+  ring(P, 'stone', X0, 0, top, [[10.0, 0], [10.0, 4.0]]);
+  ring(P, 'ivory', X0, 0, top + 3.6, [[10.0, 0], [10.25, 0.15], [10.4, 0.4], [10.15, 0.6], [9.6, 0.8]]);
+  // Златото на купола слиза над кокошниците на барабана (снимки 09 и 11).
+  drum(P, X0, 0, 30.8, 9.0, 5.3, 16, { crown: 'gold', win: 0.45 });
+  crownDome(P, X0, 0, 36.1, 9.1, 7.0, 1.0, 'gold', 24);
 }
 
-// Ъгловите куполи на изток от средокръстието.
-function cornerDomes(P) {
+// Източната част: рамото с полубарабана, главната апсида над обхода, страничните апсиди
+// към север и юг и ъгловите пилони с медни шапки.
+function east(P) {
+  const x0 = X0 + C;
+  P.box('stone', (x0 + AP) / 2, 0, 0, AP - x0, 2 * ARM, ARMTOP);
+  P.box('copper', (x0 + AP) / 2, 0, ARMTOP, AP - x0 + 0.3, 2 * ARM + 0.3, 0.15);
   for (const s of sides) {
-    const x = X0 + 12.6, y = s * 12.8;
-    P.box('stone', x, y, 0, 7.4, 7.4, 16.4);
-    hip(P, x, y, 16.3, 7.6, 7.6, 0.5, 6.2, 6.2, 'copper');
-    drum(P, x, y, 16.8, 2.9, 3.4, 8, { win: 0.5 });
-    dome(P, 'copper', x, y, 20.2, 3.1, 2.8, { ribs: 12 });
-    cross(P, 'gold', x, y, 23.0, 0.5);
+    const f = face(P, s > 0 ? 'N' : 'S', s * ARM, x0, AP);
+    cornice(f, ARMTOP - 0.8, 0, f.length, 1);
+    frieze(f, ARMTOP - 1.2, 0.4, f.length - 0.4);
   }
-}
-
-// Олтарната част: ниският обем и голямата апсида с полукупол.
-function sanctuary(P) {
-  const x0 = 26, cx = 30.2, R = 9.4, H = 13.0;
-  P.box('stone', (x0 + cx) / 2, 0, 0, cx - x0, 26, 14.2);
+  const back = face(P, 'E', AP, -ARM, ARM);
+  cornice(back, ARMTOP - 0.8, 0, ARM - 6.7, 1);
+  cornice(back, ARMTOP - 0.8, ARM + 6.7, back.length, 1);
+  domeBack(back, back.mid, 13.0, 6.7, 3.4);
+  apse(P, AP, 0, 6.3, 0, GH, 13.0, 3.4, { n: 5, wz: 8.4, w: 1.0, wh: 3.1, crosses: true, ribs: 16 });
   for (const s of sides) {
-    const f = face(P, s > 0 ? 'N' : 'S', s * 13, x0, cx);
-    group(f, f.mid, 10.0, 0.85, 2.6);
-    cornice(f, 13.4, 0, f.length, 1);
+    // Ъгловото поле между рамената и страничната апсида.
+    P.box('stone', 21.0, s * 10.5, 0, 8.6, 5, 11.0);
+    P.box('copper', 21.0, s * 10.5, 11.0, 8.9, 5.2, 0.15);
+    const g = face(P, s > 0 ? 'N' : 'S', s * 13, 16.7, 25.3);
+    cornice(g, 10.2, 0, g.length, 1);
+    domeBack(g, g.mid, 11.0, 4.05, 2.6);
+    apse(P, 21.0, s * 13, 3.6, s * Math.PI / 2, GH, 11.0, 2.6, { n: 7, wz: 8.0, w: 0.55, wh: 1.7, ribs: 10 });
+    // Пилонът между страничната и главната апсида.
+    P.box('stone', 26.9, s * 9.4, 0, 3.2, 2.8, 14.4);
+    for (const [side, c, a, b] of [[s > 0 ? 'N' : 'S', s * 10.8, 25.3, 28.5], ['E', 28.5, s > 0 ? 8.0 : -10.8, s > 0 ? 10.8 : -8.0]]) {
+      const f = face(P, side, c, a, b);
+      cornice(f, 13.6, 0, f.length, 1);
+      arched(f, f.mid, 9.8, 0.75, 2.1, false);
+    }
+    hip(P, 26.9, s * 9.4, 14.38, 3.4, 3.0, 0.9, 0.8, 0.4, 'copper');
   }
-  hip(P, (x0 + cx) / 2, 0, 14.2, cx - x0 + 0.6, 26.6, 0.6, cx - x0 - 1, 25, 'copper');
-  const apse = Array.from({ length: 33 }, (_, i) => {
-    const a = -Math.PI / 2 + Math.PI * i / 32;
-    return [cx + R * Math.cos(a), R * Math.sin(a)];
-  });
-  P.prism('stone', [apse], 0, H);
-  ring(P, 'plinth', cx, 0, 0, [[R + 0.15, 0], [R + 0.15, FL], [R, FL + 0.05]], -Math.PI / 2, Math.PI);
-  ring(P, 'ivory', cx, 0, FL, [[R + 0.18, 0], [R + 0.18, 0.18], [R, 0.2]], -Math.PI / 2, Math.PI);
-  ring(P, 'ivory', cx, 0, H - 0.9, [[R, 0], [R + 0.25, 0.2], [R + 0.4, 0.5], [R + 0.6, 0.75], [R + 0.6, 0.9], [R, 0.9]], -Math.PI / 2, Math.PI);
-  for (let i = 0; i < 7; i++) {
-    const a = -Math.PI / 2 + Math.PI * (i + 0.5) / 7;
-    const f = around(P, cx, 0, R, a, 4);
-    arched(f, f.mid, FL + 1.6, 1.1, 3.2);
-    if (i % 2 === 0) arched(f, f.mid, 8.0, 1.0, 2.8);
-    else crossRelief(f, f.mid, 9.3, 1.1);
-    for (const k of [0.4, 3.6]) f.box('ivory', k, 0.05, FL, 0.3, 0.1, H - FL - 0.9);
-    frieze(f, H - 1.25, 0.3, 3.7);
-  }
-  dome(P, 'copper', cx, 0, H, R + 0.35, 4.8, { from: -Math.PI / 2, span: Math.PI, ribs: 22 });
-  // Задната стена на полукупола над ниския обем.
-  const back = face(P, 'W', cx, -R - 0.35, R + 0.35), r = R + 0.35;
-  back.panel('stone', [...DOME.map(([a, b]) => [back.mid + a * r, H + b * 4.8]),
-    ...DOME.slice(0, -1).reverse().map(([a, b]) => [back.mid - a * r, H + b * 4.8])], -0.3, 0.3);
 }
 
 export function build(footprint) {
   const P = new Parts(palette);
   galleries(P);
+  ambulatory(P);
   portico(P);
   westBlock(P);
-  body(P);
+  tower(P);
+  nave(P);
+  transepts(P);
   crossing(P);
-  cornerDomes(P);
-  sanctuary(P);
+  east(P);
   const model = new THREE.Group();
   const shell = P.build({ indexed: true });
   shell.rotation.z = AXIS * Math.PI / 180;
   shell.position.set(...metresFrom(footprint.at)(ANCHOR), 0);
   model.add(shell);
-  model.userData.height = 50;
+  model.userData.height = 47;
   return model;
 }
