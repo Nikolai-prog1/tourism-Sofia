@@ -199,30 +199,72 @@ export class Parts {
     this.own(name, lathe(p.map(([r, h]) => [r * radius, h * height]), segments),
       new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationZ(angle)));
   }
-  build() {
+  build({ indexed = false } = {}) {
     const group = new THREE.Group();
     for (const [name, list] of this.pieces) {
-      const count = list.reduce((n, { geometry }) => n + (geometry.index?.count ?? geometry.attributes.position.count), 0);
-      const points = new Float32Array(count * 3), normals = new Float32Array(count * 3);
-      let offset = 0;
-      for (const { geometry, matrix } of list) {
-        const placed = geometry.index ? geometry.toNonIndexed() : geometry.clone();
-        placed.applyMatrix4(matrix);
-        if (matrix.determinant() < 0) flipWinding(placed);
-        points.set(placed.attributes.position.array, offset);
-        normals.set(placed.attributes.normal.array, offset);
-        offset += placed.attributes.position.array.length;
-        placed.dispose();
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(points, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      const g = indexed ? indexedGeometry(list) : flatGeometry(list);
       g.computeBoundingSphere();
       group.add(new THREE.Mesh(g, this.materials[name]));
     }
     this.owned.forEach((g) => g.dispose());
     return group;
   }
+}
+
+// При многото повтарящи се орнаменти пазим общите върхове на триъгълниците.
+// Въртим нормалите с обратната транспонирана матрица. При огледална рамка
+// разменяме два индекса, без да променяме споделената изходна геометрия.
+function indexedGeometry(list) {
+  const count = list.reduce((n, { geometry }) => n + geometry.attributes.position.count, 0);
+  const size = list.reduce((n, { geometry }) => n + (geometry.index?.count ?? geometry.attributes.position.count), 0);
+  const positions = new THREE.BufferAttribute(new Float32Array(count * 3), 3);
+  const normals = new THREE.BufferAttribute(new Float32Array(count * 3), 3);
+  const indices = count < 65535 ? new Uint16Array(size) : new Uint32Array(size);
+  const v = new THREE.Vector3(), normalMatrix = new THREE.Matrix3();
+  let base = 0, offset = 0;
+  for (const { geometry, matrix } of list) {
+    const { position, normal } = geometry.attributes;
+    normalMatrix.getNormalMatrix(matrix);
+    for (let i = 0; i < position.count; i++) {
+      v.fromBufferAttribute(position, i).applyMatrix4(matrix);
+      positions.setXYZ(base + i, v.x, v.y, v.z);
+      v.fromBufferAttribute(normal, i).applyNormalMatrix(normalMatrix);
+      normals.setXYZ(base + i, v.x, v.y, v.z);
+    }
+    const index = geometry.index?.array;
+    const flip = matrix.determinant() < 0;
+    for (let i = 0; i < (index?.length ?? position.count); i += 3) {
+      const b = i + (flip ? 2 : 1), c = i + (flip ? 1 : 2);
+      indices[offset++] = base + (index ? index[i] : i);
+      indices[offset++] = base + (index ? index[b] : b);
+      indices[offset++] = base + (index ? index[c] : c);
+    }
+    base += position.count;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', positions);
+  g.setAttribute('normal', normals);
+  g.setIndex(new THREE.BufferAttribute(indices, 1));
+  return g;
+}
+
+function flatGeometry(list) {
+  const count = list.reduce((n, { geometry }) => n + (geometry.index?.count ?? geometry.attributes.position.count), 0);
+  const points = new Float32Array(count * 3), normals = new Float32Array(count * 3);
+  let offset = 0;
+  for (const { geometry, matrix } of list) {
+    const placed = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    placed.applyMatrix4(matrix);
+    if (matrix.determinant() < 0) flipWinding(placed);
+    points.set(placed.attributes.position.array, offset);
+    normals.set(placed.attributes.normal.array, offset);
+    offset += placed.attributes.position.array.length;
+    placed.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(points, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  return g;
 }
 
 function flipWinding(g) {

@@ -17,6 +17,8 @@ const web = new URL('../web/', import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, web), 'utf8'));
 const THREE = await import('three');
 const { detailed } = await import(new URL('js/buildings/registry.js', web));
+const { Parts } = await import(new URL('js/buildings/kit.js', web));
+const { buildNationalTheatre } = await import(new URL('js/theatre.js', web));
 const { createSites } = await import(new URL('js/sites.js', web));
 const { metresFrom } = await import(new URL('js/frame.js', web));
 const { insideRing } = await import(new URL('js/geom.js', web));
@@ -51,6 +53,51 @@ function shareOnFootprint(model, ring) {
   });
   return on / all;
 }
+
+test('индексите запазват лицата и нормалите при завъртане и огледално разполагане', () => {
+  const assemble = (indexed) => {
+    const parts = new Parts({ stone: '#eeeeee' });
+    parts.box('stone', 0, 0, 0, 1, 2, 3);
+    const wall = parts.wall([1, 2], [4, 6]);
+    wall.box('stone', 2, 0.1, 1, 2.4, 0.35, 0.8);
+    wall.gable('stone', 2, 1.8, 2.4, 0.73, 0, 0.42);
+    return parts.build({ indexed }).children[0].geometry;
+  };
+  const flat = assemble(false);
+  const compact = assemble(true);
+  assert.ok(compact.attributes.position.count < flat.attributes.position.count);
+  assert.equal(compact.index.count, flat.attributes.position.count);
+  const expanded = compact.toNonIndexed();
+  for (const attr of ['position', 'normal']) {
+    assert.deepEqual(expanded.attributes[attr].array, flat.attributes[attr].array);
+  }
+});
+
+test('Народният театър е на своя контур, с валидна геометрия и общ модел за трите записа', () => {
+  const place = sites.place('teatri:1', atlas);
+  for (const key of ['teatri:1', 'arhitektura:4', 'marshruti:36']) {
+    assert.deepEqual(sites.place(key, atlas).model, { kind: 'national-theatre', key: 'teatri:1' });
+    assert.equal(sites.place(key, atlas).ref, place.ref);
+  }
+  const { footprint } = place;
+  const model = buildNationalTheatre(footprint, metresFrom([23.3225, 42.6965]));
+  let meshes = 0;
+  model.traverse(({ isMesh, geometry }) => {
+    if (!isMesh) return;
+    meshes++;
+    const { position, normal } = geometry.attributes;
+    assert.equal(position.count, normal.count);
+    assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite));
+    if (geometry.index) {
+      assert.equal(geometry.index.count % 3, 0);
+      assert.ok(geometry.index.array.every((i) => i < position.count));
+    }
+  });
+  assert.ok(meshes > 0 && meshes <= MAX_MESHES);
+  const box = new THREE.Box3().setFromObject(model, true);
+  assert.ok(box.min.z >= -0.001 && box.max.z > 30 && box.max.z < 45);
+  assert.ok(shareOnFootprint(model, footprint.rings[0].map(metresFrom(footprint.at))) > MIN_ON_FOOTPRINT);
+});
 
 for (const [key, load] of Object.entries(detailed)) {
   test(`подробен модел ${key}`, async () => {

@@ -24,8 +24,10 @@ const [manifest, catalog] = await Promise.all(['../data/city/manifest.json', '..
   .map(async (url) => (await fetch(url, { cache: 'no-store' })).json()));
 // същото място и същият модел като на картата (sites.js)
 const place = createSites(catalog).place(key, manifest);
-const modelKey = place.model?.kind === 'detailed' ? place.model.key : key;
-if (!detailed[modelKey]) throw new Error(`Няма подробен модел за ${key}`);
+const load = place.model?.kind === 'national-theatre'
+  ? async () => ({ build: (await import('../js/theatre.js')).buildNationalTheatre })
+  : detailed[place.model?.key ?? key];
+if (!load) throw new Error(`Няма подробен модел за ${key}`);
 let footprint = place.footprint;
 if (!footprint) {
   const [layer, id] = key.split(':');
@@ -35,7 +37,7 @@ if (!footprint) {
   footprint = { at: point.geometry.coordinates, rings: null };
 }
 const project = metresFrom(footprint.at);
-const module = await detailed[modelKey]();
+const module = await load();
 const model = module.build(footprint, project);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -65,7 +67,11 @@ camera.up.set(0, 0, 1);
 camera.position.set(centre.x + dist * Math.cos(el) * Math.sin(az), centre.y + dist * Math.cos(el) * Math.cos(az), centre.z + dist * Math.sin(el));
 camera.lookAt(centre);
 let meshes = 0, triangles = 0;
-model.traverse((o) => { if (o.isMesh) { meshes++; triangles += o.geometry.attributes.position.count / 3; } });
+model.traverse((o) => {
+  if (!o.isMesh) return;
+  meshes++;
+  triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
+});
 document.getElementById('info').textContent = `${key} · ${meshes} меша · ${Math.round(triangles)} триъгълника · ${size.x.toFixed(1)}×${size.y.toFixed(1)}×${size.z.toFixed(1)} м`;
 renderer.render(scene, camera);
 window.ready = true;
