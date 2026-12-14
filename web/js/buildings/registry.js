@@ -17,6 +17,7 @@ export const detailed = {
   'arhitektura:19': () => import('./ndk.js'), // Национален дворец на културата (и 'koncertni_zali:5')
   't:1311': () => import('./boyana.js'), // Боянска църква
   't:2276': () => import('./nevsky.js'), // Храм-паметник „Св. Александър Невски“
+  't:1323': () => import('./saint-sofia.js'), // Базилика „Света София“
   'manastiri:0': () => import('./monastery-bistritsa.js'),
   'manastiri:1': () => import('./monastery-buhovo.js'),
   'manastiri:2': () => import('./monastery-divotino.js'),
