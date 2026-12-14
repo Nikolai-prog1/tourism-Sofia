@@ -3,6 +3,8 @@
 // Фасади и покрив: архивът object-photos/ и въздушните кадри от
 // https://commons.wikimedia.org/wiki/File:Aerial_views_of_the_National_Palace_of_Culture,_Sofia,_Bulgaria.webm
 // Южно крило и покрив: https://commons.wikimedia.org/wiki/File:National_Palace_of_Culture.jpg
+// Северната фасада е уточнена по снимка 01 от архива (Deensel, CC BY 2.0) при 4× увеличение:
+// пилоните, долните краища на панелите и панелът със слънцето (вж. константите при frontFacades).
 import * as THREE from 'three';
 import { bays, building, outline } from './kit.js';
 
@@ -76,28 +78,61 @@ function fins(f, from, to, bottoms) {
   }
 }
 
+// Северната фасада по снимка 01 (изглед от Витошката алея, мащаб ≈ 4,1 px/м по ширината 120 м).
+// Пилоните: каменни блокове към площада, по-високи от корниза, с тъмна ивица от външната страна.
+const PYLON_TOP = 37.5;      // горният ръб на челото, ≈ 26 px над корниза на панелите
+const PYLON_ROOF = 40.5;     // било на медния покрив, прибл.
+const PYLON_DEPTH = 18;      // дълбочина назад от фасадата, прибл. (не се вижда на снимката)
+const SUN_Z = 22.4;          // център на слънцето, снимка 01
+const SUN_PANEL = [14.3, 30.0];  // светлият панел зад слънцето, снимка 01
+
+// Пилон по челото f от u0 до u1; outer е страната на тъмната ивица (+1 към края на стената).
+function pylon(P, f, u0, u1, outer) {
+  const w = u1 - u0, mid = (u0 + u1) / 2;
+  // Тялото: каменна кутия от фасадата навътре (o < 0 е навътре).
+  f.box('stone', mid, -PYLON_DEPTH / 2 + 0.3, 0, w, PYLON_DEPTH, PYLON_TOP);
+  f.box('light', mid, -PYLON_DEPTH / 2 + 0.3, PYLON_TOP, w + 0.3, PYLON_DEPTH + 0.3, 0.4);
+  // Ивицата: тънък камък 1,6 м, тъмно стъкло 5,4 м, после широк камък (по снимката).
+  const edge = outer > 0 ? u1 - 1.6 : u0 + 1.6;
+  const strip = edge - outer * 2.7;
+  f.box('shadow', strip, 0.33, 3.0, 5.4, 0.12, PYLON_TOP - 5.5);
+  f.box('glass', strip, 0.38, 3.2, 5.0, 0.1, PYLON_TOP - 5.9);
+  for (let z = 6.2; z < PYLON_TOP - 2.5; z += 3.6) f.box('frame', strip, 0.45, z, 5.0, 0.06, 0.12);
+  for (const du of [-1.25, 0, 1.25]) f.box('frame', strip + du, 0.45, 3.2, 0.08, 0.06, PYLON_TOP - 5.9);
+  // Меден скатен покрив над пилона.
+  const [x, y] = f.point(mid, -PYLON_DEPTH / 2 + 0.3);
+  P.hip('copper', x, y, PYLON_TOP + 0.4, w + 0.4, PYLON_DEPTH + 0.6, PYLON_ROOF - PYLON_TOP - 0.4,
+    w - 4, PYLON_DEPTH - 4, Math.atan2(f.t[1], f.t[0]));
+}
+
 function frontFacades(P) {
   const west = P.wall([-27.4, 87.2], [-52.3, 87.5]);
   const east = P.wall([45.2, 86.7], [20.6, 86.6]);
-  fins(west, 0.45, west.length - 0.45, [8.7, 9.5, 10.3, 11.1, 11.9, 12.7, 13.5]);
-  fins(east, 0.45, east.length - 0.45, [13.5, 12.7, 11.9, 11.1, 10.3, 9.5, 8.7]);
-  const corners = [
-    P.wall([-52.3, 87.5], [-63.5, 76.2]),
-    P.wall([56.3, 75.3], [45.2, 86.7]),
-  ];
-  for (const f of corners) {
-    fins(f, 0.55, f.length - 0.55, [12.4, 11.6, 10.8, 10.0]);
-  }
+  // Пилоните заемат външните ≈ 14 м от предните стени: запад x −50,3…−36,1, изток 28,8…43,0.
+  const westPylon = [west.length - 14.2 - 2.0, west.length - 2.0];
+  const eastPylon = [2.2, 2.2 + 14.2];
+  // Предните панели слизат до ≈ 4 м (снимка 01) и продължават по страната на вдлъбнатината.
+  fins(west, 0.4, westPylon[0] - 0.3, [4, 4, 4, 4]);
+  fins(east, eastPylon[1] + 0.3, east.length - 0.4, [4, 4, 4, 4]);
+  fins(P.wall([-20.7, 79.5], [-27.4, 87.2]), 0.4, 9.8, [4, 4, 4]);
+  fins(P.wall([20.6, 86.6], [13.4, 79.3]), 0.4, 9.9, [4, 4, 4]);
+  pylon(P, west, ...westPylon, 1);
+  pylon(P, east, ...eastPylon, -1);
+
+  // По ъглите: пет панела, долните краища стъпаловидно 15 / 10 / 5 м отвън навътре (снимка 01).
+  fins(P.wall([-52.3, 87.5], [-63.5, 76.2]), 0.55, 15.4, [5, 5, 10, 10, 15]);
+  fins(P.wall([56.3, 75.3], [45.2, 86.7]), 0.55, 15.4, [15, 10, 10, 5, 5]);
 
   const central = P.wall([8.0, 84.6], [-15.2, 84.8]);
   const middle = central.length / 2;
+  const [p0, p1] = SUN_PANEL;
   central.box('frame', middle, 0.19, 30.2, central.length, 0.4, 0.7);
-  central.box('shadow', middle, 0.28, 18.7, 14.2, 0.52, 12.7);
-  central.box('light', middle, 0.63, 18.8, 13.7, 0.22, 12.5);
+  central.box('shadow', middle, 0.28, p0 - 0.1, 14.2, 0.52, p1 - p0 + 0.2);
+  central.box('light', middle, 0.63, p0, 13.7, 0.22, p1 - p0);
   for (const side of [-1, 1]) {
-    central.box('stone', middle + side * 6.8, 0.83, 18.8, 0.46, 0.3, 12.5);
+    central.box('stone', middle + side * 6.8, 0.83, p0, 0.46, 0.3, p1 - p0);
   }
-  sun(P, central, middle, 25.0);
+  sun(P, central, middle, SUN_Z);
 
   // Тесният балкон под слънцето и главният остъклен вход.
   central.box('stone', middle, 1.1, 5.85, 11.6, 2.0, 0.38);
@@ -154,24 +189,22 @@ function sideFacades(P) {
   fins(back, 53, 72.5, [9.6, 9.6, 9.6, 9.6, 9.6]);
 }
 
+// Страничните обеми по кадастъра (изток и запад). На снимка 01 над източния и западния край
+// няма нищо над корниза, затова стигат до корниза (31,1 м) и са с плосък покрив.
+const SIDE_TOP = 31.1;
 function tower(P, x0, x1, y0, y1, west) {
   const x = (x0 + x1) / 2, y = (y0 + y1) / 2;
   const inset = west ? 2 : -2;
-  P.box('stone', x + inset, y, 1.2, x1 - x0 + 4, y1 - y0, 33.6);
-  P.box('light', x + inset, y, 34.8, x1 - x0 + 4.12, y1 - y0 + 0.12, 0.42);
+  P.box('stone', x + inset, y, 1.2, x1 - x0 + 4, y1 - y0, SIDE_TOP - 1.2);
+  P.box('light', x + inset, y, SIDE_TOP, x1 - x0 + 4.12, y1 - y0 + 0.12, 0.42);
   const f = west ? P.wall([x0, y1], [x0, y0]) : P.wall([x1, y0], [x1, y1]);
   const glassWidth = f.length * 0.38;
-  f.box('glass', f.length / 2, 0.03, 3.0, glassWidth, 0.09, 29.5);
-  for (const z of [7.6, 12.2, 16.8, 21.4, 26.0, 30.6]) {
+  f.box('glass', f.length / 2, 0.03, 3.0, glassWidth, 0.09, SIDE_TOP - 4.5);
+  for (const z of [7.6, 12.2, 16.8, 21.4, 26.0]) {
     f.box('frame', f.length / 2, 0.11, z, glassWidth, 0.1, 0.13);
   }
   for (const u of bays(glassWidth, 0.9, 0.25)) {
-    f.box('frame', (f.length - glassWidth) / 2 + u, 0.12, 3.0, 0.07, 0.08, 29.5);
-  }
-  P.hip('copper', x + inset, y, 35.22, x1 - x0 + 4.3, y1 - y0 + 0.3, 3.15,
-    Math.max(1, x1 - x0 + 1.8), Math.max(1, y1 - y0 - 3.5));
-  for (const dx of [-3, -1.5, 0, 1.5, 3]) {
-    P.rod('roofLine', [x + inset + dx, y0 + 2.0, 38.42], [x + inset + dx, y1 - 2.0, 38.42], 0.045);
+    f.box('frame', (f.length - glassWidth) / 2 + u, 0.12, 3.0, 0.07, 0.08, SIDE_TOP - 4.5);
   }
 }
 
