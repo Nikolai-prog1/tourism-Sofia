@@ -135,7 +135,9 @@ function body(P, ring0) {
     f.box('trim', f.length / 2, 0.1, 6.15, f.length, 0.2, 0.2);      // междуетажният пояс
     f.box('trim', f.length / 2, 0.12, EAVE - 0.95, f.length, 0.24, 0.3);
     eave(f, EAVE, 0.45, 0.34, 0.18);
-    if (isDoorFace(f)) {
+    if (isEntrance(f)) {
+      entrance(f);
+    } else if (isDoorFace(f)) {
       f.box('trim', f.length / 2, 0.06, 3.8, 0.5, 0.12, 2.3);          // тесният прозорец над вратата
       f.box('glass', f.length / 2, 0.13, 3.9, 0.3, 0.02, 2.1);
     } else if (isFront(f)) {
@@ -262,22 +264,94 @@ function cornerDomes(P) {
   }
 }
 
-// Камбанарията над притвора: стълбове с арки, зелена шатра и малка луковица (прибл.).
+// Камбанарията над притвора: стени с по две арковидни отвора на страна, дълбоки тъмни отвори,
+// рамки на арките, корниз с ресна, зелена шатра и малка луковица (прибл.).
 function belfry(P) {
-  const x0 = -12.4, x1 = -8.2, y0 = -0.9, y1 = 3.9, top = EAVE + 3.2;
+  const x0 = -10.5, x1 = -7.0, y0 = -0.2, y1 = 3.3, z0 = EAVE, top = EAVE + 3.4;
   const ringB = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
-  P.prism('wall', [ringB], EAVE, 0.6);
+  P.prism('wall', [ringB], z0, 0.7);
+  // Тъмното ядро зад отворите: отворите четат като дълбоки, а не като плочи по фасадата.
+  P.box('shade', (x0 + x1) / 2, (y0 + y1) / 2, z0 + 0.7, x1 - x0 - 0.9, y1 - y0 - 0.9, top - z0 - 1.0);
   for (const f of outline(P, ringB)) {
-    for (const u of spread(f.length / 4, f.length * 3 / 4, 2)) f.arch('shade', u, EAVE + 0.7, 1.1, 2.0, -0.02, 0.06);
-  }
-  for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) P.box('wall', x + (x < -10 ? 0.35 : -0.35), y + (y < 1 ? 0.35 : -0.35), EAVE, 0.7, 0.7, 3.2);
-  for (const f of outline(P, ringB)) {
-    f.box('wall', f.length / 2, -0.35, EAVE + 2.6, f.length, 0.7, 0.6);
+    const L = f.length, us = spread(L * 0.29, L * 0.71, 2), w = 0.95, h = 2.0, zs = z0 + 0.75;
+    f.panel('wall', [[0, z0 + 0.7], [L, z0 + 0.7], [L, top], [0, top]], -0.35, 0.35, 0,
+      us.map((u) => archPoints(u, zs, w, h)));
+    for (const u of us) {
+      f.archFrame('trim', u, zs, w, h, 0.14, 0, 0.1);
+      f.box('trim', u, 0.12, zs - 0.12, w + 0.3, 0.24, 0.12);         // перваз
+    }
+    f.box('trim', L / 2, 0.08, z0 + 0.55, L, 0.16, 0.16);
     eave(f, top, 0.35, 0.3, 0.15);
   }
-  P.hip('tile', (x0 + x1) / 2, (y0 + y1) / 2, top, x1 - x0 + 0.5, y1 - y0 + 0.5, 3.6, 0.7, 0.7);
-  ring(P, 'ivory', (x0 + x1) / 2, (y0 + y1) / 2, top + 3.4, [[0.45, 0], [0.45, 0.6], [0.3, 0.7]]);
-  onion(P, (x0 + x1) / 2, (y0 + y1) / 2, top + 4.0, 0.55, 0.55);
+  P.hip('tile', (x0 + x1) / 2, (y0 + y1) / 2, top, x1 - x0 + 0.5, y1 - y0 + 0.5, 3.4, 0.7, 0.7);
+  ring(P, 'ivory', (x0 + x1) / 2, (y0 + y1) / 2, top + 3.2, [[0.45, 0], [0.45, 0.6], [0.3, 0.7]]);
+  onion(P, (x0 + x1) / 2, (y0 + y1) / 2, top + 3.8, 0.55, 0.55);
+}
+
+// Преддверието пред главния вход (кадастърът: x −15,2…−11): бял каменен портал с голяма арка
+// и две висящи арки с „гирька“, странични арки на ниски колони, стръмен двускатен покрив
+// със зелени плочки и фронтон с мозайка и медальон в златна рамка (снимката на входа).
+const PORCH = { x0: -15.2, x1: -11.0, y0: -1.1, y1: 4.2, z: 0.45, cap: 5.1, ridge: 4.6 };
+
+function porch(P) {
+  const { x0, x1, y0, y1, z, cap, ridge } = PORCH;
+  const yc = (y0 + y1) / 2, W = y1 - y0, D = x1 - x0;
+  P.box('socle', (x0 + x1) / 2, yc, 0, D + 0.3, W + 0.3, z);                   // площадката
+  for (let i = 1; i <= 3; i++) P.box('socle', x0 - 0.3 * i + 0.15, yc, 0, 0.3, 2.6, z - 0.15 * i);
+  // Челото: голяма арка; в горната ѝ част — две висящи арки с гирька по средата.
+  const front = P.wall([x0, y1], [x0, y0]), mid = W / 2, span = 3.3, spring = z + 2.75;
+  front.panel('ivory', [[0, z], [W, z], [W, cap], [0, cap]], -0.45, 0.45, 0, [archPoints(mid, z, span, spring - z + span / 2, 16)]);
+  front.archFrame('trim', mid, z, span, spring - z + span / 2, 0.16, 0, 0.12);
+  const small = (span - 0.3) / 2, hang = [[mid - span / 2, spring]];
+  for (const s of [-1, 1]) {
+    const c = mid + s * (small / 2 + 0.15);
+    for (let k = 0; k <= 8; k++) {
+      const t = Math.PI - Math.PI * k / 8;
+      hang.push([c + (small / 2) * Math.cos(t), spring - 0.5 + (small / 2) * Math.sin(t)]);
+    }
+  }
+  hang.push([mid + span / 2, spring], [mid + span / 2, spring + span / 2], [mid - span / 2, spring + span / 2]);
+  front.panel('ivory', hang, -0.3, 0.25);
+  front.box('ivory', mid, -0.18, spring - 0.95, 0.26, 0.26, 0.5);             // гирьката
+  front.sphere('gold', mid, -0.18, spring - 1.05, 0.1);
+  for (const u of [0.4, W - 0.4]) {                                           // ъгловите стълбове
+    front.box('ivory', u, 0.08, z, 0.95, 0.16, cap - z - 0.3);
+    front.box('trim', u, 0.16, z + 2.35, 1.1, 0.32, 0.35);                     // капител
+    front.box('trim', u, 0.14, z, 1.1, 0.28, 0.4);                             // база
+  }
+  // Страничните стени: по две арки на ниска колона.
+  for (const [a, b] of [[[x0, y0], [x1, y0]], [[x1, y1], [x0, y1]]]) {
+    const f = P.wall(a, b), L = f.length, us = [L * 0.27, L * 0.68], aw = 1.35, ah = 2.6;
+    f.panel('ivory', [[0, z], [L, z], [L, cap], [0, cap]], -0.4, 0.4, 0, us.map((u) => archPoints(u, z + 0.7, aw, ah)));
+    for (const u of us) f.archFrame('trim', u, z + 0.7, aw, ah, 0.12, 0, 0.1);
+    const uc = (us[0] + us[1]) / 2;
+    f.column('ivory', uc, -0.2, z + 0.7, 0.2, ah - aw / 2 - 0.15, 'plain');
+    f.box('trim', uc, -0.2, z + ah - aw / 2 + 0.55, 0.55, 0.5, 0.3);
+    f.box('ivory', L / 2, -0.2, z, L, 0.4, 0.7);                                // парапетът
+    f.box('trim', L / 2, 0.05, cap - 0.55, L, 0.1, 0.12);
+    eave(f, cap, 0.4, 0.3, 0.15);
+  }
+  // Стръмният двускатен покрив (било по оста) със зелени плочки на редове.
+  const d = W + 0.9, len = D + 0.5, xr = (x0 + x1) / 2 - 0.25;
+  P.gableRoof('tile', xr, yc, cap, len, d, ridge);
+  for (let t = 0.14; t < 0.95; t += 0.14) {
+    for (const s of [-1, 1]) {
+      const yy = yc + s * ((d / 2) * (1 - t) + 0.02), zz = cap + ridge * t + 0.02;
+      P.rod('tileDark', [xr - len / 2, yy, zz], [xr + len / 2, yy, zz], 0.025);
+    }
+  }
+  P.rod('gold', [xr - len / 2, yc, cap + ridge + 0.02], [xr + len / 2, yc, cap + ridge + 0.02], 0.07);
+  // Фронтонът: бяла рамка, мозаечно поле и медальон; златни дъски по скатовете.
+  // Фронтонът е пред челото на покрива и малко по-тесен: остава зелен кант по скатовете.
+  const xf = xr - len / 2 - 0.02, g = P.wall([xf, yc + d / 2 - 0.25], [xf, yc - d / 2 + 0.25]), G = g.length, gm = G / 2;
+  const gh = ridge * G / d;
+  g.gable('ivory', gm, cap, G, gh, 0, 0.04);
+  g.gable('frieze', gm, cap + 0.35, G - 1.6, gh - 1.0, 0.04, 0.03);
+  const disc = (r, zc) => Array.from({ length: 24 }, (_, i) => [gm + r * Math.cos(i * Math.PI / 12), zc + r * Math.sin(i * Math.PI / 12)]);
+  const mc = cap + 0.35 + (gh - 1.0) * 0.36;                                  // медальонът с иконата
+  g.panel('gold', disc(0.68, mc), 0.07, 0.03);
+  g.panel('door', disc(0.55, mc), 0.1, 0.02);
+  g.panel('gold', [[0, cap], [gm, cap + gh], [G, cap], [G - 0.3, cap], [gm, cap + gh - 0.35], [0.3, cap]], 0.04, 0.06);
 }
 
 // Страничните издатини: чело ≈ 2,7 м и по две скосени стени от всяка страна. На снимката вратата
@@ -285,6 +359,21 @@ function belfry(P) {
 function isDoorFace(f) {
   const [mx, my] = f.point(f.length / 2, 0);
   return f.length > 2.2 && f.length < 2.9 && mx - CX > 1.5 && mx - CX < 3.2 && Math.abs(my - CY) > 5;
+}
+
+// Стената на притвора зад преддверието (x ≈ −11).
+function isEntrance(f) {
+  const [mx] = f.point(f.length / 2, 0);
+  return mx < PORCH.x1 + 0.5;
+}
+
+// Главната врата: двукрила, в портал с полукръгла арка и мозаечен тимпан.
+function entrance(f) {
+  const u = f.length / 2;
+  f.box('door', u, 0.06, PORCH.z, 1.5, 0.12, 2.6);
+  f.archFrame('trim', u, PORCH.z, 1.5, 3.35, 0.22, 0, 0.18);
+  f.arch('frieze', u, PORCH.z + 2.6, 1.5, 0.75, 0.04, 0.04);
+  framedWindow(f, u, 6.0, 0.7, 1.7);
 }
 
 function isFront(f) {
@@ -310,8 +399,12 @@ function draw(P, cadastre) {
   const ring0 = cadastre?.[0] ?? [[-15.2, -1.1], [-6.7, -0.8], [-6.8, -3.9], [-3.3, -4], [0.7, -7.4],
     [3.4, -7.4], [7.3, -3.7], [10.8, -3.5], [10.8, -1.1], [12.7, -1.1], [12.7, 4.1], [10.8, 4.1],
     [10.8, 6.5], [7.3, 6.6], [3.5, 10.3], [0.8, 10.3], [-3.2, 6.9], [-6.7, 6.9], [-6.7, 3.8], [-15.2, 4.2], [-15.2, -1.1]];
-  body(P, ring0);
-  doors(P, ring0);
+  // Тялото е без преддверието: то е открито и по-ниско (вж. porch).
+  const main = ring0.filter(([x]) => x > PORCH.x1 - 0.8);
+  if (main[0][0] !== main.at(-1)[0] || main[0][1] !== main.at(-1)[1]) main.push(main[0]);
+  body(P, main);
+  doors(P, main);
+  porch(P);
   middle(P);
   cube(P);
   tent(P);
