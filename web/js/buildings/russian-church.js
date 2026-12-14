@@ -8,10 +8,12 @@
 // Детайлите са четени при 3–4× увеличение: високи луковици с ромбова мрежа, кръстове с полумесец,
 // златни корнизи с ажурни ресни, аркатурни фризове с майолика, два реда кокошници около барабана
 // (долният със зелени фронтончета), конзолен корниз и висящи арки по барабана, наличници.
+import { metresFrom } from '../frame.js';
 import { building, lathe, outline, spread, window } from './kit.js';
 import { around, arcBand, archPoints, cross, place, ring } from './nevsky-domes.js';
 
 const AXIS = 62.5;
+const ANCHOR = [23.3289276, 42.695672]; // началото на контура в атласа (plan.mjs t:2758)
 export const view = { bearing: 230, pitch: 58, maxZoom: 19.2 };
 
 const palette = {
@@ -412,4 +414,16 @@ function draw(P, cadastre) {
   belfry(P);
 }
 
-export const build = building(AXIS, palette, draw);
+const assemble = building(AXIS, palette, draw);
+
+/**
+ * Моделът е начертан спрямо началото в атласа (ANCHOR). Слоят с храмовете го строи от центроида
+ * в hramove.json (temple.js), затова тялото се измества с разликата между двете начала.
+ */
+export function build(footprint = { at: ANCHOR }, project = metresFrom(footprint.at)) {
+  const model = assemble({ at: ANCHOR, rings: footprint.rings ?? null });
+  const [ox, oy] = project(footprint.at), [ax, ay] = project(ANCHOR);
+  model.children[0].position.set(ax - ox, ay - oy, 0);
+  model.userData.height = CROSS_TOP;
+  return model;
+}
