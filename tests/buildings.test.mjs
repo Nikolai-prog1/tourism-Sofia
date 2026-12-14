@@ -99,6 +99,27 @@ test('Народният театър е на своя контур, с вали
   assert.ok(shareOnFootprint(model, footprint.rings[0].map(metresFrom(footprint.at))) > MIN_ON_FOOTPRINT);
 });
 
+test('Света София заема едно и също място по центроида на храма и по началото на атласа', async () => {
+  const place = sites.place('t:1323', atlas);
+  for (const key of ['marshruti:44', 'poklonnicheski_marshruti:17']) {
+    assert.equal(sites.place(key, atlas).ref, place.ref);
+    assert.equal(sites.place(key, atlas).model?.key, 't:1323');
+  }
+  const temple = read('data/hramove.json').features.find((entry) => entry.id === 1323);
+  const { buildTemple } = await import(new URL('js/temple.js', web));
+  const { build } = await detailed['t:1323']();
+  const { footprint } = place;
+  const project = metresFrom(footprint.at);
+  const { centroid, rings } = temple.building;
+  const onMap = buildTemple(rings[0].map(metresFrom(centroid)), temple);
+  onMap.position.set(...project(centroid), 0);
+  const mapBox = new THREE.Box3().setFromObject(onMap, true);
+  const atlasBox = new THREE.Box3().setFromObject(build(footprint, project), true);
+  assert.ok(mapBox.min.distanceTo(atlasBox.min) < 0.001);
+  assert.ok(mapBox.max.distanceTo(atlasBox.max) < 0.001);
+  assert.equal(onMap.userData.height, 22);
+});
+
 for (const [key, load] of Object.entries(detailed)) {
   test(`подробен модел ${key}`, async () => {
     const place = sites.place(key, atlas);

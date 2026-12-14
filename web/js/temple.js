@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { specFor } from './models.js';
 import { build as buildBoyana } from './buildings/boyana.js';
 import { build as buildNevsky } from './buildings/nevsky.js';
+import { build as buildSaintSofia } from './buildings/saint-sofia.js';
 
 export const COLORS = {
   cream: '#EEE4D0', white: '#F6F3EE', ochre: '#E6C99A', brick: '#BC6A4E', stonebrick: '#CFA586',
@@ -345,6 +346,9 @@ function obb(ring) {
 export function buildTemple(ring, t) {
   if (t.id === 1311 && t.building?.centroid) return buildBoyana({ at: t.building.centroid });
   if (t.id === 2276 && t.building?.centroid) return buildNevsky({ at: t.building.centroid });
+  if (t.id === 1323 && t.building?.centroid) {
+    return buildSaintSofia({ at: t.building.centroid, rings: t.building.rings });
+  }
   const F = obb(ring);
   const spec = specFor(t, F);
   const root = new THREE.Group();

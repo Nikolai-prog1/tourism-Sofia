@@ -40,17 +40,10 @@
 16. **Неизползван помощник.** Остана `own()` след преработка. → Махай мъртвия код.
 
 ## Инструменти
-17. `scripts/dev/shot.py` иска `playwright` за Python — в облачната среда го няма; ползвай
-    `scripts/shot.cjs` на скила с `NODE_PATH=$(npm root -g)`.
+17. `scripts/dev/shot.py` иска `playwright` за Python. При наличен Node Playwright
+    ползвай `scripts/shot.cjs`. За глобална инсталация подай `NODE_PATH`; виж
+    [командите за текущия shell](photogrammetry.md).
 18. Подложката на картата може да е блокирана в облака → провери модела в `dev/model.html`
     и кажи на потребителя, че картата не е проверена.
 19. Изходният файл на `zpair.py`/`grid.py` трябва да има разширение `.jpg`/`.png`.
 20. Без scipy: `fit_camera.py` има собствен Levenberg–Marquardt на numpy.
-21. `git pull --rebase` върху клон със сливане (merge commit) се опитва да пренареди сливането и
-    спира на стари конфликти. → `git pull --rebase=merges` или `git pull --no-rebase`; ако е
-    тръгнало, `git rebase --abort`.
-
-## Предаване
-22. Сравнение „преди / сега“ се иска всеки път. → `scripts/compare.cjs` (картинка + самостоятелен
-    HTML) след тестовете; изпрати и двата файла. Ръчно сглобени рендери и временни страници в
-    `web/dev/` не са нужни.
