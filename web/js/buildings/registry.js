@@ -19,6 +19,7 @@ export const detailed = {
   't:2276': () => import('./nevsky.js'), // Храм-паметник „Св. Александър Невски“
   't:2758': () => import('./russian-church.js'), // Руската църква „Св. Николай Чудотворец“
   't:1323': () => import('./saint-sofia.js'), // Базилика „Света София“
+  't:2678': () => import('./sveta-nedelya.js'), // Катедрален храм „Св. Неделя“
   'manastiri:0': () => import('./monastery-bistritsa.js'),
   'manastiri:1': () => import('./monastery-buhovo.js'),
   'manastiri:2': () => import('./monastery-divotino.js'),
