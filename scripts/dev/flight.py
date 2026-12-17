@@ -66,7 +66,7 @@ INIT = r"""
       for (const name of ['flyTo', 'easeTo', 'jumpTo', 'fitBounds', 'setCenterElevation', 'setPadding']) {
         const f = P[name];
         P[name] = function (...a) {
-          if (W.__rec) W.__calls.push({ t: performance.now(), name, args: brief(a[0]), moving: this.isMoving() });
+          if (W.__rec && this === W.__map) W.__calls.push({ t: performance.now(), name, args: brief(a[0]), moving: this.isMoving() });
           return f.apply(this, a);
         };
       }
@@ -227,8 +227,8 @@ def main():
         page.on('console', lambda m: m.type in ('error', 'warning') and errors.append(f'{m.type}: {m.text}'))
         loaded = time.time()
         page.goto(BASE)
+        page.click(".hero .intro__open")
         page.wait_for_function("() => window.__map && window.__map.getLayer('models-3d')", timeout=60000)
-        page.wait_for_selector('.intro__card', timeout=60000)
         gpu = page.evaluate("""() => { const gl = document.createElement('canvas').getContext('webgl2');
             const ext = gl?.getExtension('WEBGL_debug_renderer_info');
             return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '?'; }""")
@@ -240,10 +240,9 @@ def main():
         for name, text, key in chosen:
             t0 = page.evaluate(START)
             try:
-                if text is None and page.locator('.intro__card').count():
+                if text is None:
+                    page.click('.wordmark')
                     page.click(f'.intro__card:has-text("{key}")')
-                elif text is None:
-                    pick(page, 'Невски', 't:2276')
                 else:
                     pick(page, text, key)
             except Exception as error:

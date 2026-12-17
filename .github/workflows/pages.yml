@@ -1,0 +1,42 @@
+# Публикува web/ в GitHub Pages с една версия на изданието (кратък номер на commit-а).
+# Пуска се ръчно (Actions → Публикуване → Run workflow). За автоматично публикуване при всяко
+# качване в main добави под `on:` реда `push: { branches: [main] }`.
+# Преди първото пускане: Settings → Pages → Source: GitHub Actions.
+name: Публикуване
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Тестове
+        run: node --test "tests/*.test.mjs"
+      - name: Сайт с версия
+        run: |
+          cp -r web _site
+          rm -rf _site/dev
+          node scripts/stamp.mjs _site "${GITHUB_SHA::8}"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

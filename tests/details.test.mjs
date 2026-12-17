@@ -55,18 +55,6 @@ test('обект: полетата от каталога и контактите
   assert.ok(card.links.some(({ href }) => href.startsWith('mailto:')));
 });
 
-test('маршрут като линия: спирки, дължина и начало; без описание', () => {
-  const l = layer('marshruti'), f = feature(l, 100005);
-  const stops = l.data.features.filter((x) => !x.properties.line && x.properties.route_id === f.properties.route_id)
-    .sort((a, b) => a.properties.n - b.properties.n);
-  const card = poiCard(l, f, { stops, at: stops[0].geometry.coordinates });
-  assert.equal(card.kind, 'Туристически маршрут');
-  assert.equal(card.name, f.properties.route_name);
-  assert.deepEqual(labels(card.facts), ['Спирки', 'Дължина по права', 'Начало']);
-  assert.equal(card.facts[0][1], String(stops.length));
-  assert.equal(card.description, '');
-});
-
 test('подземен обект', () => {
   const card = poiCard({ id: 'muzei', one: 'Музей' }, { properties: { name: 'М' } }, { underground: true, at: [23.32, 42.69] });
   assert.equal(card.kind, 'Подземен обект');

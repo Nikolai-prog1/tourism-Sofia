@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import re
 from html import escape as esc
 import sys
@@ -45,9 +44,6 @@ RELIGIOUS = "Култова, религиозна сграда"
 FLOOR_HEIGHT_FIELDS = ("flrheight", "floorhgt", "flr_h", "floor_h", "visetaj", "h_floor")
 
 STATS: dict = {}
-
-FAITHS = {"orthodox": "Православен храм", "catholic": "Католически храм", "islam": "Джамия", "jewish": "Синагога"}
-
 
 def faith_of(name: str) -> str:
     """Вероизповедание по името на обекта (за филтъра и цвета на картата)."""
@@ -294,73 +290,32 @@ def build_layer(layer_id, cfg, data_dir, geoms, attrs, tree, tr, tr_inv):
     print("\n".join(log))
 
 
-def _fmt_int(n):
-    return f"{n:,}".replace(",", " ")
-
-
-def _fmt_num(x):
-    return f"{x:g}".replace(".", ",")
-
-
 def render_html(layer_id):
-    """Вписва регистъра, числата и методите в web/index.html (работи и без JavaScript)."""
+    """Обновява авторите и лицензите на снимките в web/index.html."""
     page = ROOT / "web" / "index.html"
     if not page.exists():
         return
     d = json.loads((OUT / f"{layer_id}.json").read_text(encoding="utf-8"))
-    feats = sorted(d["features"], key=lambda f: re.sub(r"[„“\"]", "", f["name"]).lower())
-    rows = []
-    for f in feats:
-        b = f["building"]
-        faith = f.get("faith") or faith_of(f["name"])
-        rows.append(
-            f'<li class="index__row"><button class="index__btn" type="button" data-id="{f["id"]}">'
-            f'<span class="index__name">{esc(f["name"])}</span>'
-            f'<span class="index__meta">{esc(f["address"])}</span>'
-            f'<span class="tag tag--{faith}">{FAITHS[faith]}</span>'
-            f'<span class="index__go">Покажи на картата</span></button></li>'
-        )
-    faiths = {f.get("faith") or faith_of(f["name"]) for f in d["features"]}
-    # в центъра: най-близкият до пл. „Св. Неделя“ храм от всяко вероизповедание
-    def dist(a, b):
-        k = math.cos(math.radians(a[1]))
-        return math.hypot((a[0] - b[0]) * 111320 * k, (a[1] - b[1]) * 110574)
-    center = (23.3215, 42.6965)
-    nearest = [min((f for f in d["features"] if (f.get("faith") or faith_of(f["name"])) == fa), key=lambda f: dist((f["lon"], f["lat"]), center)) for fa in faiths]
-    spread = max(dist((a["lon"], a["lat"]), (b["lon"], b["lat"])) for a in nearest for b in nearest)
-    cells = [
-        (len(d["features"]), "храма на картата", " figure--accent"),
-        (len(faiths), "вероизповедания", ""),
-        (f"{math.ceil(spread / 50) * 50} м", "делят техните храмове в центъра", ""),
-    ]
     nl = chr(10)
-    figures = "".join(
-        f'{nl}        <div class="figures__cell"><span class="figure{c}">{v}</span><span class="figures__label">{t}</span></div>'
-        for v, t, c in cells
-    ) + nl + "      "
-    cnt = {k: sum(1 for f in d["features"] if f["match"]["method"] == k) for k in ("inside", "address", "nearest", "none")}
-    counts = f'{cnt["inside"]} в контура, {cnt["address"]} по адрес, {cnt["nearest"]} най-близки' + (f', {cnt["none"]} без сграда' if cnt["none"] else "")
     # авторите и лицензите на снимките (от scripts/fetch_wikidata.py)
-    credits = ""
     wiki_path = OUT / f"{layer_id}_wiki.json"
-    if wiki_path.exists():
-        wiki = json.loads(wiki_path.read_text(encoding="utf-8"))
-        names = {str(f["id"]): f["name"] for f in d["features"]}
-        items = []
-        for tid, rec in sorted(wiki.items(), key=lambda kv: names.get(kv[0], "")):
-            ph = rec.get("photo")
-            if not ph or not ph.get("src"):
-                continue
-            who = esc(ph.get("author") or "автор неизвестен")
-            lic = esc(ph.get("license") or "")
-            items.append(f'<li>{esc(names.get(tid, tid))}: <a href="{esc(ph["page"])}" target="_blank" rel="noopener">{who}</a>{", " + lic if lic else ""}, Wikimedia Commons</li>')
-        credits = nl + "              " + (nl + "              ").join(items) + nl + "            "
+    if not wiki_path.exists():
+        return
+    wiki = json.loads(wiki_path.read_text(encoding="utf-8"))
+    names = {str(f["id"]): f["name"] for f in d["features"]}
+    items = []
+    for tid, rec in sorted(wiki.items(), key=lambda kv: names.get(kv[0], "")):
+        ph = rec.get("photo")
+        if not ph or not ph.get("src"):
+            continue
+        who = esc(ph.get("author") or "автор неизвестен")
+        lic = esc(ph.get("license") or "")
+        items.append(f'<li>{esc(names.get(tid, tid))}: <a href="{esc(ph["page"])}" target="_blank" rel="noopener">{who}</a>{", " + lic if lic else ""}, Wikimedia Commons</li>')
+    credits = nl + "              " + (nl + "              ").join(items) + nl + "            "
     html = page.read_text(encoding="utf-8")
-    reg = nl + "          " + (nl + "          ").join(rows) + nl + "          "
-    for key, val in (("register", reg), ("figures", figures), ("counts", counts), ("credits", credits)):
-        html = re.sub(rf"<!--gen:{key}-->.*?<!--/gen:{key}-->", lambda _m: f"<!--gen:{key}-->{val}<!--/gen:{key}-->", html, flags=re.S)
+    html = re.sub(r"<!--gen:credits-->.*?<!--/gen:credits-->", lambda _: f"<!--gen:credits-->{credits}<!--/gen:credits-->", html, flags=re.S)
     page.write_text(html, encoding="utf-8")
-    print(f"index.html: {len(rows)} реда в регистъра")
+    print(f"index.html: {len(items)} снимки с посочени източници")
 
 
 def main():

@@ -97,6 +97,7 @@
       "id": "faith",
       "title": "Манастири",
       "color": "--layer-faith",
+      "host": "temples-sub",
       "layers": [
         {
           "id": "manastiri",
@@ -106,46 +107,6 @@
           "geometry": "point",
           "style": {
             "icon": "monastery"
-          },
-          "visible": true
-        }
-      ]
-    },
-    {
-      "id": "routes",
-      "title": "Маршрути",
-      "color": "--layer-routes",
-      "filter": {
-        "type": "select",
-        "field": "route_name",
-        "label": "Маршрут",
-        "all": "Всички маршрути"
-      },
-      "layers": [
-        {
-          "id": "marshruti",
-          "title": "Туристически маршрути",
-          "one": "Спирка от маршрут",
-          "file": "marshruti.geojson",
-          "geometry": "route",
-          "style": {
-            "icon": "walk",
-            "dasharray": null
-          },
-          "visible": true
-        },
-        {
-          "id": "poklonnicheski_marshruti",
-          "title": "Поклоннически пътища",
-          "one": "Спирка от поклоннически път",
-          "file": "poklonnicheski_marshruti.geojson",
-          "geometry": "route",
-          "style": {
-            "icon": "pilgrim",
-            "dasharray": [
-              2,
-              1.5
-            ]
           },
           "visible": true
         }
@@ -211,28 +172,26 @@
     { "features": ["arhitektura:24", "galerii:5"], "cadastre": ["68134.405.109.2", "68134.405.109.12", "68134.405.109.13", "68134.405.109.14", "68134.405.109.7", "68134.405.109.5"], "marker": [23.3342026, 42.6961903] },
     { "features": ["arhitektura:2", "muzei:14"], "cadastre": "68134.100.42.2" },
     { "features": ["arhitektura:19", "koncertni_zali:5"], "footprint": "arhitektura:19", "marker": [23.319033, 42.685302] },
-    { "features": ["marshruti:59"], "cadastre": "68134.100.344.1" },
-    { "features": ["t:1322", "arhitektura:22", "marshruti:6", "marshruti:55"], "footprint": "t:1322" },
-    { "features": ["teatri:1", "arhitektura:4", "marshruti:36"], "model": "national-theatre", "footprint": "teatri:1", "marker": [23.326117, 42.694501] },
-    { "features": ["arheologia:6", "muzei:25", "marshruti:51", "marshruti:52"], "underground": true, "website": "https://www.sofiahistorymuseum.bg/bg/obekti/kompleks-serdica" },
-    { "features": ["arheologia:0", "arheologia:4", "arheologia:5", "muzei:7", "muzei:30", "marshruti:0", "marshruti:47", "marshruti:48"], "underground": true },
-    { "features": ["marshruti:54"], "underground": true, "website": "https://www.sofiahistorymuseum.bg/bg/obekti/triagalna-kula-na-serdica" },
-    { "features": ["t:2679", "arhitektura:0", "marshruti:5", "marshruti:53"] },
-    { "features": ["t:2276", "arhitektura:8", "marshruti:41"] },
+    { "features": ["t:1322", "arhitektura:22"], "footprint": "t:1322" },
+    { "features": ["teatri:1", "arhitektura:4"], "model": "national-theatre", "footprint": "teatri:1", "marker": [23.326117, 42.694501] },
+    { "features": ["arheologia:6", "muzei:25"], "underground": true, "website": "https://www.sofiahistorymuseum.bg/bg/obekti/kompleks-serdica" },
+    { "features": ["arheologia:0", "arheologia:4", "arheologia:5", "muzei:7", "muzei:30"], "underground": true },
+    { "features": ["t:2679", "arhitektura:0"] },
+    { "features": ["t:2276", "arhitektura:8"] },
     { "features": ["t:2757", "arhitektura:10"] },
-    { "features": ["t:2759", "arheologia:7", "marshruti:58", "poklonnicheski_marshruti:0"] },
-    { "features": ["t:1311", "muzei:2", "marshruti:10", "marshruti:21"] },
-    { "features": ["arhitektura:28", "marshruti:37"] },
-    { "features": ["muzei:16", "marshruti:9"] },
-    { "features": ["t:2678", "marshruti:3"] },
-    { "features": ["t:2760", "marshruti:4", "marshruti:50"] },
-    { "features": ["t:2758", "marshruti:38"] },
-    { "features": ["arhitektura:9", "marshruti:40"] },
-    { "features": ["t:1323", "marshruti:44", "poklonnicheski_marshruti:17"] },
-    { "features": ["pametnici:10", "marshruti:39"] },
-    { "features": ["pametnici:11", "marshruti:43"] },
-    { "features": ["pametnici:9", "marshruti:46"] },
-    { "features": ["pametnici:14", "marshruti:57"] }
+    { "features": ["t:2759", "arheologia:7"] },
+    { "features": ["t:1311", "muzei:2"] },
+    { "features": ["arhitektura:28"] },
+    { "features": ["muzei:16"] },
+    { "features": ["t:2678"] },
+    { "features": ["t:2760"] },
+    { "features": ["t:2758"] },
+    { "features": ["arhitektura:9"] },
+    { "features": ["t:1323"] },
+    { "features": ["pametnici:10"] },
+    { "features": ["pametnici:11"] },
+    { "features": ["pametnici:9"] },
+    { "features": ["pametnici:14"] }
   ],
   "fields": {
     "opening_hours": "Работно време",

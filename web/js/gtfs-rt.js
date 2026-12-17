@@ -50,7 +50,9 @@ function vehicleOf(bytes, entity) {
   const identifier = stringOf(valueOf(vehicle[8], 1));
   const label = stringOf(valueOf(vehicle[8], 2)) || identifier;
   const id = identifier ? `v:${identifier}` : entity ? `e:${entity}` : trip.id ? `t:${trip.id}` : '';
-  return { id, at, route: trip.route, vehicle: label, time: vehicle[5] };
+  const bearing = position[3];
+  return { id, at, route: trip.route, vehicle: label, time: vehicle[5],
+    bearing: bearing >= 0 && bearing < 360 ? bearing : undefined };
 }
 
 function* arrivalsOf(bytes) {

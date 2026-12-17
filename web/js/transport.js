@@ -127,7 +127,18 @@ function pollRealtime(channel, receive, interval = 25000) {
   return () => { pause(); document.removeEventListener('visibilitychange', visibility); };
 }
 
-export function createTransport(map, { Popup, status, label, halo }) {
+// Ако няма GPS азимут, ползваме последното достоверно преместване.
+export function travelBearing(vehicle, previous) {
+  if (Number.isFinite(vehicle.bearing)) return vehicle.bearing;
+  if (!previous || previous.properties.route !== vehicle.route) return 0;
+  const [lon, lat] = previous.geometry.coordinates;
+  const distance = metres([lon, lat], vehicle.at);
+  if (distance < 3 || distance >= 350) return previous.properties.bearing ?? 0;
+  const east = (vehicle.at[0] - lon) * Math.cos(lat * Math.PI / 180);
+  return (360 + Math.atan2(east, vehicle.at[1] - lat) * 180 / Math.PI) % 360;
+}
+
+export function createTransport(map, { Popup, status, label, halo, vehicles }) {
   const active = new Set();
   let data, live = false, popup, stopPopup, vehiclePopup, stopPositions, stopArrivals;
   let vehicleFeatures = new Map(), vehicleFrame = 0;
@@ -135,15 +146,19 @@ export function createTransport(map, { Popup, status, label, halo }) {
   const stopId = 'transit-stops', liveId = 'transit-vehicles';
   const insert = (layer) => map.addLayer(layer, 'temples-points');
   const addPoints = (id, zoom, radius, labelZoom, sourceAttribution) => {
+    const moving = id === liveId;
+    const opacity = moving ? ['interpolate', ['linear'], ['zoom'], 15.5, 1, 16.7,
+      ['case', ['==', ['get', 'mode'], 'metro'], 1, 0.08]] : 1;
     map.addSource(id, { type: 'geojson', data: collection(), attribution: sourceAttribution });
     insert({ id, type: 'circle', source: id, minzoom: zoom, paint: {
-      'circle-color': color, 'circle-radius': radius, 'circle-pitch-alignment': 'viewport',
-      'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5,
+      'circle-color': moving ? color : '#fff', 'circle-radius': radius, 'circle-pitch-alignment': 'viewport',
+      'circle-stroke-color': moving ? '#fff' : color, 'circle-stroke-width': 2,
+      'circle-opacity': opacity, 'circle-stroke-opacity': opacity,
     } });
     insert({ id: id + '-labels', type: 'symbol', source: id, minzoom: labelZoom, layout: {
       'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 11,
-      'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-max-width': 15,
-    }, paint: { 'text-color': label, 'text-halo-color': halo, 'text-halo-width': 1.7 } });
+      'text-offset': moving ? [0, -1.1] : [0, 0.9], 'text-anchor': moving ? 'bottom' : 'top', 'text-max-width': 15,
+    }, paint: { 'text-color': moving ? color : label, 'text-halo-color': halo, 'text-halo-width': 2 } });
   };
   const visibility = (id, shown) => {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', shown ? 'visible' : 'none');
@@ -180,7 +195,7 @@ export function createTransport(map, { Popup, status, label, halo }) {
       if (!input.checked) return;
       if (!map.getSource(id)) {
         map.addSource(id, { type: 'geojson', data: paths, attribution });
-        const paint = { 'line-color': modes[mode][1], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 15, 3.8], 'line-opacity': 0.85 };
+        const paint = { 'line-color': modes[mode][1], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.3, 15, 3.4, 18, 5], 'line-opacity': 0.85 };
         const variants = new Set(paths.features.map((f) => f.properties.approximate));
         for (const approx of variants) map.addLayer({
           id: approx ? id + '-approx' : id, source: id, type: 'line', filter: ['==', ['get', 'approximate'], approx],
@@ -234,7 +249,8 @@ export function createTransport(map, { Popup, status, label, halo }) {
       if (!r || now - observedAt > maxAge || observedAt - now > 60) continue;
       const id = v.id || `p:${v.route}:${v.at.join(',')}`;
       const last = next.get(id) ?? vehicleFeatures.get(id);
-      const f = feature(v.at, { id, route: v.route, mode: r.mode, label: r.name, number: v.vehicle, observedAt });
+      const bearing = travelBearing(v, last);
+      const f = feature(v.at, { id, route: v.route, mode: r.mode, label: r.name, number: v.vehicle, observedAt, bearing });
       next.set(id, last?.properties.observedAt > observedAt ? last : f);
     }
 
@@ -258,6 +274,7 @@ export function createTransport(map, { Popup, status, label, halo }) {
         return { ...f, geometry: { type: 'Point', coordinates: from.map((a, i) => a + (to[i] - a) * ratio) } };
       });
       source.setData(collection(frame));
+      vehicles(frame);
       if (vehiclePopup) {
         const f = frame.find((item) => item.properties.id === vehiclePopup.id);
         if (f) {

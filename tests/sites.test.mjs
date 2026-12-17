@@ -17,14 +17,13 @@ const model = (key) => { const m = place(key).model; return m && `${m.kind}:${m.
 test('записите на едно място водят към един контур', () => {
   assert.equal(place('muzei:24').ref, place('arhitektura:6').ref);
   assert.equal(place('galerii:5').ref, place('arhitektura:24').ref);
-  assert.equal(place('marshruti:5').ref, place('t:2679').ref);
   assert.ok(place('muzei:24').footprint);
 });
 
 test('главният запис е първият в `sites`', () => {
   assert.equal(place('muzei:24').key, 'arhitektura:6');
   assert.equal(place('arhitektura:0').key, 't:2679');
-  assert.deepEqual(place('pametnici:10').keys, ['pametnici:10', 'marshruti:39']);
+  assert.deepEqual(place('pametnici:10').keys, ['pametnici:10']);
   assert.equal(place('muzei:0').key, 'muzei:0'); // запис без място в `sites`
 });
 
@@ -32,7 +31,6 @@ test('моделът идва от мястото', () => {
   assert.equal(model('arhitektura:0'), 'temple:t:2679'); // Баня баши
   assert.equal(model('muzei:2'), 'detailed:t:1311'); // Боянската църква
   assert.equal(model('koncertni_zali:5'), 'detailed:arhitektura:19'); // зала в НДК
-  assert.equal(model('marshruti:36'), 'national-theatre:teatri:1');
 });
 
 test('подробният модел има резервен параметричен', () => {

@@ -55,14 +55,6 @@ test('избраният запис и акцентът се виждат и о�
   assert.equal(run({ buildings, zoom: 12, featured: 'teatri:1' }).shown.size, 1);
 });
 
-test('спирка от друг маршрут не се вижда', () => {
-  const buildings = [{ key: 'ref:1', ref: 1, entries: [entry('marshruti:3', { route: 'А' })] }];
-  const on = { buildings, themesOn: new Set(['marshruti']) };
-  assert.equal(run({ ...on, route: 'Б' }).shown.size, 0);
-  assert.equal(run({ ...on, route: 'А' }).shown.size, 1);
-  assert.equal(run({ ...on, route: '' }).shown.size, 1);
-});
-
 test('без слоя „3D модели“ нищо не се вижда, но сканиранията пак заемат контура', () => {
   const r = run({
     show: false, scans: [{ ref: 2 }],

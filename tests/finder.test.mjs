@@ -35,20 +35,6 @@ test('храмовете на едно вероизповедание са по 
   assert.deepEqual(opened.at(-1), ['t', 2276]);
 });
 
-test('спирките на маршрут: по маршрут и номер, с надпис „Спирка N · маршрут“', () => {
-  const l = themes.byId.marshruti;
-  const items = finder.layer(index, l);
-  const item = items.find((it) => it.subtitle.startsWith('Спирка'));
-  const f = index.layers.marshruti.find((x) => `marshruti:${x.id}` === item.key);
-  assert.equal(item.subtitle, `Спирка ${f.properties.n} · ${f.properties.route_name}`);
-  themes.route = f.properties.route_name;
-  const one = finder.layer(index, l);
-  themes.route = '';
-  assert.ok(one.length < items.length);
-  const numbers = one.map((it) => index.layers.marshruti.find((x) => `marshruti:${x.id}` === it.key).properties.n);
-  assert.deepEqual(numbers, numbers.map((_, i) => i + 1));
-});
-
 test('подземен обект се надписва така', () => {
   const site = themes.catalog.sites.find((s) => s.underground);
   const [layerId, id] = site.features[0].split(':');

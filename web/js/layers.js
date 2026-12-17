@@ -161,14 +161,19 @@ export function keyEl(l, f) {
 
 export function buildPanel(root, T, toggle, decorate, onFilter) {
   for (const g of T.groups) {
-    const fs = el('details', 'group');
-    fs.style.setProperty('--group', `var(${g.color})`);
-    const summary = el('summary', 'group__summary', g.title);
+    // Група с `host` (манастирите) няма свой раздел: редовете ѝ отиват в съществуващ раздел.
+    const host = g.host ? document.getElementById(g.host) : null;
+    const fs = host ? null : el('details', 'group');
     g.count = el('span', 'group__count');
     g.count.hidden = true;
-    summary.append(g.count);
-    fs.append(summary);
-    const body = el('div', 'group__body');
+    if (fs) {
+      fs.dataset.topic = g.id;
+      fs.style.setProperty('--group', `var(${g.color})`);
+      const summary = el('summary', 'group__summary', g.title);
+      summary.append(g.count);
+      fs.append(summary);
+    }
+    const body = host ?? el('div', 'group__body');
     for (const l of g.layers) {
       const row = el('div', 'lrow');
       const s = switchEl(l.title, { theme: l.id }, keyEl(l));
@@ -194,9 +199,10 @@ export function buildPanel(root, T, toggle, decorate, onFilter) {
       g.routeSelect = sel;
       wrap.hidden = true;
     }
-    fs.append(body);
-    root.append(fs);
-
+    if (fs) {
+      fs.append(body);
+      root.append(fs);
+    }
   }
 }
 
