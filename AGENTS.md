@@ -37,7 +37,7 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
 | `web/js/landmarks.js` | Избира модела на забележителност: подробен от `buildings/`, иначе параметричен от `landmark-designs.js` |
 | `web/js/buildings/` | Подробните модели, по един файл на сграда; `kit.js` е общият инструментариум |
 | `web/js/models.js`, `temple.js`, `theatre.js` | Храмовете и Народният театър |
-| `web/js/facades.js`, `procedural-facades.js` | Фасадите на обикновените сгради; данните са в `web/data/city/procedural/` (вж. `FORMAT.md` там) |
+| `web/js/facades.js` | Фасадите по снимки на обикновени сгради. `procedural-facades.js` и `web/data/city/procedural/` (вж. `FORMAT.md` там) не се ползват: кадастралните сгради са с един цвят на всички мащаби |
 | `web/data/city/manifest.json` | Кадастрален атлас: `refs` (запис → контур) и `footprints` (`at`, `rings`, `height`) |
 | `web/data/layers.json` | Тематичните слоеве; `sites` събира записите на едно място (вж. `GLOSSARY.md`) |
 | `object-photos/` | Проверени снимки по обекти (вж. `object-photos/README.md`); `_script/download_photos.py` тегли нови |
