@@ -10,7 +10,7 @@
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат, градските фасади и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
-import { omitModeledBuildings } from './city.js';
+import { modeledPartPoints, omitModeledBuildings } from './city.js';
 import { FACADES_ZOOM } from './facades.js';
 import { ringsAround } from './frame.js';
 import { addTerrainFoundation, PLACES_ZOOM } from './places.js';
@@ -109,8 +109,9 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
     for (const [id, model] of temples) model.visible = shown.has(`temple:${id}`);
     places.restyle(zoom, show, shown);
     cityFacades.group.visible = show && context && zoom >= FACADES_ZOOM;
-    const locations = cityFacades.group.visible ? cityFacades.locations() : [];
     const ids = [...occupied].sort((a, b) => a - b);
+    const locations = modeledPartPoints(map, ids);
+    if (cityFacades.group.visible) locations.push(...cityFacades.locations());
     proceduralFacades.group.visible = cityFacades.group.visible;
     proceduralFacades.setDetailed(ids, locations);
     const next = JSON.stringify([ids, locations]);

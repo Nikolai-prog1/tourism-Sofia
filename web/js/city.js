@@ -1,4 +1,11 @@
 // Кадастърът се зарежда на векторни плочки от КАИС, по видимия обхват на картата.
+const partPointsByMap = new WeakMap();
+
+export function modeledPartPoints(map, ids) {
+  const points = partPointsByMap.get(map);
+  return points ? ids.flatMap((id) => points[id]?.partPoints ?? []) : [];
+}
+
 export async function loadCity() {
   try {
     const response = await fetch('data/city/manifest.json', { cache: 'no-cache' });
@@ -11,6 +18,7 @@ export async function loadCity() {
 
 export function addCityLayer(map, atlas) {
   if (!atlas) return;
+  partPointsByMap.set(map, atlas.footprints);
   const tiles = new Set(atlas.tiles);
   const folder = new URL('data/city/' + atlas.directory + '/', document.baseURI);
   window.maplibregl.addProtocol('kais-tile', async ({ url }, controller) => {

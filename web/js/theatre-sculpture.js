@@ -12,7 +12,7 @@ const sides = [-1, 1];
 
 // Тръба с променливо сечение по чупките на силуета. Една непрекъсната мрежа
 // за цял крайник, гънка или орнамент. Четвъртата координата е радиусът.
-function stroke(f, mat, path, segments = 6, folds = 0) {
+export function stroke(f, mat, path, segments = 6, folds = 0) {
   const pos = [], indices = [];
   const points = path.map(([u, o, z]) => new THREE.Vector3(u, o, z));
   const tangent = new THREE.Vector3(), a = new THREE.Vector3(0, 1, 0), b = new THREE.Vector3();

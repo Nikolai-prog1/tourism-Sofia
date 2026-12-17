@@ -208,7 +208,7 @@
     { "features": ["arhitektura:31"], "cadastre": ["68134.402.181.1", "68134.402.181.2"], "marker": [23.323788, 42.697936] },
     { "features": ["arhitektura:13"], "cadastre": "68134.100.43.1" },
     { "features": ["arhitektura:20"], "cadastre": "68134.405.3.4" },
-    { "features": ["arhitektura:24", "galerii:5"], "cadastre": "68134.405.109.2" },
+    { "features": ["arhitektura:24", "galerii:5"], "cadastre": ["68134.405.109.2", "68134.405.109.12", "68134.405.109.13", "68134.405.109.14", "68134.405.109.7", "68134.405.109.5"], "marker": [23.3342026, 42.6961903] },
     { "features": ["arhitektura:2", "muzei:14"], "cadastre": "68134.100.42.2" },
     { "features": ["arhitektura:19", "koncertni_zali:5"], "footprint": "arhitektura:19", "marker": [23.319033, 42.685302] },
     { "features": ["marshruti:59"], "cadastre": "68134.100.344.1" },
