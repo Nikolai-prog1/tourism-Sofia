@@ -13,6 +13,19 @@ CHROME = Path(os.environ.get('CHROME', 'C:/Program Files/Google/Chrome/Applicati
 OUT = Path('out/interface')
 
 
+def swipe_sheet(page, distance):
+    """Плъзгане с пръст от дръжката, включително извън заглавния ред."""
+    head = page.locator('#layers .panel__head').bounding_box()
+    session = page.context.new_cdp_session(page)
+    try:
+        for step in range(7):
+            point = dict(x=head['x'] + head['width'] / 2, y=head['y'] + 8 + distance * step / 6)
+            session.send('Input.dispatchTouchEvent', dict(type='touchMove' if step else 'touchStart', touchPoints=[point]))
+        session.send('Input.dispatchTouchEvent', dict(type='touchEnd', touchPoints=[]))
+    finally:
+        session.detach()
+
+
 def check(browser, width, height, mobile):
     page = browser.new_page(viewport=dict(width=width, height=height), is_mobile=mobile,
                             has_touch=mobile, reduced_motion='reduce')
@@ -28,6 +41,11 @@ def check(browser, width, height, mobile):
         overflow = page.evaluate("""() => [...document.querySelectorAll('html,.nav,.intro__themes,.panel:not([hidden])')]
             .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)""")
         assert not overflow, (name, overflow)
+        assert page.evaluate("""() => {
+            const nav = document.querySelector('.nav');
+            const items = [...nav.querySelectorAll('.wordmark,button,.lang')].filter(el => el.offsetWidth);
+            return items.every((el,i) => !i || el.getBoundingClientRect().left >= items[i-1].getBoundingClientRect().right);
+        }"""), (name, 'Застъпени бутони в навигацията')
         page.screenshot(path=OUT / f'{width}-{name}.png')
 
     page.goto(SITE, wait_until='domcontentloaded')
@@ -72,6 +90,17 @@ def check(browser, width, height, mobile):
     if mobile:
         click('#show-layers')
     snapshot('layers')
+    if mobile:
+        fold = find('#layers .sheet-toggle')
+        expect(fold).to_have_attribute('aria-expanded', 'true')
+        click('#show-layers')
+        expect(fold).to_have_attribute('aria-expanded', 'false')
+        click('#exit-explore')
+        expect(find('#layers')).to_be_hidden()
+        click('#show-layers')
+        expect(fold).to_have_attribute('aria-expanded', 'true')
+    else:
+        expect(find('#layers .sheet-toggle')).to_be_hidden()
     click('.group--view summary')
     for mode in ('snow', 'plain', 'tile'):
         click(f'.city-look label:has([value="{mode}"])')
@@ -90,6 +119,21 @@ def check(browser, width, height, mobile):
     click('#grp-transport .switch:has([data-transit="tram"])')
     page.wait_for_selector('#transit-load[hidden]', state='attached')
     snapshot('transport')
+    if mobile:
+        scroll = find('#layers').evaluate('el => el.scrollTop')
+        swipe_sheet(page, 115)
+        expect(fold).to_have_attribute('aria-expanded', 'false')
+        expect(find('#overview .iconbtn')).to_be_visible()
+        expect(find('#q')).to_be_hidden()
+        assert 50 < height - fold.bounding_box()['y'] < 90
+        snapshot('lowered')
+        page.set_viewport_size(dict(width=844, height=390))
+        snapshot('lowered-landscape')
+        swipe_sheet(page, -110)
+        expect(fold).to_have_attribute('aria-expanded', 'true')
+        page.set_viewport_size(dict(width=width, height=height))
+        expect(find('#grp-transport [data-transit="tram"]')).to_be_checked()
+        assert abs(find('#layers').evaluate('el => el.scrollTop') - scroll) <= 1
     click('#grp-transport summary')
     click('#theme-layers summary')
     click('#theme-layers .switch:has([data-theme="muzei"])')
@@ -101,6 +145,17 @@ def check(browser, width, height, mobile):
     find('#q').fill('Народен театър')
     page.wait_for_selector('#finder-list [data-key="teatri:1"]')
     snapshot('search')
+    if mobile:
+        page.set_viewport_size(dict(width=width, height=310))
+        snapshot('keyboard')
+        assert find('#layers').bounding_box()['width'] == width
+        expect(find('#finder-list [data-key="teatri:1"]')).to_be_in_viewport()
+        page.set_viewport_size(dict(width=width, height=height))
+        click('#layers .sheet-toggle')
+        expect(fold).to_have_attribute('aria-expanded', 'false')
+        click('#map-search')
+        expect(find('#q')).to_be_focused()
+        expect(find('#q')).to_have_value('Народен театър')
     click('#finder-list [data-key="teatri:1"]')
     page.wait_for_selector('#poi')
     expect(find('#p-name')).to_contain_text('Иван Вазов')

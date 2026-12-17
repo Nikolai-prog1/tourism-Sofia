@@ -35,6 +35,8 @@ export default {
   'Отдалечи': 'Zoom out',
   'Покажи текущия изглед': 'Show the current view',
   'Скрий слоевете': 'Hide layers',
+  'Смъкни слоевете': 'Collapse layers',
+  'Разгъни слоевете': 'Expand layers',
   'Храмове': 'Places of worship',
   'Православни храмове': 'Orthodox churches',
   'Католически храм': 'Catholic church',
