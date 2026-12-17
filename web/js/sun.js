@@ -7,6 +7,9 @@
 // На земята ги приема прозрачна равнина на височината
 // на релефа в центъра. Моделите хвърлят и приемат сенки; прозрачните (надписи, меки сенки
 // на храмовете) не хвърлят. quality: 'high' (4096) или 'low' (2048, за телефони).
+// При 'low' картата на сенките не се рисува във всеки кадър: обхваща малко повече от изгледа и се
+// обновява, когато изгледът излезе от нея или сцената се промени:
+//   sun.refresh()               // нов, скрит или преместен модел
 import * as THREE from 'three';
 
 export const SHADOW_ZOOM = 15.5;
@@ -59,16 +62,25 @@ export function createSun(scene, renderer, light, { quality = 'high' } = {}) {
     light.target.updateMatrixWorld();
   }
   let visible;
+  const still = quality !== 'high';
+  let drawn = null; // { x, y, half } на нарисуваната карта на сенките (само при still)
+  if (still) renderer.shadowMap.autoUpdate = false;
+
+  /** Нарисуваната карта покрива изгледа, без да е прекалено груба за него. */
+  const covers = (x, y, half) => drawn && drawn.half < half * 2
+    && Math.max(Math.abs(x - drawn.x), Math.abs(y - drawn.y)) + half <= drawn.half;
 
   return {
     light,
     mark,
+    refresh() { drawn = null; },
     update({ center, ground: z, zoom, metresPerPixel, width, height }) {
       const on = zoom >= SHADOW_ZOOM;
       if (visible !== on) {
         visible = on;
         ground.visible = on;
-        renderer.shadowMap.autoUpdate = on;
+        renderer.shadowMap.autoUpdate = on && !still;
+        drawn = null;
         if (!on) {
           aim(1000000, 1000000, z, 120);
           renderer.shadowMap.needsUpdate = true;
@@ -78,7 +90,12 @@ export function createSun(scene, renderer, light, { quality = 'high' } = {}) {
       // Половината на покритото: видимото при наклон стига по-далеч, затова с запас, но с таван.
       const half = Math.min(900, Math.max(120, Math.hypot(width, height) * metresPerPixel * 0.75));
       const [x, y] = center;
-      aim(x, y, z, half);
+      if (!still) aim(x, y, z, half);
+      else if (!covers(x, y, half)) {
+        drawn = { x, y, half: half * 1.3 };
+        aim(x, y, z, drawn.half);
+        renderer.shadowMap.needsUpdate = true;
+      }
       ground.position.set(x, y, z + 0.08);
       ground.scale.set(half * 2.2, half * 2.2, 1);
     },

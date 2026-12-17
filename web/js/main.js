@@ -22,6 +22,7 @@ import { createObjLists } from './objlist.js';
 import { addOverview } from './overview.js';
 import { bindViewLink, readView } from './view-link.js';
 import { addCityLook } from './city-look.js';
+import { phone, phoneView, restAfterTouch, tunePhoneMap } from './phone.js';
 import { createVehicles } from './vehicles.js';
 import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js';
 
@@ -97,6 +98,7 @@ const map = new maplibregl.Map({
   minZoom: 8,
   antialias: true,
   attributionControl: { compact: true },
+  ...phoneView(),
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
@@ -265,6 +267,7 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
       id: 'th-selected-icon', type: 'symbol', source: 'th-selected', filter: ['==', ['geometry-type'], 'Point'],
       layout: { 'icon-image': ['get', 'selectedIcon'], 'icon-size': 0.95, 'icon-allow-overlap': true },
     });
+  if (phone) tunePhoneMap(map);
   updateTemples();
   applyLayerToggles();
   const band = () => [PLACES_ZOOM, ENTRANCES_ZOOM, FACADES_ZOOM].filter((zoom) => map.getZoom() >= zoom).length;
@@ -373,11 +376,14 @@ map.getCanvasContainer().addEventListener('mousedown', ({ button, ctrlKey }) => 
   });
 }, { capture: true });
 
+const fingerRest = phone ? restAfterTouch(map.getCanvasContainer()) : null;
 async function waitForLandmarkTurn() {
   await yieldToBrowser();
+  await fingerRest?.();
   while (rotationRelease || map.isMoving()) {
     await (rotationRelease ?? new Promise((resolve) => map.once('moveend', resolve)));
     await yieldToBrowser();
+    await fingerRest?.();
   }
 }
 
