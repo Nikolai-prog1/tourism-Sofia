@@ -20,6 +20,7 @@ export const detailed = {
   't:2758': () => import('./russian-church.js'), // Руската църква „Св. Николай Чудотворец“
   't:2759': () => import('./rotunda.js'), // Ротонда „Св. Георги“
   't:1323': () => import('./saint-sofia.js'), // Базилика „Света София“
+  't:1322': () => import('./synagogue.js'), // Софийска синагога (и 'arhitektura:22')
   't:2678': () => import('./sveta-nedelya.js'), // Катедрален храм „Св. Неделя“
   't:2757': () => import('./sedmochislenitsi.js'), // „Св. Седмочисленици“ (и 'arhitektura:10')
   'manastiri:0': () => import('./monastery-bistritsa.js'),

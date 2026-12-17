@@ -6,6 +6,7 @@ import { specFor } from './models.js';
 import { build as buildBoyana } from './buildings/boyana.js';
 import { build as buildNevsky } from './buildings/nevsky.js';
 import { build as buildSaintSofia } from './buildings/saint-sofia.js';
+import { build as buildSynagogue } from './buildings/synagogue.js';
 import { build as buildRussianChurch } from './buildings/russian-church.js';
 import { build as buildRotunda } from './buildings/rotunda.js';
 import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js';
@@ -352,6 +353,9 @@ export function buildTemple(ring, t) {
   if (t.id === 2276 && t.building?.centroid) return buildNevsky({ at: t.building.centroid });
   if (t.id === 1323 && t.building?.centroid) {
     return buildSaintSofia({ at: t.building.centroid, rings: t.building.rings });
+  }
+  if (t.id === 1322 && t.building?.centroid) {
+    return buildSynagogue({ at: t.building.centroid, rings: t.building.rings });
   }
   if (t.id === 2758 && t.building?.centroid) {
     return buildRussianChurch({ at: t.building.centroid, rings: t.building.rings });
