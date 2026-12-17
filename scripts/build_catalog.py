@@ -22,7 +22,7 @@ def main():
     city = read("city/manifest.json")
     lists = {}
     theatre = None
-    fields = ("name", "address", "district", "kind", "n", "route_name")
+    fields = ("name", "address", "district", "kind", "n", "route_name", "ele", "approx")
     for group in catalog["groups"]:
         for layer in group["layers"]:
             if layer.get("search") is False:
