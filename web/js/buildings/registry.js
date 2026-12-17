@@ -23,6 +23,7 @@ export const detailed = {
   't:1322': () => import('./synagogue.js'), // Софийска синагога (и 'arhitektura:22')
   't:2678': () => import('./sveta-nedelya.js'), // Катедрален храм „Св. Неделя“
   't:2757': () => import('./sedmochislenitsi.js'), // „Св. Седмочисленици“ (и 'arhitektura:10')
+  't:2679': () => import('./banya-bashi.js'), // Джамия „Баня Баши“ (и 'arhitektura:0')
   'manastiri:0': () => import('./monastery-bistritsa.js'),
   'manastiri:1': () => import('./monastery-buhovo.js'),
   'manastiri:2': () => import('./monastery-divotino.js'),

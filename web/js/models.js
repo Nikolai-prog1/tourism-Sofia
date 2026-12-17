@@ -3,11 +3,13 @@ import { view as boyanaView } from './buildings/boyana.js';
 import { view as rotundaView } from './buildings/rotunda.js';
 import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js';
 import { view as synagogueView } from './buildings/synagogue.js';
+import { view as banyaBashiView } from './buildings/banya-bashi.js';
 
 // По-висок изглед към Ротондата, за да се вижда през двора на Президентството.
 export const templeViews = {
   1311: boyanaView,
   1322: synagogueView,
+  2679: banyaBashiView,
   2757: sedmochislenitsiView,
   2759: rotundaView,
 };

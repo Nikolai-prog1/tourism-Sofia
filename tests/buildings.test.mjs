@@ -168,6 +168,28 @@ test('„Св. Седмочисленици“ има общ модел и по�
   assert.ok(Math.abs(onMap.userData.height - mapBox.max.z) < 0.03);
 });
 
+test('Баня Баши заема едно и също място през храма и архитектурата', async () => {
+  const templePlace = sites.place('t:2679', atlas);
+  const landmark = sites.place('arhitektura:0', atlas);
+  assert.equal(landmark.ref, templePlace.ref);
+  assert.deepEqual(landmark.model, templePlace.model);
+  assert.deepEqual(landmark.model.fallback, { kind: 'temple', key: 't:2679' });
+
+  const { build } = await detailed[landmark.model.key]();
+  const { buildTemple } = await import(new URL('js/temple.js', web));
+  const temple = read('data/hramove.json').features.find((entry) => entry.id === 2679);
+  const { centroid, rings } = temple.building;
+  const project = metresFrom(landmark.footprint.at);
+  const onMap = buildTemple(rings[0].map(metresFrom(centroid)), temple);
+  onMap.position.set(...project(centroid), 0);
+  const mapBox = new THREE.Box3().setFromObject(onMap, true);
+  const atlasBox = new THREE.Box3().setFromObject(build(landmark.footprint), true);
+  assert.ok(mapBox.min.distanceTo(atlasBox.min) < 0.01);
+  assert.ok(mapBox.max.distanceTo(atlasBox.max) < 0.01);
+  assert.ok(mapBox.max.z > 30 && mapBox.max.z < 34);
+  assert.ok(Math.abs(onMap.userData.height - mapBox.max.z) < 0.01);
+});
+
 test('Ротондата е на едно и също място през храма и археологията', async () => {
   const place = sites.place('t:2759', atlas);
   for (const key of ['arheologia:7']) {

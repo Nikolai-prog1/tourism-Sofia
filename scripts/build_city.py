@@ -28,8 +28,8 @@ from build_data import OUT, RELIGIOUS, address_match, height_of, largest_polygon
 
 MIN_ZOOM, MAX_ZOOM = 14, 15
 BUILDING_LAYERS = {"muzei", "galerii", "teatri", "koncertni_zali", "arhitektura", "manastiri", "turisticheski_centrove"}
-# Кадастърът включва пешеходния подлез при Източната порта като сграда.
-UNDERGROUND_CADASTRE = {"68134.405.115.1"}
+# Кадастърът включва подлеза при Източната порта и подземни обеми при „Сердика“ като сгради.
+UNDERGROUND_CADASTRE = {"68134.405.115.1", "68134.300.579.1", "68134.300.579.7"}
 
 
 def read_json(path):
@@ -161,6 +161,9 @@ def build_tiles(directory, geoms, heights, model_ids, crs):
     layer.CreateField(ogr.FieldDefn("model", ogr.OFTInteger))
     definition = layer.GetLayerDefn()
     for i, (geom, height) in enumerate(zip(geoms, heights)):
+        # Екструзията с нулева височина пак закрива улицата с плоска повърхност.
+        if height == 0:
+            continue
         f = ogr.Feature(definition)
         f.SetGeometry(ogr.CreateGeometryFromWkb(geom.wkb))
         f.SetField("h", height)
