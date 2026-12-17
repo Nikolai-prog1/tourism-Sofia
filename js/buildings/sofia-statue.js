@@ -10,7 +10,7 @@
 //
 // Собствена ос: +Y е посоката, в която гледа фигурата (на изток), +X е дясната ѝ ръка.
 import * as THREE from 'three';
-import { building, lathe } from './kit.js?v=40515276';
+import { building, lathe } from './kit.js?v=1ca6ec56';
 
 const FACE = 89; // посоката на погледа по компас
 const AXIS = -FACE; // +Y на модела към FACE

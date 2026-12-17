@@ -1,5 +1,5 @@
 // Дивотински манастир „Св. Троица“ — бяла църква с фенер и чардаци на каменен цокъл.
-import { buildMonastery } from './monastery-kit.js?v=40515276';
+import { buildMonastery } from './monastery-kit.js?v=1ca6ec56';
 
 const spec = {
   axis: 14.2,

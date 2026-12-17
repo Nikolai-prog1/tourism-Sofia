@@ -13,15 +13,17 @@
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат, градските фасади и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
-import { modeledPartPoints, omitModeledBuildings } from './city.js?v=40515276';
-import { FACADES_ZOOM } from './facades.js?v=40515276';
-import { ringsAround } from './frame.js?v=40515276';
-import { createHighlight } from './highlight.js?v=40515276';
-import { nearest, screenRay, shell } from './pick.js?v=40515276';
-import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=40515276';
-import { createSun } from './sun.js?v=40515276';
-import { addLights, buildTemple } from './temple.js?v=40515276';
-import { visibleModels } from './visibility.js?v=40515276';
+import { modeledPartPoints, omitModeledBuildings } from './city.js?v=1ca6ec56';
+import { FACADES_ZOOM } from './facades.js?v=1ca6ec56';
+import { ringsAround } from './frame.js?v=1ca6ec56';
+import { createHighlight } from './highlight.js?v=1ca6ec56';
+import { createLod } from './lod.js?v=1ca6ec56';
+import { phone } from './phone.js?v=1ca6ec56';
+import { nearest, screenRay, shell } from './pick.js?v=1ca6ec56';
+import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=1ca6ec56';
+import { createSun } from './sun.js?v=1ca6ec56';
+import { addLights, buildTemple } from './temple.js?v=1ca6ec56';
+import { visibleModels } from './visibility.js?v=1ca6ec56';
 
 export function createScene({ map, origin, project, terrain, places, cityFacades, hoverColor }) {
   const mScale = origin.meterInMercatorCoordinateUnits();
@@ -35,6 +37,7 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
   let occupiedRefs = new Set();
   const shells = new Map();
   const highlighter = createHighlight(hoverColor);
+  const lod = phone ? createLod({ onReady: () => map.triggerRepaint(), prepare: compile }) : null;
   let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
   /** MapLibre custom layer със собствена three.js сцена, в метри спрямо началото на сцената. */
@@ -47,8 +50,7 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       this.renderer.autoClear = false;
       this.scene.add(...modelGroups);
       this.lightsReady = addLights(this.scene, this.renderer, (sun) => {
-        const coarse = window.matchMedia?.('(pointer: coarse)').matches;
-        this.sun = createSun(this.scene, this.renderer, sun, { quality: coarse ? 'low' : 'high' });
+        this.sun = createSun(this.scene, this.renderer, sun, { quality: phone ? 'low' : 'high' });
       });
       this.sun.mark(this.scene);
       this.lightsReady.then(() => m.triggerRepaint());
@@ -58,8 +60,10 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       const m = new THREE.Matrix4().fromArray(raw);
       const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(mScale, -mScale, mScale));
       this.camera.projectionMatrix = m.multiply(l);
-      terrain.align(templeGroup, places.group, scanGroup, cityFacades.group);
+      const moved = terrain.align(templeGroup, places.group, scanGroup, cityFacades.group);
+      const appeared = lod?.update(this.camera.projectionMatrix, map.getCanvas().clientWidth, map.isMoving());
       if (this.sun) {
+        if (moved || appeared) this.sun.refresh();
         const c = map.getCenter(), zoom = map.getZoom(), canvas = map.getCanvas();
         const [x, y] = project([c.lng, c.lat]);
         ground = terrain.heightAt(Math.round(x / 10) * 10, Math.round(y / 10) * 10, true) ?? ground;
@@ -74,16 +78,23 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
     },
   };
 
-  for (const group of modelGroups) group.addEventListener('childadded', ({ child }) => layer.sun?.mark(child));
+  for (const group of modelGroups) group.addEventListener('childadded', ({ child }) => {
+    layer.sun?.mark(child);
+    if (group === templeGroup || group === places.group) lod?.add(child);
+  });
+
+  function compile(object) {
+    layer.renderer.resetState();
+    return layer.renderer.compileAsync(object, layer.camera, layer.scene);
+  }
 
   async function prewarm(objects = [templeGroup, places.group]) {
     await layer.lightsReady;
     if (!layer.renderer || !objects) return;
     const roots = Array.isArray(objects) ? objects : [objects];
-    layer.renderer.resetState();
     await Promise.all(roots.map((root) => {
       layer.sun.mark(root);
-      return layer.renderer.compileAsync(root, layer.camera, layer.scene);
+      return compile(root);
     }));
     map.triggerRepaint();
     await new Promise(requestAnimationFrame);
@@ -133,6 +144,7 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       omitModeledBuildings(map, ids, locations);
       if (map.getLayer('context')) cityFilter = next;
     }
+    layer.sun?.refresh();
     map.triggerRepaint();
   }
 

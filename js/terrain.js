@@ -1,6 +1,6 @@
 // Релеф от Mapterhorn и височина за собствените three.js модели.
-import { DEM_TILE_SIZE } from './terrain-smooth.js?v=40515276';
-import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js?v=40515276';
+import { DEM_TILE_SIZE } from './terrain-smooth.js?v=1ca6ec56';
+import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js?v=1ca6ec56';
 
 const SOURCE = 'mapterhorn-dem';
 const DEM_PROTOCOL = 'sofia-ground';
@@ -27,7 +27,7 @@ function createTerrainRequests() {
   const pending = new Map();
   if (typeof Worker === 'function' && typeof globalThis.OffscreenCanvas?.prototype.transferToImageBitmap === 'function') {
     try {
-      worker = new Worker(new URL('./terrain-worker.js?v=40515276', import.meta.url), { type: 'module' });
+      worker = new Worker(new URL('./terrain-worker.js?v=1ca6ec56', import.meta.url), { type: 'module' });
     } catch (error) {
       console.warn('Релефът се обработва в основната нишка:', error);
     }
@@ -121,6 +121,7 @@ export function createTerrain(map, origin, scale) {
   let arrived = false;
   let refreshedAt = -Infinity;
   let deadline = Infinity;
+  let unfinished = false;
 
   map.on('sourcedata', (event) => {
     // MapLibre подава всяка заредена плочка в event.tile; 'content' е смяна на целия източник.
@@ -322,8 +323,11 @@ export function createTerrain(map, origin, scale) {
     groundAt: (center) => terrainRequest('groundAt', [center]),
     /** Височината на релефа в метри на сцената в точка (x, y) или null, докато плочката не е заредена. */
     heightAt,
+    /** Връща true, ако в този кадър някой модел може да се е преместил. */
     align(temples, places, scans, facades) {
       const now = performance.now();
+      const before = revision;
+      const pending = unfinished || arrived;
       refresh(now);
       if (arrived) {
         arrived = false;
@@ -348,6 +352,8 @@ export function createTerrain(map, origin, scale) {
       deadline = Infinity;
       // Без нов кадър MapLibre не рисува, докато картата стои: довършваме в следващия.
       if (!done || changed) map.triggerRepaint();
+      unfinished = !done;
+      return pending || revision !== before;
     },
   };
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { once, readJSON } from './data.js?v=40515276';
+import { once, readJSON } from './data.js?v=1ca6ec56';
 
 export const FACADES_ZOOM = 17;
 

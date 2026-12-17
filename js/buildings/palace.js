@@ -1,7 +1,7 @@
 // Бившият Княжески дворец, днес Национална галерия „Двореца“ и Етнографски музей
 // (арх. Виктор Румпелмайер, 1882–1896). Дългата фасада гледа към пл. „Княз Александър I“
 // (−Y в собствената ос); високият ъглов павилион е на запад, средният с пирамидалния покрив е в средата.
-import { band, bays, building, outline, window } from './kit.js?v=40515276';
+import { band, bays, building, outline, window } from './kit.js?v=1ca6ec56';
 
 const AXIS = -37.8;
 export const view = { bearing: 38, pitch: 60, maxZoom: 18.5 };

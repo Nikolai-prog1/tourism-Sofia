@@ -1,5 +1,5 @@
 // Бистришки манастир „Св. Петка“ — храм „Св. пророк Илия“.
-import { buildMonastery } from './monastery-kit.js?v=40515276';
+import { buildMonastery } from './monastery-kit.js?v=1ca6ec56';
 
 const spec = {
   axis: 1.3,
