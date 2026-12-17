@@ -14,7 +14,8 @@ export const REGION = [[22.6, 42.02], [23.85, 42.98]];
 // При това ниво взема най-подробната заредена плочка (12), а без нея най-близката заредена по-едра.
 // Така котата е от същите данни, от които е нарисувана земята под близките модели.
 const SAMPLE_ZOOM = DEM_MAX_ZOOM + 1;
-// Докато картата се движи, плочките идват на поредици: котите се опресняват най-много 4 пъти в секунда.
+// Докато картата се движи, плочките идват на поредици: цокълът и копията се преизчисляват най-много
+// 4 пъти в секунда. Самите модели следват земята веднага (followGround).
 const MOVING_REFRESH_MS = 250;
 // Наместването заема най-много толкова от кадъра; останалите модели продължават в следващия.
 const FRAME_BUDGET_MS = 4;
@@ -117,12 +118,13 @@ export function createTerrain(map, origin, scale) {
   const elevations = new Map();
   let revision = 0;
   let changed = false;
+  let arrived = false;
   let refreshedAt = -Infinity;
   let deadline = Infinity;
 
   map.on('sourcedata', (event) => {
     // MapLibre подава всяка заредена плочка в event.tile; 'content' е смяна на целия източник.
-    if (event.sourceId === SOURCE && (event.tile || event.sourceDataType === 'content')) changed = true;
+    if (event.sourceId === SOURCE && (event.tile || event.sourceDataType === 'content')) changed = arrived = true;
   });
 
   function refresh(now) {
@@ -150,13 +152,18 @@ export function createTerrain(map, origin, scale) {
     const key = `${x},${y}`;
     const cached = elevations.get(key);
     if (cached !== undefined) return cached;
+    const height = measure(x, y);
+    elevations.set(key, height);
+    return height;
+  }
+
+  /** Същото, но без кеша: от плочките, които са заредени в този момент. */
+  function measure(x, y) {
     const point = new window.maplibregl.MercatorCoordinate(origin.x + x * scale, origin.y - y * scale);
     const elevation = demElevation(point.toLngLat());
     // В обхвата на картата няма морско равнище: нулата значи, че за точката няма плочка.
-    const height = !Number.isFinite(elevation) || elevation === 0
+    return !Number.isFinite(elevation) || elevation === 0
       ? null : elevation * point.meterInMercatorCoordinateUnits() / scale;
-    elevations.set(key, height);
-    return height;
   }
 
   function heightAt(x, y, approximate = false) {
@@ -180,6 +187,22 @@ export function createTerrain(map, origin, scale) {
     foundation.base.visible = true;
   }
 
+  /**
+   * Новата плочка сменя нарисуваната земя веднага. Ако пълното наместване чака, вече наместеният
+   * модел се мести заедно със земята в същия кадър, иначе виси или потъва и после подскача.
+   */
+  function followGround(model) {
+    const state = modelState.get(model);
+    if (!model.visible || !state || state.height === undefined) return;
+    const { x, y } = model.position;
+    if (state.x !== x || state.y !== y) return;
+    const height = measure(x, y);
+    if (height === null) return;
+    elevations.set(`${x},${y}`, height);
+    model.position.z += height - state.height;
+    state.height = height;
+  }
+
   /** Връща false, ако времето на кадъра свърши преди модела. */
   function alignModel(model) {
     if (!model.visible) return true;
@@ -195,8 +218,13 @@ export function createTerrain(map, origin, scale) {
     const height = sample(x, y);
     // Без плочка моделът остава, където е, и опитва отново при следващата ревизия.
     if (height !== null) {
-      model.position.z = state.base + height;
-      alignFoundation(model, height);
+      state.height = height;
+      if (model.fitTerrain) {
+        model.position.z = state.base + model.fitTerrain((dx, dy) => sample(x + dx, y + dy), height);
+      } else {
+        model.position.z = state.base + height;
+        alignFoundation(model, height);
+      }
     }
     Object.assign(state, { x, y, revision });
     return true;
@@ -294,9 +322,14 @@ export function createTerrain(map, origin, scale) {
     groundAt: (center) => terrainRequest('groundAt', [center]),
     /** Височината на релефа в метри на сцената в точка (x, y) или null, докато плочката не е заредена. */
     heightAt,
-    align(temples, places, scans, facades, procedural) {
+    align(temples, places, scans, facades) {
       const now = performance.now();
       refresh(now);
+      if (arrived) {
+        arrived = false;
+        const groups = [temples, places, scans, ...(facades.visible ? facades.children : [])];
+        for (const group of groups) if (group.visible) group.children.forEach(followGround);
+      }
       deadline = now + FRAME_BUDGET_MS;
       let done = true;
       if (temples.visible) for (const model of temples.children) done = alignModel(model) && done;
@@ -312,7 +345,6 @@ export function createTerrain(map, origin, scale) {
           if (batch.visible) for (const model of batch.children) done = alignModel(model) && done;
         }
       }
-      if (procedural.visible) for (const mesh of procedural.children) done = alignInstances(mesh) && done;
       deadline = Infinity;
       // Без нов кадър MapLibre не рисува, докато картата стои: довършваме в следващия.
       if (!done || changed) map.triggerRepaint();

@@ -4,7 +4,6 @@ import { insideRing } from './geom.js';
 
 const PATH = 'data/city/procedural/';
 const TILE_ZOOM = 15;
-const FRAME_ZOOM = 18;
 // Сградата принадлежи на плочката на представителната ѝ точка.
 // Запасът покрива измереното отстояние до най-крайните стени в износа.
 const TILE_MARGIN_LON = 0.004;
@@ -15,12 +14,12 @@ const MAX_BUILDINGS = 450;
 const CACHE_SIZE = 24;
 
 const styles = {
-  historic: { walls: ['#dbc6a7', '#d2ad8f', '#dfcdb9'], trim: '#e8d6bd', glass: '#57676b', bay: 3.25, width: 0.47, height: 0.69, plinth: true },
-  panel: { walls: ['#cdc9bc', '#d8d1c0', '#babbb3'], trim: '#a29c90', glass: '#687a7f', bay: 3.1, width: 0.65, height: 0.54, groups: true },
-  modern: { walls: ['#c5c6bf', '#d7d0c3', '#b9bcb7'], trim: '#9a9e97', glass: '#56737a', bay: 3.6, width: 0.77, height: 0.68 },
-  house: { walls: ['#dfcdb2', '#d7bea2', '#e3d6c1'], trim: '#c4aa8e', glass: '#657074', bay: 3.5, width: 0.49, height: 0.62 },
-  industrial: { walls: ['#bfc4be', '#c4c6bf', '#cecac0'], trim: '#a6a8a0', glass: '#737e7b', bay: 5.6, width: 0.56, height: 0.47 },
-  neutral: { walls: ['#d7cdbb', '#e3d8c5', '#c8c0b3'], trim: '#c4b8a5', glass: '#66767b', bay: 3.25, width: 0.55, height: 0.58 },
+  historic: { walls: ['#dbc6a7', '#d2ad8f', '#dfcdb9'], trim: '#e8d6bd', plinth: true },
+  panel: { walls: ['#cdc9bc', '#d8d1c0', '#babbb3'], trim: '#a29c90' },
+  modern: { walls: ['#c5c6bf', '#d7d0c3', '#b9bcb7'], trim: '#9a9e97' },
+  house: { walls: ['#dfcdb2', '#d7bea2', '#e3d6c1'], trim: '#c4aa8e' },
+  industrial: { walls: ['#bfc4be', '#c4c6bf', '#cecac0'], trim: '#a6a8a0' },
+  neutral: { walls: ['#d7cdbb', '#e3d8c5', '#c8c0b3'], trim: '#c4b8a5' },
 };
 const profiles = { urban: 'historic', panel: 'panel', office: 'modern', house: 'house', industrial: 'industrial' };
 
@@ -94,18 +93,11 @@ function decodeBuilding({ id, bounds, item }) {
   for (const [r, ring] of rings.entries()) {
     for (let i = 0; i < ring.length - 1; i++) {
       const kind = item.walls?.[r]?.[i];
-      const blind = item.blind?.[r]?.[i];
-      let windowMin = null;
-      if (item.class !== 'annex') {
-        if (kind === 'p' && Number.isFinite(blind) && blind >= 0 && blind < height) windowMin = blind;
-        if (kind === 's' || kind === 'o' || kind === 'c') windowMin = 0;
-      }
-      walls.push({ from: ring[i], to: ring[i + 1], street: kind === 's', windowMin });
+      walls.push({ from: ring[i], to: ring[i + 1], street: kind === 's' && item.class !== 'annex' });
     }
   }
   const style = Object.hasOwn(profiles, item.class) ? profiles[item.class] : 'neutral';
-  const floors = item.floorsKnown ? item.floors : null;
-  return { id, height, floors, style, model: item.model, walls, rings, bounds };
+  return { id, height, style, model: item.model, walls, rings, bounds };
 }
 
 function detailedAt(building, ids, locations) {
@@ -122,14 +114,11 @@ function shadeFor(id, shades) {
   return shades[(hash >>> 0) % shades.length];
 }
 
-function buildingPanels(building, project, panels, frames) {
+// Само стените, цокълът и корнизът: прозорци имат единствено моделите по снимки.
+function buildingPanels(building, project, panels) {
   const profile = styles[building.style];
   const wallColor = shadeFor(building.id, profile.walls);
   const { height } = building;
-  const estimatedFloors = Math.max(1, Math.round(height / 3));
-  const floors = Number.isInteger(building.floors) && building.floors > 0 && height / building.floors >= 1.8
-    ? building.floors : estimatedFloors;
-  const story = height / floors;
 
   for (const wall of building.walls) {
     const [x, y] = project(wall.from);
@@ -142,25 +131,9 @@ function buildingPanels(building, project, panels, frames) {
     };
 
     panel(length / 2, height / 2, length, height, 0.22, wallColor);
-    if (wall.windowMin === null || wall.windowMin >= height || length < 1.65) continue;
-    if (profile.plinth && wall.street) {
+    if (profile.plinth && wall.street && length >= 1.65) {
       panel(length / 2, 0.39, length, 0.78, 0.29, profile.trim);
       panel(length / 2, height - 0.13, length, 0.22, 0.33, profile.trim);
-    }
-    const bays = Math.max(1, Math.round(length / profile.bay));
-    const span = length / bays;
-    const windowHeight = story * profile.height;
-    for (let floor = 0; floor < floors; floor++) {
-      const z = story * (floor + 0.55);
-      if (z - windowHeight / 2 < wall.windowMin - 0.01) continue;
-      for (let bay = 0; bay < bays; bay++) {
-        const paired = profile.groups && bay % 3 === 1;
-        const width = span * (paired ? 0.83 : profile.width);
-        const along = span * (bay + 0.5);
-        if (frames && wall.street) panel(along, z, width + 0.13, windowHeight + 0.15, 0.29, profile.trim);
-        panel(along, z, width, windowHeight, 0.35, profile.glass);
-        if (frames && paired) panel(along, z, 0.10, windowHeight, 0.41, profile.trim);
-      }
     }
   }
 }
@@ -188,7 +161,6 @@ export function createProceduralFacades(project) {
   let mesh;
   let buildings = [];
   let buildingsKey = '';
-  let showFrames = false;
   let revision = 0;
   let overridesKey = '';
   let modelIds = new Set();
@@ -197,7 +169,7 @@ export function createProceduralFacades(project) {
   function draw() {
     const panels = [];
     for (const building of buildings) {
-      if (!detailedAt(building, modelIds, locations)) buildingPanels(building, project, panels, showFrames);
+      if (!detailedAt(building, modelIds, locations)) buildingPanels(building, project, panels);
     }
     if (!panels.length) {
       if (mesh) mesh.count = 0;
@@ -230,12 +202,11 @@ export function createProceduralFacades(project) {
     mesh.computeBoundingSphere();
   }
 
-  function setBuildings(next, frames = false) {
+  function setBuildings(next) {
     const key = next.map(({ id }) => id).sort().join('|');
-    if (key === buildingsKey && showFrames === frames) return;
-    if (key !== buildingsKey) buildings = next.map(decodeBuilding);
+    if (key === buildingsKey) return;
+    buildings = next.map(decodeBuilding);
     buildingsKey = key;
-    showFrames = frames;
     draw();
   }
 
@@ -262,7 +233,7 @@ export function createProceduralFacades(project) {
       locations = points;
       draw();
     },
-    async update(view, center, atlas, zoom) {
+    async update(view, center, atlas) {
       const request = ++revision;
       if (!view || !atlas?.bounds) {
         setBuildings([]);
@@ -286,7 +257,7 @@ export function createProceduralFacades(project) {
         }
       }
       const distance = ({ bounds: [left, bottom, right, top] }) => (left + right - 2 * x) ** 2 + (bottom + top - 2 * y) ** 2;
-      setBuildings([...byId.values()].sort((a, b) => distance(a) - distance(b)).slice(0, MAX_BUILDINGS), zoom >= FRAME_ZOOM);
+      setBuildings([...byId.values()].sort((a, b) => distance(a) - distance(b)).slice(0, MAX_BUILDINGS));
     },
   };
 }

@@ -1,7 +1,7 @@
 // 3D сцената върху картата: слоят models-3d (three.js), моделите на храмовете и сканиранията
 // и прилагането на решението кои модели се виждат (visibility.js) върху всички групи.
 //
-//   const scene = createScene({ map, origin, project, terrain, places, cityFacades, proceduralFacades });
+//   const scene = createScene({ map, origin, project, terrain, places, cityFacades });
 //   map.addLayer(scene.layer);
 //   scene.addTemple(храм) / scene.addScan(id, модел) / scene.hasScan(id)
 //   scene.temples (id → модел) / scene.scans (групата на сканиранията)
@@ -18,13 +18,13 @@ import { createSun } from './sun.js';
 import { addLights, buildTemple } from './temple.js';
 import { visibleModels } from './visibility.js';
 
-export function createScene({ map, origin, project, terrain, places, cityFacades, proceduralFacades }) {
+export function createScene({ map, origin, project, terrain, places, cityFacades }) {
   const mScale = origin.meterInMercatorCoordinateUnits();
   const templeGroup = new THREE.Group();
   const scanGroup = new THREE.Group();
   const temples = new Map();
   const loadedScans = new Set();
-  const modelGroups = [templeGroup, places.group, scanGroup, cityFacades.group, proceduralFacades.group];
+  const modelGroups = [templeGroup, places.group, scanGroup, cityFacades.group];
   let cityFilter = '';
   let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
@@ -49,7 +49,7 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       const m = new THREE.Matrix4().fromArray(raw);
       const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(mScale, -mScale, mScale));
       this.camera.projectionMatrix = m.multiply(l);
-      terrain.align(templeGroup, places.group, scanGroup, cityFacades.group, proceduralFacades.group);
+      terrain.align(templeGroup, places.group, scanGroup, cityFacades.group);
       if (this.sun) {
         const c = map.getCenter(), zoom = map.getZoom(), canvas = map.getCanvas();
         const [x, y] = project([c.lng, c.lat]);
@@ -112,8 +112,6 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
     const ids = [...occupied].sort((a, b) => a - b);
     const locations = modeledPartPoints(map, ids);
     if (cityFacades.group.visible) locations.push(...cityFacades.locations());
-    proceduralFacades.group.visible = cityFacades.group.visible;
-    proceduralFacades.setDetailed(ids, locations);
     const next = JSON.stringify([ids, locations]);
     if (cityFilter !== next) {
       omitModeledBuildings(map, ids, locations);

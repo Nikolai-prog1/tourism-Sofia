@@ -39,12 +39,11 @@ export function addCityLayer(map, atlas) {
   map.addLayer({
     id: 'context', type: 'fill-extrusion', source: 'kais-buildings', 'source-layer': 'buildings',
     minzoom: atlas.minzoom,
+    // Както `building-3d` в web/style/osm-liberty.json: един цвят, непрозрачност 0,8 и вертикален градиент.
     paint: {
       'fill-extrusion-height': ['get', 'h'],
-      'fill-extrusion-color': [
-        'interpolate', ['linear'], ['get', 'h'],
-        3, '#e5ddd0', 20, '#d8d1c5', 65, '#c6c0b9',
-      ],
+      'fill-extrusion-color': '#E4DACB',
+      'fill-extrusion-opacity': 0.8,
       'fill-extrusion-vertical-gradient': true,
     },
   });

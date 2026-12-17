@@ -71,7 +71,7 @@ function terrainScene(t) {
     repaints: () => repaints,
     lookups: () => lookups,
     tile: () => onSourceData({ sourceId: 'mapterhorn-dem', tile: {} }),
-    frame: () => terrain.align(temples, places, empty, empty, empty),
+    frame: () => terrain.align(temples, places, empty, empty),
   };
 }
 
@@ -126,23 +126,27 @@ test('липсващата плочка се търси веднъж до сле
   assert.equal(scene.model.position.z, 702);
 });
 
-test('по време на движение котите се опресняват най-много 4 пъти в секунда, а при спиране веднага', (t) => {
+test('по време на движение моделът следва земята веднага, а цокълът се преизчислява най-много 4 пъти в секунда', (t) => {
   const scene = terrainScene(t);
+  const attribute = { array: new Float32Array([10, 0, -1]), needsUpdate: false };
+  scene.model.terrainFoundation = { base: { visible: false, geometry: { getAttribute: () => attribute } }, bottoms: [2] };
   scene.setMoving(true);
   scene.setGround(700);
   scene.tile();
   scene.frame();
   assert.equal(scene.model.position.z, 702);
 
-  scene.setGround(690);
+  scene.setGround((x) => x ? 680 : 690);
   scene.tile();
   scene.frame();
-  assert.equal(scene.model.position.z, 702, 'опресняването чака');
+  assert.equal(scene.model.position.z, 692, 'моделът не чака: земята вече е нарисувана по новата плочка');
+  assert.equal(attribute.array[2], -1, 'цокълът чака');
   assert.ok(scene.repaints() > 0, 'иска нов кадър, за да не забрави плочката');
 
   scene.setMoving(false);
   scene.frame();
   assert.equal(scene.model.position.z, 692);
+  assert.equal(attribute.array[2], -11);
 });
 
 test('цокълът стига земята под всеки ъгъл, но не по-дълбоко от 25 м', (t) => {
