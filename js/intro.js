@@ -1,11 +1,11 @@
-import { tr } from './i18n.js?v=6785295';
-import { once } from './data.js?v=6785295';
-import { getThemes, loadIndex, photoOf } from './catalog.js?v=6785295';
-import { createFinder } from './finder.js?v=6785295';
-import { createObjLists } from './objlist.js?v=6785295';
-import { norm } from './layers.js?v=6785295';
-import { FAITH } from './details.js?v=6785295';
-import { cssVar } from './geom.js?v=6785295';
+import { tr } from './i18n.js?v=40515276';
+import { once } from './data.js?v=40515276';
+import { getThemes, loadIndex, photoOf } from './catalog.js?v=40515276';
+import { createFinder } from './finder.js?v=40515276';
+import { createObjLists } from './objlist.js?v=40515276';
+import { norm } from './layers.js?v=40515276';
+import { FAITH } from './details.js?v=40515276';
+import { cssVar } from './geom.js?v=40515276';
 
 const $ = (selector) => document.querySelector(selector);
 const root = $('#intro');
@@ -103,7 +103,7 @@ const loadMap = once(async () => {
     script.onerror = reject;
     document.head.append(script);
   });
-  mapPage = await import('./main.js?v=6785295');
+  mapPage = await import('./main.js?v=40515276');
   setupPanel();
   return mapPage;
 });
@@ -130,11 +130,77 @@ function home() {
   screen(true);
 }
 
+// Смъкването пази превъртането, търсенето и отворените групи. Само „×“
+// затваря панела от заглавния ред.
+function setupLayerSheet(layers, open, close) {
+  const mobile = matchMedia('(max-width: 1020px)');
+  const fold = document.createElement('button');
+  fold.type = 'button';
+  fold.className = 'iconbtn sheet-toggle';
+  fold.append(icon('arrow'));
+  close.before(fold);
+
+  const lowered = () => layers.classList.contains('is-lowered');
+  function setLowered(value) {
+    // При плъзгане от търсачката прибираме и екранната клавиатура.
+    if (value && layers.contains(document.activeElement)) fold.focus({ preventScroll: true });
+    layers.classList.toggle('is-lowered', value);
+    fold.setAttribute('aria-expanded', String(!value));
+    fold.setAttribute('aria-label', value ? tr('Разгъни слоевете') : tr('Смъкни слоевете'));
+    if (!layers.hidden) open.setAttribute('aria-expanded', String(!value));
+  }
+  setLowered(false);
+  new MutationObserver(() => setLowered(false)).observe(layers, { attributes: true, attributeFilter: ['hidden'] });
+
+  // При вече отворен панел горният бутон само променя височината.
+  open.addEventListener('click', (event) => {
+    if (!mobile.matches || layers.hidden) return;
+    event.stopImmediatePropagation();
+    setLowered(!lowered());
+  }, true);
+
+  let drag;
+  let moved = false;
+  fold.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    moved = false;
+    drag = { id: event.pointerId, y: event.clientY };
+    fold.setPointerCapture(event.pointerId);
+  });
+  fold.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const dy = event.clientY - drag.y;
+    if (!moved && Math.abs(dy) < 6) return;
+    moved = true;
+    layers.style.setProperty('--drag-y', dy + 'px');
+    layers.classList.add('is-dragging');
+  });
+  function finish(event) {
+    if (drag?.id !== event.pointerId) return;
+    const dy = event.clientY - drag.y;
+    drag = null;
+    layers.classList.remove('is-dragging');
+    layers.style.removeProperty('--drag-y');
+    if (event.type === 'pointerup' && moved && Math.abs(dy) >= 36) setLowered(dy > 0);
+  }
+  fold.addEventListener('pointerup', finish);
+  fold.addEventListener('pointercancel', finish);
+  fold.addEventListener('lostpointercapture', finish);
+  fold.addEventListener('click', (event) => {
+    if (!moved || event.detail === 0) setLowered(!lowered());
+  });
+  return {
+    expand: () => setLowered(false),
+    focus: () => (mobile.matches ? fold : close).focus({ preventScroll: true }),
+  };
+}
+
 function setupPanel() {
   const layers = $('#layers');
   const q = $('#q');
   const open = $('#show-layers');
   const close = $('#exit-explore');
+  const sheet = setupLayerSheet(layers, open, close);
   for (const group of layers.querySelectorAll('details.group')) {
     const name = group.dataset.topic;
     const summary = group.querySelector('summary');
@@ -150,6 +216,7 @@ function setupPanel() {
   }
   $('#map-search').addEventListener('click', () => {
     if (layers.hidden) open.click();
+    sheet.expand();
     layers.scrollTop = 0;
     q.focus({ preventScroll: true });
     q.select();
@@ -161,7 +228,7 @@ function setupPanel() {
         q.dispatchEvent(new Event('input'));
       }
       layers.scrollTop = 0;
-      close.focus({ preventScroll: true });
+      sheet.focus();
     }
   });
   q.addEventListener('keydown', (event) => {

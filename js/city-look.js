@@ -1,8 +1,8 @@
 // Цветна обвивка за обикновените кадастрални сгради. Векторните плочки
 // запазват оригиналните височини. Подробните модели не участват тук.
 import * as THREE from 'three';
-import { once, readJSON } from './data.js?v=6785295';
-import { insideRing } from './geom.js?v=6785295';
+import { once, readJSON } from './data.js?v=40515276';
+import { insideRing } from './geom.js?v=40515276';
 
 const path = 'data/city/procedural/';
 const manifest = once(async () => {

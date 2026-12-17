@@ -1,5 +1,5 @@
 // Подгумерски манастир „Св. Димитър“ — запазеното дълго крило и условен исторически обем на храма.
-import { buildMonastery } from './monastery-kit.js?v=6785295';
+import { buildMonastery } from './monastery-kit.js?v=40515276';
 
 const spec = {
   axis: -8.6,

@@ -53,12 +53,13 @@
 .detail__actions .btn { flex: 1 1 auto; padding: 10px; }
 .detail__nav .btn { padding-inline: 12px; }
 .panel--detail img { border-radius: 12px; }
-.expand { display: none; }
+.expand, .sheet-toggle { display: none; }
 .map .maplibregl-ctrl-group { box-shadow: 0 3px 14px #2011471f !important; background: white !important; }
 .map .maplibregl-ctrl-top-right { top: calc(var(--nav-h) + 6px); }
 .map .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: max(16px, env(safe-area-inset-right)); }
 .map .maplibregl-ctrl-bottom-right { bottom: env(safe-area-inset-bottom); }
 @media (max-width: 1020px) {
+  .stage { overflow: clip; --sheet-head: 68px; --sheet-peek: calc(var(--sheet-head) + env(safe-area-inset-bottom)); }
   .panel { left: 0; right: 0; top: auto; bottom: 0; width: 100%; border: none; border-radius: 22px 22px 0 0; padding-bottom: max(12px,env(safe-area-inset-bottom)); box-shadow: 0 -6px 26px #20114724; }
   .panel--detail { max-height: 44dvh; }
   .panel--detail.is-full { max-height: calc(100% - var(--nav-h) - 8px); }
@@ -68,7 +69,7 @@
   .expand svg { transform: rotate(-90deg); }
   .is-full .expand svg { transform: rotate(90deg); }
   .has-detail .maplibregl-ctrl-top-right { right: 0; }
-  .map .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: 10px; }
+  .map .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: max(10px,env(safe-area-inset-right)); }
   .map-status { top: calc(var(--nav-h) + 8px); bottom: auto; }
   .park-card, .transit-popup__body { max-height: 38dvh; }
   .map :is(.park-popup,.transit-popup) {
@@ -78,15 +79,53 @@
   .map :is(.park-popup,.transit-popup) .maplibregl-popup-close-button { width: 44px; height: 44px; }
   .park-card h3, .transit-popup__body h3 { margin-right: 28px; }
   .park-card summary { min-height: 44px; }
-  .panel--layers { scroll-padding-top: 70px; }
-  .panel--layers { height: min(74dvh, 100% - var(--nav-h) - 8px); }
+  /* Местим целия панел, за да остане списъкът на същия ред при връщане. */
+  .panel--layers {
+    --travel: max(0px, 100% - var(--sheet-peek));
+    height: min(74dvh, 100% - var(--nav-h) - 8px);
+    max-height: none;
+    scroll-padding-top: var(--sheet-head);
+    transform: translateY(clamp(0px, var(--rest, 0px) + var(--drag-y, 0px), var(--travel)));
+    transition: transform 240ms var(--ease-out);
+  }
+  .panel--layers.is-lowered { --rest: var(--travel); overflow-y: hidden; }
+  .panel--layers.is-lowered:not(.is-dragging) > :not(.panel__head) { visibility: hidden; transition: visibility 0s 240ms; }
+  .panel--layers.is-dragging { transition: none; }
+  .panel--layers .panel__head { height: var(--sheet-head); padding-block: 14px 10px; user-select: none; -webkit-user-select: none; }
+  .panel--layers .panel__title { flex: none; }
+  .panel--layers .panel__head::before { height: 36px; }
+  .panel--layers .sheet-toggle { display: grid; touch-action: none; background: #fce9f0; color: var(--color-accent); }
+  /* Целият заглавен ред служи за дръжка с изключение на „×“. */
+  .sheet-toggle::before { content: ''; position: absolute; inset: 0; cursor: grab; }
+  .sheet-toggle::after { content: ''; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: 38px; height: 4px; background: #cac6d6; border-radius: 4px; }
+  .is-dragging .sheet-toggle::before { cursor: grabbing; }
+  .sheet-toggle svg { transform: rotate(90deg); transition: transform var(--dur-short); }
+  .is-lowered .sheet-toggle svg { transform: rotate(-90deg); }
+  #exit-explore { position: relative; }
+  .stage:has(.panel--layers.is-lowered:not([hidden])) .maplibregl-ctrl-bottom-right { bottom: var(--sheet-peek); }
+  .finder input:focus-visible { outline-offset: -2px; }
+  .panel--layers:has(.finder__results:not([hidden])) > :is(#copy-view,#view-url,.panel__credits) { display: none; }
+  .lrow__more, .detail__more summary, .select select { min-height: 44px; }
+  .select select { font-size: 16px; }
+  .objlist--nested { margin-left: 0; overscroll-behavior-y: auto; }
   .panel--detail { scroll-padding-top: 64px; }
 }
-@media (max-width: 1020px) and (max-height: 530px) and (orientation: landscape) {
-  :root { --nav-h: 52px; }
-  .panel { padding-inline: max(14px, env(safe-area-inset-left)); }
+@media (max-width: 1020px) and (max-height: 1000px) and (orientation: portrait) {
+  .stage:has(.panel--layers:not([hidden],.is-lowered)) .maplibregl-ctrl-group { display: flex; }
+  .stage:has(.panel--layers:not([hidden],.is-lowered)) .maplibregl-ctrl-group button + button { border-top: 0 !important; border-left: 1px solid var(--color-rule); }
+}
+/* Клавиатурата може да направи екрана по-широк, отколкото е висок,
+   дори без завъртане на телефона. Оставяме търсенето на цялата ширина. */
+@media (max-width: 539px) and (max-height: 530px) {
+  .panel--layers { height: calc(100% - var(--nav-h) - 6px); }
+  .stage:has(.panel--layers:not([hidden],.is-lowered)) .maplibregl-ctrl-top-right { visibility: hidden; }
+}
+@media (min-width: 540px) and (max-width: 1020px) and (max-height: 530px) and (orientation: landscape) {
+  :root { --nav-h: calc(52px + env(safe-area-inset-top)); }
+  .panel { padding-left: max(14px, env(safe-area-inset-left)); padding-right: 14px; }
   .panel--layers, .panel--detail { width: min(360px, 48vw); top: calc(var(--nav-h) + 6px); bottom: 0; max-height: none; }
-  .panel--detail { left: auto; padding-right: max(14px,env(safe-area-inset-right)); }
+  .panel--layers { height: auto; width: clamp(300px,48vw,360px); }
+  .panel--detail { left: auto; padding-inline: 14px max(14px,env(safe-area-inset-right)); }
   .has-detail .map .maplibregl-ctrl-top-right { right: min(360px,48vw); }
   .expand { display: none; }
   .panel__head { padding-block: 6px; }
@@ -119,7 +158,7 @@
   .overview, .has-detail .overview { right: max(66px, env(safe-area-inset-right) + 58px); }
   .overview .iconbtn[aria-expanded=true] { width: 44px; height: 44px; }
   .overview__map { width: min(212px,65vw); height: min(152px,33dvh); }
-  .stage:has(.panel:not([hidden]), .park-popup, .transit-popup) .overview { display: none; }
+  .stage:has(.panel:not([hidden],.is-lowered), .park-popup, .transit-popup) .overview { display: none; }
 }
 
 .city-look { margin: 0; border: none; padding: 6px; display: flex; gap: 3px; min-width: 0; }

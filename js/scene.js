@@ -13,15 +13,15 @@
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат, градските фасади и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
-import { modeledPartPoints, omitModeledBuildings } from './city.js?v=6785295';
-import { FACADES_ZOOM } from './facades.js?v=6785295';
-import { ringsAround } from './frame.js?v=6785295';
-import { createHighlight } from './highlight.js?v=6785295';
-import { nearest, screenRay, shell } from './pick.js?v=6785295';
-import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=6785295';
-import { createSun } from './sun.js?v=6785295';
-import { addLights, buildTemple } from './temple.js?v=6785295';
-import { visibleModels } from './visibility.js?v=6785295';
+import { modeledPartPoints, omitModeledBuildings } from './city.js?v=40515276';
+import { FACADES_ZOOM } from './facades.js?v=40515276';
+import { ringsAround } from './frame.js?v=40515276';
+import { createHighlight } from './highlight.js?v=40515276';
+import { nearest, screenRay, shell } from './pick.js?v=40515276';
+import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=40515276';
+import { createSun } from './sun.js?v=40515276';
+import { addLights, buildTemple } from './temple.js?v=40515276';
+import { visibleModels } from './visibility.js?v=40515276';
 
 export function createScene({ map, origin, project, terrain, places, cityFacades, hoverColor }) {
   const mScale = origin.meterInMercatorCoordinateUnits();

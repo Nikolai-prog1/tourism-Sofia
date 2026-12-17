@@ -2,14 +2,14 @@
 // барабаните, камбанариите и минаретата идват от описанието в models.js.
 // Единици: метри, z нагоре, (0,0) = центроидът на сградата.
 import * as THREE from 'three';
-import { specFor } from './models.js?v=6785295';
-import { build as buildBoyana } from './buildings/boyana.js?v=6785295';
-import { build as buildNevsky } from './buildings/nevsky.js?v=6785295';
-import { build as buildSaintSofia } from './buildings/saint-sofia.js?v=6785295';
-import { build as buildRussianChurch } from './buildings/russian-church.js?v=6785295';
-import { build as buildRotunda } from './buildings/rotunda.js?v=6785295';
-import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js?v=6785295';
-import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js?v=6785295';
+import { specFor } from './models.js?v=40515276';
+import { build as buildBoyana } from './buildings/boyana.js?v=40515276';
+import { build as buildNevsky } from './buildings/nevsky.js?v=40515276';
+import { build as buildSaintSofia } from './buildings/saint-sofia.js?v=40515276';
+import { build as buildRussianChurch } from './buildings/russian-church.js?v=40515276';
+import { build as buildRotunda } from './buildings/rotunda.js?v=40515276';
+import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js?v=40515276';
+import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js?v=40515276';
 
 export const COLORS = {
   cream: '#EEE4D0', white: '#F6F3EE', ochre: '#E6C99A', brick: '#BC6A4E', stonebrick: '#CFA586',

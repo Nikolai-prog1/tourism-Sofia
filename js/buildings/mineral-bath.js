@@ -4,7 +4,7 @@
 // крайни павилиони с арковидни фронтони и широки куполи. Стените са бели с тънки червени пояси.
 // Зад средата е високият комин. Тялото следва кадастралния контур. По снимки 01, 03, 04 и 05.
 import * as THREE from 'three';
-import { band, bays, building, outline, window } from './kit.js?v=6785295';
+import { band, bays, building, outline, window } from './kit.js?v=40515276';
 
 const AXIS = -12.2;
 export const view = { bearing: 80, pitch: 55, maxZoom: 18.3 };
