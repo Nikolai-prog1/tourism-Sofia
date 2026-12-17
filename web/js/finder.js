@@ -8,10 +8,12 @@
 //
 // Обект = { key, text, subtitle, icon, color, photo, pick }. index е data/search.json,
 // needle е заявката, вече минала през norm.
+import { lang, tr } from './i18n.js';
 import { FAITH } from './details.js';
 import { iconOf, isUnderground, norm } from './layers.js';
 
-const byName = (a, b) => a.name.localeCompare(b.name, 'bg');
+const words = { temple: tr('храм'), scan: tr('3d сканиране') }; // думи, по които се търси освен името
+const byName = (a, b) => a.name.localeCompare(b.name, lang);
 const byPlace = (l, a, b) =>
   (l.id === 'pametnici' ? Number(b.id === 14) - Number(a.id === 14) : 0)
   || byName(a.properties, b.properties);
@@ -34,9 +36,9 @@ export function createFinder({ themes, colors, photoOf, open }) {
     const p = f.properties;
     const key = `${l.id}:${f.id}`;
     const location = p.address || p.district || p.kind;
-    const route = p.route_name && `Спирка ${p.n} · ${p.route_name}`;
+    const route = p.route_name && `${tr('Спирка {n}', p)} · ${p.route_name}`;
     return {
-      key, text: p.name || `Спирка ${p.n}`, subtitle: isUnderground(l, f) ? 'Подземен обект' : route || location,
+      key, text: p.name || tr('Спирка {n}', p), subtitle: isUnderground(l, f) ? tr('Подземен обект') : route || location,
       icon: iconOf(l, f), color: l.group.hex, photo: photoOf(key), pick: () => open.poi(l, f),
     };
   }
@@ -47,7 +49,7 @@ export function createFinder({ themes, colors, photoOf, open }) {
     const route = l.geometry === 'route';
     return (index.layers[l.id] ?? [])
       .filter((f) => !route || !themes.route || f.properties.route_name === themes.route)
-      .sort((a, b) => route ? a.properties.route_name.localeCompare(b.properties.route_name, 'bg')
+      .sort((a, b) => route ? a.properties.route_name.localeCompare(b.properties.route_name, lang)
         || a.properties.n - b.properties.n : byPlace(l, a, b))
       .map((f) => poi(l, f));
   }
@@ -57,11 +59,11 @@ export function createFinder({ themes, colors, photoOf, open }) {
     const out = [];
     for (const faith of Object.keys(FAITH)) {
       const hits = index.temples.filter((t) => t.faith === faith
-        && norm(`${t.name} ${t.address} храм ${FAITH[faith]}`).includes(needle)).sort(byName);
-      out.push({ title: faith === 'orthodox' ? 'Православни храмове' : FAITH[faith], icon: faith, color: colors.faith[faith], items: hits.map(temple) });
+        && norm(`${t.name} ${t.address} ${words.temple} ${FAITH[faith]}`).includes(needle)).sort(byName);
+      out.push({ title: faith === 'orthodox' ? tr('Православни храмове') : FAITH[faith], icon: faith, color: colors.faith[faith], items: hits.map(temple) });
     }
-    out.push({ title: '3D сканирания', icon: 'scan', color: colors.scan, items: index.scans
-      .filter((s) => norm(`${s.name} ${s.address || ''} 3d сканиране`).includes(needle)).map(scan) });
+    out.push({ title: tr('3D сканирания'), icon: 'scan', color: colors.scan, items: index.scans
+      .filter((s) => norm(`${s.name} ${s.address || ''} ${words.scan}`).includes(needle)).map(scan) });
     for (const l of themes.layers) {
       const hits = (index.layers[l.id] ?? []).filter(({ properties: p }) =>
         norm(`${p.name} ${p.address || ''} ${l.title} ${p.route_name || ''}`).includes(needle))

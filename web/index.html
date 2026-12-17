@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>София в 3D · София Туризъм</title>
   <meta name="description" content="Разгледай София в 3D. Открий музеи, театри, паркове, исторически сгради и градски транспорт.">
+  <link rel="alternate" hreflang="bg" href="./">
+  <link rel="alternate" hreflang="en" href="en.html">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link href="vendor/fonts/fonts.css" rel="stylesheet">
   <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet">
@@ -49,6 +51,7 @@
       <button class="iconbtn" type="button" id="map-search" aria-label="Търси място" title="Търси място" aria-controls="q"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
       <button class="btn btn--primary" type="button" id="show-layers" aria-controls="layers" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Слоеве</button>
     </div>
+    <a class="lang" href="en.html" lang="en" hreflang="en" aria-label="English version" title="English version">EN</a>
   </header>
 
   <main>
@@ -57,7 +60,7 @@
         <div class="container">
           <div class="intro__body">
             <h1 id="intro-title">Открий <span>София</span></h1>
-            <p class="intro__lead">Разгледай града в 3D и избери музеи, паркове и забележителности за своята разходка.</p>
+            <p class="intro__lead">Разгледай града в 3D, опознай забележителностите и планирай своята разходка</p>
             <div class="intro__search" role="search">
               <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
               <input type="search" placeholder="Търси място или адрес" autocomplete="off" aria-label="Търси място или адрес" aria-controls="intro-results" enterkeyhint="search">
@@ -82,12 +85,19 @@
       <p class="map-wait" role="status">Картата се зарежда…</p>
       <p class="map-status" id="map-status" role="status" hidden></p>
       <aside class="overview" id="overview" aria-label="Обзорна карта" hidden>
-        <div class="overview__map" id="overview-map" hidden></div>
-        <i class="overview__frame" aria-hidden="true" hidden></i>
+        <div class="overview__map" id="overview-map" title="Влачи за преглед или избери място за основната карта" hidden></div>
+        <i class="overview__frame" title="Влачи за преместване на основната карта" aria-hidden="true" hidden></i>
         <button type="button" class="iconbtn" aria-controls="overview-map" aria-expanded="false" aria-label="Покажи обзорната карта">
           <svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
         </button>
+        <div class="overview__tools" hidden>
+          <button type="button" aria-label="Приближи обзорната карта" title="Приближи">+</button>
+          <button type="button" aria-label="Отдалечи обзорната карта" title="Отдалечи">−</button>
+          <button type="button" aria-label="Покажи текущия изглед" title="Покажи текущия изглед">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>
+          </button>
+        </div>
       </aside>
       <!-- Слоеве -->
       <aside class="panel panel--layers" id="layers" aria-label="Слоеве" hidden>
@@ -123,10 +133,10 @@
           <details class="group" id="grp-transport" data-topic="transport">
             <summary class="group__summary">Градски транспорт</summary>
             <div class="group__body group__body--plain">
-              <label class="switch transit-switch--bus"><input type="checkbox" data-transit="bus"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true"></span><span>Автобуси</span></label>
-              <label class="switch transit-switch--trolley"><input type="checkbox" data-transit="trolley"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true"></span><span>Тролеи</span></label>
-              <label class="switch transit-switch--tram"><input type="checkbox" data-transit="tram"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true"></span><span>Трамваи</span></label>
-              <label class="switch transit-switch--metro"><input type="checkbox" data-transit="metro"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true"></span><span>Метро</span></label>
+              <label class="switch transit-switch--bus"><input type="checkbox" data-transit="bus"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">А</span><span>Автобуси</span></label>
+              <label class="switch transit-switch--trolley"><input type="checkbox" data-transit="trolley"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">ТБ</span><span>Тролеи</span></label>
+              <label class="switch transit-switch--tram"><input type="checkbox" data-transit="tram"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">ТМ</span><span>Трамваи</span></label>
+              <label class="switch transit-switch--metro"><input type="checkbox" data-transit="metro"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">М</span><span>Метро</span></label>
               <label class="switch"><input type="checkbox" data-transit="live"><span class="switch__track" aria-hidden="true"></span><span class="transit-key transit-key--live" aria-hidden="true"></span><span>Превозни средства на живо</span></label>
               <p class="transit-status" id="transit-status" role="status" hidden></p>
               <p class="transit-status" id="transit-load" role="status" hidden></p>

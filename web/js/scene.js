@@ -6,26 +6,35 @@
 //   scene.addTemple(храм) / scene.addScan(id, модел) / scene.hasScan(id)
 //   scene.temples (id → модел) / scene.scans (групата на сканиранията)
 //   scene.sync({ show, context, zoom, refs, themesOn, route, selected, featured, templeOn, scans })
+//   scene.pick(точка, обеми) → { keys, ref } на посочената сграда, 'blocked' зад друга сграда или null
+//   scene.highlight({ key, ref }, обеми) / scene.highlight(null)
 //
+// Обемите са за записи, които нямат видим модел: [{ key, ref, footprint: { at, rings, height } }].
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат, градските фасади и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
 import { modeledPartPoints, omitModeledBuildings } from './city.js';
 import { FACADES_ZOOM } from './facades.js';
 import { ringsAround } from './frame.js';
+import { createHighlight } from './highlight.js';
+import { nearest, screenRay, shell } from './pick.js';
 import { addTerrainFoundation, PLACES_ZOOM } from './places.js';
 import { createSun } from './sun.js';
 import { addLights, buildTemple } from './temple.js';
 import { visibleModels } from './visibility.js';
 
-export function createScene({ map, origin, project, terrain, places, cityFacades }) {
+export function createScene({ map, origin, project, terrain, places, cityFacades, hoverColor }) {
   const mScale = origin.meterInMercatorCoordinateUnits();
   const templeGroup = new THREE.Group();
   const scanGroup = new THREE.Group();
   const temples = new Map();
-  const loadedScans = new Set();
+  const loadedScans = new Map();
   const modelGroups = [templeGroup, places.group, scanGroup, cityFacades.group];
   let cityFilter = '';
+  let targets = []; // видимите модели със записите си: { object, keys, ref }
+  let occupiedRefs = new Set();
+  const shells = new Map();
+  const highlighter = createHighlight(hoverColor);
   let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
   /** MapLibre custom layer със собствена three.js сцена, в метри спрямо началото на сцената. */
@@ -61,6 +70,7 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
       }
       this.renderer.resetState();
       this.renderer.render(this.scene, this.camera);
+      highlighter.render(this.renderer, this.camera);
     },
   };
 
@@ -91,7 +101,7 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
 
   function addScan(id, model) {
     scanGroup.add(model);
-    loadedScans.add(id);
+    loadedScans.set(id, model);
   }
 
   /**
@@ -108,6 +118,12 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
     });
     for (const [id, model] of temples) model.visible = shown.has(`temple:${id}`);
     places.restyle(zoom, show, shown);
+    occupiedRefs = occupied;
+    targets = [
+      ...[...temples].map(([id, object]) => ({ object, keys: [`t:${id}`], ref: refs[`t:${id}`] })),
+      ...places.buildings().map(({ model, ref, entries }) => ({ object: model, keys: entries.map((e) => e.key), ref })),
+      ...scans.filter((s) => loadedScans.has(s.id)).map((s) => ({ object: loadedScans.get(s.id), keys: [`s:${s.id}`], ref: refs[`s:${s.id}`] })),
+    ].filter(({ object }) => object.visible);
     cityFacades.group.visible = show && context && zoom >= FACADES_ZOOM;
     const ids = [...occupied].sort((a, b) => a - b);
     const locations = modeledPartPoints(map, ids);
@@ -120,5 +136,35 @@ export function createScene({ map, origin, project, terrain, places, cityFacades
     map.triggerRepaint();
   }
 
-  return { layer, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
+  /** Обемите на записите без видим модел, стъпили на земята. */
+  function shellTargets(records) {
+    return records.filter(({ ref }) => ref == null || !occupiedRefs.has(ref)).map(({ key, ref, footprint }) => {
+      const id = `${key}:${footprint.height}`;
+      if (!shells.has(id)) shells.set(id, shell(footprint, project));
+      const object = shells.get(id);
+      object.position.z = terrain.heightAt(object.position.x, object.position.y) ?? 0;
+      object.updateMatrixWorld();
+      return { object, keys: [key], ref };
+    });
+  }
+
+  function pick(point, records = []) {
+    const { clientWidth: width, clientHeight: height } = map.getCanvas();
+    const ray = screenRay(layer.camera.projectionMatrix, point, { width, height });
+    const hit = nearest(ray, [...targets, ...shellTargets(records)]);
+    // Обикновените сгради отблизо са в общ меш (city-look.js), а тези със снимки са в cityFacades.
+    const look = layer.scene.getObjectByName('city-look');
+    const front = nearest(ray, [look, cityFacades.group].filter(Boolean).map((object) => ({ object })));
+    return front && (!hit || front.distance < hit.distance) ? 'blocked' : hit;
+  }
+
+  function highlight(record, records = []) {
+    const all = record ? [...targets, ...shellTargets(records)] : [];
+    const found = all.find(({ keys }) => keys.includes(record.key))
+      ?? all.find(({ ref }) => ref != null && ref === record.ref);
+    highlighter.set(found?.object ?? null);
+    map.triggerRepaint();
+  }
+
+  return { layer, pick, highlight, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
 }

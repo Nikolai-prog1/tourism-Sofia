@@ -97,13 +97,18 @@
 .has-detail .overview { right: calc(var(--detail-width) + 100px); }
 .overview__map { width: 220px; height: 164px; background: var(--map-land); border-radius: 16px; border: 3px solid white; box-shadow: var(--panel-shadow); }
 .overview:has([aria-expanded=true]) { border-radius: 16px; overflow: hidden; box-shadow: var(--panel-shadow); }
-.overview__frame { position: absolute; top: 3px; left: 3px; pointer-events: none; border: 2px solid #d62e22; background: #e839202b; box-shadow: 0 0 0 1px #ffffffbc; }
-.overview__map .maplibregl-canvas { cursor: crosshair; }
+.overview__frame { position: absolute; top: 0; left: 0; pointer-events: none; border: 2px solid #d62e22; background: #e839202b; box-shadow: 0 0 0 1px #ffffffbc; }
+.overview__frame.is-draggable { cursor: move; touch-action: none; pointer-events: auto; }
+.overview__tools { position: absolute; bottom: 3px; left: 3px; display: flex; border-radius: 0 10px 0 12px; overflow: hidden; box-shadow: 0 1px 5px #0002; }
+.overview__tools button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: white; color: var(--color-ink); font-size: 21px; cursor: pointer; }
+.overview__tools button:hover { background: var(--color-paper-2); }
+.overview__tools button:focus-visible { outline-offset: -3px; }
+@media (pointer: coarse) { .overview__tools button { width: 38px; height: 38px; } }
 .overview__map[aria-busy=true]::after {
   content: 'Зареждане…'; position: absolute; inset: 0; display: grid; place-items: center;
   background: var(--color-paper-2); color: var(--color-muted); font-size: 13px;
 }
-.overview__map[aria-busy=true] + .overview__frame { visibility: hidden; }
+.overview__map[aria-busy=true] .overview__frame { visibility: hidden; }
 .overview .iconbtn { position: absolute; right: 0; top: 0; background: white; box-shadow: var(--panel-shadow); border-radius: 14px; }
 .overview .iconbtn[aria-expanded=true] { width: 34px; height: 34px; border-radius: 0 14px 0 14px; }
 .overview [aria-expanded=true] svg:first-child, .overview [aria-expanded=false] svg:last-child { display: none; }

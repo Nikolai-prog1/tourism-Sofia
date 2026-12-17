@@ -27,11 +27,13 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
 | Файл | Роля |
 |---|---|
 | `web/js/main.js` | Сглобява страницата: картата, слоевете, панелите и събитията; състоянието на страницата подава на модулите долу (`syncModels` → `scene.sync`, `loadLandmarkModels`) |
+| `web/js/i18n.js`, `en.js` | Двата езика: `tr('…')` за текст от модул, `localize` за данните, `latin` за имената от ЦГМ; преводите са в `en.js` с ключ самия български текст |
 | `web/js/scene.js` | 3D сцената върху картата: слоят `models-3d`, моделите на храмовете и сканиранията и прилагането на решението от `visibility.js` |
 | `web/js/details.js` | Сведенията за обект в страничния панел: какво пише за храм и за обект (`templeCard`, `poiCard`) и накъде гледа картата (`templeCamera`, `poiCamera`); `main.js` само ги слага в панела; тестове в `tests/` |
 | `web/js/finder.js`, `objlist.js` | Обектите в списъците на панела, в търсачката и във въведението: кои са и в какъв ред (`finder.js`, тестове в `tests/`) и как се рисуват (`objlist.js`) |
 | `web/js/visibility.js` | Кои 3D модели се виждат и кои контури заемат (храмове, сканирания, слоеве); тестове в `tests/` |
-| `web/js/places.js` | Точките и моделите на тематичните слоеве и невидимите обеми за клик (`hitAreas`); `ALWAYS_LAYERS` / `ALWAYS_KEYS` са винаги в 3D, `POINTS_ONLY` са само точки |
+| `web/js/places.js` | Точките и моделите на тематичните слоеве; `ALWAYS_LAYERS` / `ALWAYS_KEYS` са винаги в 3D, `POINTS_ONLY` са само точки |
+| `web/js/pick.js`, `highlight.js`, `hover.js` | Посочване и клик: коя сграда е под курсора (лъч към моделите, `scene.pick`; тестове в `tests/`), контурът около силуета ѝ и надписът до курсора. Кой запис се отваря, решава `pick` в `main.js` |
 | `web/js/frame.js` | Локалната рамка на сграда: метри от `footprint.at` (`metresFrom`), контур в оста (`localPlan`, `ringsAround`), ос от контура (`axisOf`); тестове в `tests/` |
 | `web/js/sites.js` | Място на записа: контур, маркер и кой модел има (по `sites` в `layers.json`); тестове в `tests/` |
 | `web/js/landmarks.js` | Избира модела на забележителност: подробен от `buildings/`, иначе параметричен от `landmark-designs.js` |
@@ -41,6 +43,14 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
 | `web/data/city/manifest.json` | Кадастрален атлас: `refs` (запис → контур) и `footprints` (`at`, `rings`, `height`) |
 | `web/data/layers.json` | Тематичните слоеве; `sites` събира записите на едно място (вж. `GLOSSARY.md`) |
 | `object-photos/` | Проверени снимки по обекти (вж. `object-photos/README.md`); `_script/download_photos.py` тегли нови |
+
+## Английска версия
+
+`web/en.html` се прави от `web/index.html`; не го редактирай на ръка. При нов или променен видим текст:
+
+1. В модул го напиши като `tr('Български текст')`; числата са с места: `tr('Спирка {n}', { n })`.
+2. Добави превода в `web/js/en.js`. Това важи и за текстове в `index.html` и в `web/data/`.
+3. Пусни `node scripts/build_en.mjs` и тестовете. `tests/english.test.mjs` изброява непреведеното.
 
 ## Нов подробен модел на сграда
 

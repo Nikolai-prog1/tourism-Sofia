@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import { once } from './data.js';
 import { getThemes, loadIndex, photoOf } from './catalog.js';
 import { createFinder } from './finder.js';
@@ -38,14 +39,14 @@ async function byTopic(id) {
 }
 
 const topics = [
-  ['star', 'Акценти'], ['culture', 'Култура'], ['heritage', 'История'],
-  ['nature', 'Паркове'], ['temples', 'Храмове'],
+  ['star', tr('Акценти')], ['culture', tr('Култура')], ['heritage', tr('История')],
+  ['nature', tr('Паркове')], ['temples', tr('Храмове')],
 ];
 const picks = [
-  ['#obekt-teatri-1', 'Народен театър „Иван Вазов“', 'images/theatre.webp'],
-  ['#obekt-parkove-101', 'Борисова градина', 'images/park.webp'],
-  ['#obekt-arhitektura-6', 'Централна минерална баня', 'images/bath.webp'],
-  ['#hram-2276', 'Александър Невски', 'data/photos/2276.jpg'],
+  ['#obekt-teatri-1', tr('Народен театър „Иван Вазов“'), 'images/theatre.webp'],
+  ['#obekt-parkove-101', tr('Борисова градина'), 'images/park.webp'],
+  ['#obekt-arhitektura-6', tr('Централна минерална баня'), 'images/bath.webp'],
+  ['#hram-2276', tr('Александър Невски'), 'data/photos/2276.jpg'],
 ];
 
 function icon(name) {
@@ -84,7 +85,7 @@ function message(box, text) {
 }
 
 function showList(box, items) {
-  if (!items.length) return message(box, 'Няма намерени места.');
+  if (!items.length) return message(box, tr('Няма намерени места.'));
   const ol = document.createElement('ol');
   ol.className = 'objlist';
   ol.append(...items.map(lists.button));
@@ -119,7 +120,7 @@ async function enter(hash, push = true) {
   } catch (error) {
     console.error(error);
     $('.map-wait').classList.add('is-error');
-    $('.map-wait').textContent = 'Картата не се зареди. Провери връзката и поддръжката на WebGL в браузъра.';
+    $('.map-wait').textContent = tr('Картата не се зареди. Провери връзката и поддръжката на WebGL в браузъра.');
   }
 }
 
@@ -174,7 +175,7 @@ function setupPanel() {
     const update = (full) => {
       panel.classList.toggle('is-full', full);
       expand.setAttribute('aria-expanded', String(full));
-      expand.setAttribute('aria-label', full ? 'Свий описанието' : 'Разгъни описанието');
+      expand.setAttribute('aria-label', full ? tr('Свий описанието') : tr('Разгъни описанието'));
       panel.scrollTop = 0;
     };
     update(false);
@@ -209,6 +210,8 @@ function startHome() {
     event.preventDefault();
     enter('#stage');
   }));
+  // Другият език отваря същото място: избраният обект или изглед е в адреса.
+  $('.lang').addEventListener('click', (event) => { event.currentTarget.hash = location.hash; });
   function navigate() {
     if (/^#(hram-|sken-|obekt-|view=|stage$)/.test(location.hash)) enter(location.hash, false);
     else if (!isOpen()) home();
@@ -228,12 +231,12 @@ function startHome() {
       strip.hidden = id !== 'star';
       list.hidden = !strip.hidden;
       if (list.hidden) return;
-      message(list, 'Зареждане…');
+      message(list, tr('Зареждане…'));
       try {
         const items = await byTopic(id);
         if (b.matches('[aria-pressed=true]')) showList(list, items);
       } catch {
-        if (b.matches('[aria-pressed=true]')) message(list, 'Темата не се зареди. Опитай отново.');
+        if (b.matches('[aria-pressed=true]')) message(list, tr('Темата не се зареди. Опитай отново.'));
       }
     });
     li.append(b);
@@ -260,13 +263,13 @@ function startHome() {
     if (q.length < 2) return;
     const mine = request;
     results.hidden = false;
-    message(results, 'Търсене…');
+    message(results, tr('Търсене…'));
     try {
       const [{ finder }, index] = await Promise.all([catalog(), loadIndex()]);
       const items = finder.sections(index, norm(q)).flatMap((group) => group.items).slice(0, 40);
       if (mine === request) showList(results, items);
     } catch {
-      if (mine === request) message(results, 'Търсенето не се зареди. Опитай отново.');
+      if (mine === request) message(results, tr('Търсенето не се зареди. Опитай отново.'));
     }
   }
   input.addEventListener('input', search);

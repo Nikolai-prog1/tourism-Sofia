@@ -316,6 +316,7 @@ def render_html(layer_id):
     html = re.sub(r"<!--gen:credits-->.*?<!--/gen:credits-->", lambda _: f"<!--gen:credits-->{credits}<!--/gen:credits-->", html, flags=re.S)
     page.write_text(html, encoding="utf-8")
     print(f"index.html: {len(items)} снимки с посочени източници")
+    print("Обнови и английската страница: node scripts/build_en.mjs")
 
 
 def main():

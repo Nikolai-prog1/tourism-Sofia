@@ -233,7 +233,7 @@ def main():
             const ext = gl?.getExtension('WEBGL_debug_renderer_info');
             return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '?'; }""")
         if not args.eager:
-            page.wait_for_function("() => window.__map.getLayer('landmark-hit')", timeout=90000)
+            page.wait_for_function("() => performance.getEntriesByName('landmarks-ready').length", timeout=90000)
             settle(page, limit=30, quiet=2.0)
         print(f'видеокарта: {gpu}\nготово за {time.time() - loaded:.1f} с ({"веднага" if args.eager else "след забележителностите"})')
 

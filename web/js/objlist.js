@@ -6,6 +6,7 @@
 //   lists.attach(ред, брой, (index) => обекти) добавя брояч, който разгъва списъка
 //   lists.refresh() преначертава отворените списъци (смяна на маршрут)
 //   lists.sections(кутия, групи) показва групите от finder.sections
+import { tr } from './i18n.js';
 import { legendIcon } from './icons.js';
 import { keyEl } from './layers.js';
 import { setPhotoSource } from './photos.js';
@@ -88,12 +89,12 @@ export function createObjLists(loadIndex) {
     const refresh = () => {
       const items = index ? getItems(index) : [];
       n.textContent = index ? items.length : count;
-      btn.setAttribute('aria-label', `${name} · ${n.textContent} · ${ol.hidden ? 'Покажи списъка' : 'Скрий списъка'}`);
+      btn.setAttribute('aria-label', `${name} · ${n.textContent} · ${ol.hidden ? tr('Покажи списъка') : tr('Скрий списъка')}`);
       btn.setAttribute('aria-expanded', String(!ol.hidden));
       if (!ol.hidden && index) {
         const keys = items.map((item) => item.key).join('|');
         if (keys !== rendered) {
-          ol.replaceChildren(...(items.length ? items.map(button) : [notice('Няма обекти за избрания маршрут.')]));
+          ol.replaceChildren(...(items.length ? items.map(button) : [notice(tr('Няма обекти за избрания маршрут.'))]));
           ol.scrollTop = 0;
           rendered = keys;
         }
@@ -103,12 +104,12 @@ export function createObjLists(loadIndex) {
       ol.hidden = !ol.hidden;
       refresh();
       if (ol.hidden || index) return;
-      ol.replaceChildren(notice('Зарежда се…'));
+      ol.replaceChildren(notice(tr('Зарежда се…')));
       try {
         index = await loadIndex();
         refresh();
       } catch (error) {
-        ol.replaceChildren(notice('Списъкът не се зареди. Отвори го отново за нов опит.'));
+        ol.replaceChildren(notice(tr('Списъкът не се зареди. Отвори го отново за нов опит.')));
       }
     });
     lists.push(refresh);
@@ -130,14 +131,14 @@ export function createObjLists(loadIndex) {
       sec.append(h, ol);
       if (items.length > PREVIEW) {
         const more = document.createElement('button');
-        more.type = 'button'; more.className = 'finder__more'; more.textContent = `Покажи още ${items.length - PREVIEW}`;
+        more.type = 'button'; more.className = 'finder__more'; more.textContent = tr('Покажи още {n}', { n: items.length - PREVIEW });
         more.addEventListener('click', () => { ol.replaceChildren(...items.map(button)); more.remove(); });
         sec.append(more);
       }
       return sec;
     });
     if (!nodes.length) {
-      const p = document.createElement('p'); p.className = 'finder__empty'; p.textContent = 'Нищо не отговаря на търсенето.';
+      const p = document.createElement('p'); p.className = 'finder__empty'; p.textContent = tr('Нищо не отговаря на търсенето.');
       nodes.push(p);
     }
     box.replaceChildren(...nodes);

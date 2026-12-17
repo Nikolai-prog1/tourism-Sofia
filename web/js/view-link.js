@@ -1,4 +1,6 @@
 // Връзката пази камерата. Не променя личния избор на слоеве или живия транспорт.
+import { tr } from './i18n.js';
+
 export function viewHash(map) {
   const { lng, lat } = map.getCenter();
   return '#view=' + [lng.toFixed(6), lat.toFixed(6), map.getZoom().toFixed(3),
@@ -28,13 +30,13 @@ export function bindViewLink(map) {
     fallback.hidden = true;
     try {
       await navigator.clipboard.writeText(url.href);
-      label.textContent = 'Връзката е копирана';
+      label.textContent = tr('Връзката е копирана');
     } catch {
       fallback.value = url.href;
       fallback.hidden = false;
       fallback.focus();
       fallback.select();
-      label.textContent = 'Копирай адреса по-долу';
+      label.textContent = tr('Копирай адреса по-долу');
     }
     reset = setTimeout(() => { label.textContent = original; }, 3200);
   });

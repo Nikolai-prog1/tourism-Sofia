@@ -2,7 +2,7 @@
 // Локалната ос X сочи напред, Z е нагоре.
 import * as THREE from 'three';
 
-const paint = { bus: '#ef8436', trolley: '#3896bd', tram: '#eeba35' };
+import { modes } from './vehicle-markers.js';
 
 function vehicleGeometry(mode) {
   const xyz = [], colors = [];
@@ -19,7 +19,7 @@ function vehicleGeometry(mode) {
   };
   const tram = mode === 'tram';
   const unit = tram ? 9 : 12;
-  const glass = '#293c4c', body = paint[mode];
+  const glass = '#1c2a39', body = modes[mode][1];
   for (const x of tram ? [-4.75, 4.75] : [0]) {
     part(x, 0, 0.55, unit - 0.7, 2.25, 0.72, '#3c3b42');
     part(x, 0, 1.15, unit, 2.46, 1.32, body);
@@ -28,8 +28,9 @@ function vehicleGeometry(mode) {
       part(x + u, 0, 2.23, 0.12, 2.45, 1.25, body);
     }
     part(x, 0, 2.92, unit, 2.48, 0.26, body);
-    part(x, 0, 3.1, unit - 0.28, 2.31, 0.22, '#faf4db');
-    part(x - 1, 0, 3.29, 2.9, 1.6, 0.2, '#9ca4a7');
+    part(x, 0, 1.57, unit + 0.02, 2.48, 0.15, '#fff5db');
+    part(x, 0, 3.1, unit - 0.28, 2.31, 0.22, body);
+    part(x - 1, 0, 3.29, 2.9, 1.6, 0.2, '#d6dfe2');
     for (const side of [-1, 1]) {
       part(x + unit / 2, side * 0.8, 1, 0.08, 0.46, 0.26, '#fffbdc');
       part(x - unit / 2, side * 0.8, 1, 0.08, 0.32, 0.38, '#b42c2b');
@@ -37,11 +38,16 @@ function vehicleGeometry(mode) {
   }
   if (tram) {
     part(0, 0, 1.86, 0.6, 2.23, 2.4, glass);
-    part(3, 0, 3.83, 1.8, 0.16, 0.13, glass, -1.2);
-    part(3, 0, 5.03, 1.8, 0.16, 0.13, glass, 1.2);
-    part(3.9, 0, 5.63, 0.16, 2, 0.15, glass);
+    for (const y of [-0.48, 0.48]) {
+      part(3, y, 3.83, 1.8, 0.17, 0.17, glass, -1.2);
+      part(3, y, 5.03, 1.8, 0.17, 0.17, glass, 1.2);
+    }
+    part(3.9, 0, 5.63, 0.18, 2, 0.19, glass);
   } else if (mode === 'trolley') {
-    for (const y of [-0.45, 0.45]) part(-3, y, 4.47, 6, 0.13, 0.12, glass, -2.5);
+    for (const y of [-0.58, 0.58]) {
+      part(-3.3, y, 4.55, 7.6, 0.17, 0.17, glass, -2.6);
+      part(-7.1, y, 5.85, 0.56, 0.24, 0.22, '#edb939');
+    }
   }
   cube.dispose();
   const geometry = new THREE.BufferGeometry();
@@ -59,12 +65,20 @@ export function createVehicles(map, scene, project, terrain) {
   function draw() {
     const near = map.getZoom() >= 15.5;
     const bounds = map.getBounds();
+    const visible = [...meshes.values()].some((mesh) => mesh.visible);
     for (const mesh of meshes.values()) mesh.count = 0;
     for (const { properties: { mode, bearing }, geometry } of current) {
       if (!near) break;
-      if (!paint[mode] || !bounds.contains(geometry.coordinates)) continue;
+      if (!modes[mode] || mode === 'metro' || !bounds.contains(geometry.coordinates)) continue;
       const [x, y] = project(geometry.coordinates);
-      const z = terrain.heightAt(x, y, true);
+      // Пробите са на мрежа през 10 м. Преминаваме плавно между тях.
+      const x0 = Math.floor(x / 10) * 10, y0 = Math.floor(y / 10) * 10;
+      const row = (py) => {
+        const a = terrain.heightAt(x0, py), b = terrain.heightAt(x0 + 10, py);
+        return a == null || b == null ? null : a + (b - a) * (x - x0) / 10;
+      };
+      const a = row(y0), b = row(y0 + 10);
+      const z = a == null || b == null ? terrain.heightAt(x, y, true) : a + (b - a) * (y - y0) / 10;
       if (z == null) continue;
       if (!meshes.has(mode)) {
         const mesh = new THREE.InstancedMesh(vehicleGeometry(mode), material, 256);
@@ -84,6 +98,7 @@ export function createVehicles(map, scene, project, terrain) {
       mesh.visible = mesh.count > 0;
       if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
     }
+    if (visible || [...meshes.values()].some((mesh) => mesh.visible)) map.triggerRepaint?.();
   }
   map.on('moveend', () => { if (current.length) draw(); });
   return (features) => { current = features; draw(); };

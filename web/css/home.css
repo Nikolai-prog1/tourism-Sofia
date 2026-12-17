@@ -20,6 +20,9 @@
 .nav a svg, .footer a svg { width: 15px; height: 15px; }
 .nav__controls { gap: 10px; }
 .nav .btn { padding: 8px 20px; white-space: nowrap; }
+.wordmark { margin-right: auto; }
+.lang { display: grid; place-items: center; flex: none; min-width: 44px; height: 44px; margin-left: 10px; border-radius: var(--radius-pill); color: var(--color-ink); font-size: 14px; font-weight: 700; text-decoration: none; }
+.lang:hover { color: var(--color-accent); background: var(--color-paper-2); }
 .nav [aria-expanded=true] { background: var(--color-ink); border-color: var(--color-ink); }
 .is-intro .nav__controls, body:not(.is-intro) :is(.nav nav, .intro, .footer) { display: none; }
 .is-intro .stage { position: fixed; inset: 0; visibility: hidden; opacity: 0; pointer-events: none; }
@@ -117,6 +120,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .wordmark { font-size: 19px; }
   .wordmark img { margin-right: 6px; width: 32px; height: 36px; }
   .nav__controls { gap: 4px; }
+  .lang { margin-left: 2px; }
   .nav .btn { padding-inline: 14px; gap: 7px; }
   .nav .iconbtn { border-color: transparent; }
   .hero { background-image: linear-gradient(#fff0dd 0%, #fff0dd00 24%), url("../images/sofia.webp"); background-size: 100% 53vw, auto 53vw; background-position: right bottom; background-color: #fff0dd; }

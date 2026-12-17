@@ -1,5 +1,6 @@
 // Тематичните слоеве (музеи, галерии, маршрути, паркове…) от каталога data/layers.json.
 // Каталогът следва схемата на webgis-kit: групи → слоеве със style, minZoom, search, filter.
+import { lang, tr } from './i18n.js';
 import { boundsOf as coordinateBounds, cssVar } from './geom.js';
 import { legendIcon, registerIcon } from './icons.js';
 import { once, readJSON } from './data.js';
@@ -28,7 +29,7 @@ export async function loadThemes() {
   return { catalog, groups: catalog.groups, layers, byId, sites, on: new Set(), route: '' };
 }
 
-export const norm = (s) => s.toLowerCase().replace(/[„“”"'.,]/g, '');
+export const norm = (s) => s.toLowerCase().replace(/[„“”‘’"'.,]/g, '');
 
 const lid = (l, part) => `th-${l.id}-${part}`;
 
@@ -133,12 +134,12 @@ export function applyThemes(map, T, showModels) {
   }
 }
 
-/** Слоевете, по които се цели с мишката, отгоре надолу. */
-export function hitLayers(map, T) {
+/** Слоевете, по които се цели с мишката, отгоре надолу: знаците ('pt', 'label') или линиите и площите ('line', 'fill'). */
+export function hitLayers(map, T, parts) {
   const ids = [];
   for (const l of [...T.layers].reverse()) {
     if (!T.on.has(l.id)) continue;
-    ['pt', 'label', 'line', 'fill'].forEach((p) => { const id = lid(l, p); if (map.getLayer(id)) ids.push(id); });
+    parts.forEach((p) => { const id = lid(l, p); if (map.getLayer(id)) ids.push(id); });
   }
   return ids;
 }
@@ -177,7 +178,7 @@ export function buildPanel(root, T, toggle, decorate, onFilter) {
     for (const l of g.layers) {
       const row = el('div', 'lrow');
       const s = switchEl(l.title, { theme: l.id }, keyEl(l));
-      if (l.minZoom) s.label.title = 'Вижда се при приближаване';
+      if (l.minZoom) s.label.title = tr('Вижда се при приближаване');
       row.append(s.label);
       body.append(row);
       l.input = s.input;
@@ -210,13 +211,13 @@ export function updateGroup(T, g) {
   const active = g.layers.filter((l) => T.on.has(l.id));
   g.count.hidden = !active.length;
   g.count.textContent = String(active.length);
-  g.count.setAttribute('aria-label', `${active.length} включени слоя`);
+  g.count.setAttribute('aria-label', tr('{n} включени слоя', { n: active.length }));
   if (!g.routeSelect) return;
   const names = new Set(active.flatMap((l) => l.data.features
     .filter((f) => f.properties.line).map((f) => f.properties.route_name)));
   if (!names.has(T.route)) T.route = '';
   g.routeSelect.replaceChildren(new Option(g.filter.all, ''),
-    ...[...names].sort((a, b) => a.localeCompare(b, 'bg')).map((n) => new Option(n, n)));
+    ...[...names].sort((a, b) => a.localeCompare(b, lang)).map((n) => new Option(n, n)));
   g.routeSelect.value = T.route;
   g.routeSelect.parentElement.hidden = !names.size;
 }

@@ -1,6 +1,8 @@
 // Обща геометрия: проекция lon/lat → метри и четене на CSS токени.
 
 /** Една и съща проекция и мерна единица за базовата карта и three.js сцената. */
+import { locale, tr } from './i18n.js';
+
 export function makeProjector(originLon, originLat) {
   const mercator = window.maplibregl.MercatorCoordinate;
   const origin = mercator.fromLngLat([originLon, originLat]);
@@ -16,7 +18,7 @@ export function cssVar(name) {
 }
 
 const CENTER = [23.3215, 42.6965]; // пл. „Св. Неделя“
-const fmtKm = (n) => Number(n).toLocaleString('bg-BG', { maximumFractionDigits: 1 });
+const fmtKm = (n) => Number(n).toLocaleString(locale, { maximumFractionDigits: 1 });
 
 /** Разстояние в метри между две точки lon/lat (равноъгълно приближение, достатъчно за града). */
 export function metres(a, b) {
@@ -47,8 +49,8 @@ export function insideRing(x, y, ring) {
 /** „2,1 км, ~34 мин пеша“ от пл. „Св. Неделя“; над 8 км без пешеходното време. */
 export function fromCenter(lon, lat) {
   const m = metres([lon, lat], CENTER);
-  if (m < 150) return 'в самия център';
-  if (m > 8000) return `${fmtKm(m / 1000)} км по права линия`;
+  if (m < 150) return tr('в самия център');
+  if (m > 8000) return tr('{n} км по права линия', { n: fmtKm(m / 1000) });
   const walk = Math.max(1, Math.round((m * 1.3) / 80)); // ~1,3 пъти по-дълго от права линия, 80 м/мин
-  return `${fmtKm(m / 1000)} км, ~${walk} мин пеша`;
+  return tr('{n} км, ~{walk} мин пеша', { n: fmtKm(m / 1000), walk });
 }

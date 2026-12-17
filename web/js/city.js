@@ -1,4 +1,6 @@
 // Кадастърът се зарежда на векторни плочки от КАИС, по видимия обхват на картата.
+import { tr } from './i18n.js';
+
 const partPointsByMap = new WeakMap();
 
 export function modeledPartPoints(map, ids) {
@@ -34,7 +36,7 @@ export function addCityLayer(map, atlas) {
     minzoom: atlas.minzoom,
     maxzoom: atlas.maxzoom,
     bounds: atlas.bounds,
-    attribution: '<a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">Сгради © КАИС / АГКК</a>',
+    attribution: '<a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">' + tr('Сгради © КАИС / АГКК') + '</a>',
   });
   map.addLayer({
     id: 'context', type: 'fill-extrusion', source: 'kais-buildings', 'source-layer': 'buildings',

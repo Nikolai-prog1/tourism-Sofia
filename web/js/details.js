@@ -8,17 +8,21 @@
 //   poiCamera({ geometry, footprint, at, view, line, route, zoom, bearing }) → { fly } или { fit, options }
 //
 // Редовете на facts са [етикет, стойност, { wide, figure }]; празна стойност не се показва.
+import { fill, locale, tr } from './i18n.js';
 import { boundsOf, fromCenter, metres } from './geom.js';
 
-export const FAITH = { orthodox: 'Православен храм', catholic: 'Католически храм', islam: 'Джамия', jewish: 'Синагога' };
+export const FAITH = { orthodox: tr('Православен храм'), catholic: tr('Католически храм'), islam: tr('Джамия'), jewish: tr('Синагога') };
 const METHOD = {
-  inside: 'точката на обекта е в контура ѝ', address: 'по адреса, на {d} м от точката',
-  nearest: 'най-близката, на {d} м от точката', none: 'не е намерена',
+  inside: tr('точката на обекта е в контура ѝ'), address: tr('по адреса, на {d} м от точката'),
+  nearest: tr('най-близката, на {d} м от точката'), none: tr('не е намерена'),
 };
-const fmt = (n) => Number(n).toLocaleString('bg-BG', { maximumFractionDigits: 1 });
-const km = (m) => (m >= 1000 ? `${fmt(m / 1000)} км` : `${Math.round(m)} м`);
+const fmt = (n) => Number(n).toLocaleString(locale, { maximumFractionDigits: 1 });
+const km = (m) => (m >= 1000 ? tr('{n} км', { n: fmt(m / 1000) }) : tr('{n} м', { n: Math.round(m) }));
 const roman = (n) => [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
   .reduce((acc, [v, r]) => { while (n >= v) { acc += r; n -= v; } return acc; }, '');
+const ordinal = (n) => n + (n > 10 && n < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+/** Векът на годината за „{n} век“ (XII) и за английското „{nth} century“ (12th). */
+const century = (year) => ({ n: roman(Math.ceil(year / 100)), nth: ordinal(Math.ceil(year / 100)) });
 const wide = { wide: true }, figure = { figure: true };
 
 /** Пешеходен маршрут до точката в Google Maps. */
@@ -27,26 +31,26 @@ export const walkTo = ([lon, lat]) => `https://www.google.com/maps/dir/?api=1&de
 export function templeCard(t, w = {}, height) {
   const b = t.building;
   const facts = [];
-  if (w.built) facts.push(['Основан', w.built < 1500 ? `${roman(Math.ceil(w.built / 100))} век` : `${w.built} г.`, figure]);
-  if (height != null) facts.push(['Височина, прибл.', `${height} м`, figure]);
-  facts.push(['От пл. „Св. Неделя“', fromCenter(t.lon, t.lat), wide]);
-  if (w.architects?.length) facts.push([w.architects.length > 1 ? 'Архитекти' : 'Архитект', w.architects.join(', '), wide]);
-  if (w.styles?.length) facts.push(['Стил', w.styles.join(', '), wide]);
-  if (w.heritage?.length) facts.push(['Статут', w.heritage.join(', '), wide]);
+  if (w.built) facts.push([tr('Основан'), w.built < 1500 ? tr('{n} век', century(w.built)) : tr('{n} г.', { n: w.built }), figure]);
+  if (height != null) facts.push([tr('Височина, прибл.'), tr('{n} м', { n: height }), figure]);
+  facts.push([tr('От пл. „Св. Неделя“'), fromCenter(t.lon, t.lat), wide]);
+  if (w.architects?.length) facts.push([w.architects.length > 1 ? tr('Архитекти') : tr('Архитект'), w.architects.join(', '), wide]);
+  if (w.styles?.length) facts.push([tr('Стил'), w.styles.join(', '), wide]);
+  if (w.heritage?.length) facts.push([tr('Статут'), w.heritage.join(', '), wide]);
 
   const data = b ? [
-    ['Застроена площ', `${fmt(b.area)} м²`],
-    ['Етажи по кадастъра', String(b.floors)],
-    ['Кадастрален идентификатор', b.cadnum, wide],
-    ['Сградата е намерена', METHOD[t.match.method].replace('{d}', fmt(t.match.distance)), wide],
+    [tr('Застроена площ'), tr('{n} м²', { n: fmt(b.area) })],
+    [tr('Етажи по кадастъра'), String(b.floors)],
+    [tr('Кадастрален идентификатор'), b.cadnum, wide],
+    [tr('Сградата е намерена'), fill(METHOD[t.match.method], { d: fmt(t.match.distance) }), wide],
     ['Wikidata', w.wikidata, wide],
-  ] : [['Сграда', 'не е намерена в кадастъра', wide]];
+  ] : [[tr('Сграда'), tr('не е намерена в кадастъра'), wide]];
 
   return {
     kind: FAITH[t.faith], name: t.name, address: t.address, description: t.description,
     history: t.history || '', source: t.url || '', route: walkTo([t.lon, t.lat]),
     facts, data,
-    links: [[w.wikipedia, 'Статия в Уикипедия'], [w.website, 'Официален сайт']]
+    links: [[w.wikipedia, tr('Статия в Уикипедия')], [w.website, tr('Официален сайт')]]
       .filter(([href]) => href).map(([href, text]) => ({ href, text })),
   };
 }
@@ -71,19 +75,19 @@ export function poiCard(l, f, { underground = false, fields = {}, stops = [], at
   const facts = [];
   if (p.line) {
     const length = stops.reduce((s, x, k) => (k ? s + metres(stops[k - 1].geometry.coordinates, x.geometry.coordinates) : 0), 0);
-    facts.push(['Спирки', String(stops.length)], ['Дължина по права', km(length)], ['Начало', fromCenter(...at), wide]);
+    facts.push([tr('Спирки'), String(stops.length)], [tr('Дължина по права'), km(length)], [tr('Начало'), fromCenter(...at), wide]);
   } else {
-    if (p.n) facts.push(['Спирка', `${p.n} от ${p.stops}`]);
-    if (underground) facts.push(['Ниво', 'Под улицата']);
+    if (p.n) facts.push([tr('Спирка'), tr('{n} от {stops}', p)]);
+    if (underground) facts.push([tr('Ниво'), tr('Под улицата')]);
     for (const k of POI_FIELDS) facts.push([fields[k], p[k], NARROW.has(k) ? undefined : wide]);
-    facts.push(['От пл. „Св. Неделя“', fromCenter(...at), wide]);
+    facts.push([tr('От пл. „Св. Неделя“'), fromCenter(...at), wide]);
   }
   const links = [];
   if (p.phone) links.push({ href: `tel:${p.phone.replace(/[^\d+]/g, '')}`, text: p.phone });
   if (p.email) links.push({ href: `mailto:${p.email}`, text: p.email });
   return {
-    kind: p.line ? (l.id === 'marshruti' ? 'Туристически маршрут' : 'Поклоннически път')
-      : underground ? 'Подземен обект' : l.one,
+    kind: p.line ? (l.id === 'marshruti' ? tr('Туристически маршрут') : tr('Поклоннически път'))
+      : underground ? tr('Подземен обект') : l.one,
     name: p.line ? p.route_name : p.name,
     address: p.address || '',
     route: walkTo(at),

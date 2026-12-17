@@ -14,7 +14,11 @@ function groundCenter([lon, lat], bearing, pitch, lift) {
     lat + offset * Math.cos(bearing * radians) / degree];
 }
 
-export function createFlight(map, terrain, { reduced }) {
+// shown се изпълнява, когато картата се покаже. Полет, поискан преди това (обект от началната
+// страница), я изчаква: иначе камерата прелита, докато картата е още скрита.
+export function createFlight(map, terrain, { reduced, shown }) {
+  let visible = !shown;
+  shown?.then(() => { visible = true; });
   let request = 0;
   let detachAnimation;
 
@@ -117,9 +121,14 @@ export function createFlight(map, terrain, { reduced }) {
     });
   }
 
-  function to(target, { padding = map.getPadding(), lift = 0, initial = false } = {}) {
+  function to(target, options = {}) {
     stop();
     const id = request;
+    if (visible || options.initial) start(id, target, options);
+    else shown.then(() => { if (id === request) start(id, target, options); });
+  }
+
+  function start(id, target, { padding = map.getPadding(), lift = 0, initial = false }) {
     const { clientWidth: width, clientHeight: height } = map.getContainer();
     const view = target.bounds ? fitView(target.bounds, { width, height, padding, ...target }) : { ...target };
     view.pitch ??= map.getPitch();

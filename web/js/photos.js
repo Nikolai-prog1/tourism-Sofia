@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import { readJSON } from './data.js';
 // Снимките са подбрани по обект. Вариантите на един и същ обект споделят снимката.
 export async function loadPlacePhotos(temples) {
@@ -62,9 +63,9 @@ export function showPhoto(figure, photo, name) {
   }
   img.addEventListener('load', () => { if (img.parentNode === figure) figure.hidden = false; }, { once: true });
   figure.prepend(img);
-  caption.append('Снимка · ', creditLink(photo.page, photo.author || 'Wikimedia Commons'));
+  caption.append(tr('Снимка · '), creditLink(photo.page, photo.author || 'Wikimedia Commons'));
   if (photo.license) {
-    const label = photo.license === 'Public domain' ? 'Обществено достояние' : photo.license;
+    const label = photo.license === 'Public domain' ? tr('Обществено достояние') : photo.license;
     caption.append(' · ', creditLink(photo.licenseUrl, label));
   }
   if (photo.note) caption.append(' · ', photo.note);
@@ -97,7 +98,7 @@ export function photoGallery(photos, name) {
     });
     return b;
   };
-  nav.append(button(-1, 'Предишна снимка', '‹'), count, button(1, 'Следваща снимка', '›'));
+  nav.append(button(-1, tr('Предишна снимка'), '‹'), count, button(1, tr('Следваща снимка'), '›'));
   gallery.append(nav);
   return gallery;
 }

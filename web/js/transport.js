@@ -1,24 +1,23 @@
+import { lang, latin, locale, tr } from './i18n.js';
 import { once, readJSON } from './data.js';
 import { metres } from './geom.js';
 import { decodeRealtime } from './gtfs-rt.js';
+import { routeTracks, updateMotion, vehiclePosition } from './vehicle-motion.js';
+import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js';
+export { travelBearing } from './vehicle-motion.js';
 
 const DATA = 'data/transport/';
-const modes = {
-  bus: ['Автобус', '#1d6e65'], trolley: ['Тролей', '#784e9c'],
-  tram: ['Трамвай', '#a75328'], metro: ['Метро', '#325fa8'],
-};
 const keys = Object.keys(modes);
 const network = once(() => readJSON(DATA + 'network.json'));
 const shapes = Object.fromEntries(keys.map((mode) => [mode, once(() => readJSON(DATA + mode + '.geojson'))]));
 const feature = (coordinates, properties) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates } });
 const collection = (features = []) => ({ type: 'FeatureCollection', features });
 const color = ['match', ['get', 'mode'], ...keys.flatMap((mode) => [mode, modes[mode][1]]), '#42505b'];
-const attribution = '<a href="https://urbandata.sofia.bg/dataset/gtfs-static">ЦГМ · GTFS</a>';
-const timeLabel = new Intl.DateTimeFormat('bg-BG', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Sofia' });
-const byLine = new Intl.Collator('bg', { numeric: true });
+const attribution = '<a href="https://urbandata.sofia.bg/dataset/gtfs-static">' + tr('ЦГМ') + ' · GTFS</a>';
+const timeLabel = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Sofia' });
+const byLine = new Intl.Collator(lang, { numeric: true });
 const maxAge = 90;
 const liveInterval = 1000; // пакетът на ЦГМ се сглобява веднъж в секунда (проверено 08.12.2026)
-const glide = 900; // маркерите стигат новото място преди следващото опресняване
 
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -35,18 +34,18 @@ const latLon = ([lon, lat]) => `${lat},${lon}`;
 const walkUrl = (from, to) => 'https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route='
   + encodeURIComponent(`${latLon(from)};${latLon(to)}`);
 const transitUrl = (to) => `https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=${latLon(to)}`;
-const stopName = (name) => name.replace(/(^|[\s-])([\p{L}]+)/gu, (_, space, word) =>
+const stopName = (name) => latin(name.replace(/(^|[\s-])([\p{L}]+)/gu, (_, space, word) =>
   space + (word.length <= 2 || ['НДК', 'ЦУМ', 'БАН', 'МБАЛ', 'НБУ', 'БНТ', 'ПЖИ', 'БНБ', 'ВМА'].includes(word)
-    ? word : word[0] + word.slice(1).toLocaleLowerCase('bg')));
+    ? word : word[0] + word.slice(1).toLocaleLowerCase('bg'))));
 
 function badges(routes, lines) {
   const box = el('span', '', 'transit-badges');
   for (const id of [...lines].sort((a, b) => keys.indexOf(routes[a].mode) - keys.indexOf(routes[b].mode)
     || byLine.compare(routes[a].name, routes[b].name))) {
     const r = routes[id];
-    const badge = el('span', r.mode === 'metro' ? r.name.replace(/^М/, 'M').replace(/^(?=\d)/, 'M') : r.name, 'transit-badge');
+    const badge = el('span', lineLabel(r.mode, r.name), 'transit-badge');
     badge.style.setProperty('--mode', modes[r.mode][1]);
-    badge.title = `${modes[r.mode][0]} ${r.name}`;
+    badge.title = `${modes[r.mode][0]} ${latin(r.name)}`;
     box.append(badge);
   }
   return box;
@@ -69,8 +68,8 @@ export function nearestStops(stops, access, limit = 3) {
 export async function showNearby(host, access) {
   const content = el('div', '', 'nearby__body');
   host.replaceChildren(content);
-  const heading = el('h3', 'С градски транспорт');
-  const trip = external('Планирай пътуване', transitUrl(access[0]));
+  const heading = el('h3', tr('С градски транспорт'));
+  const trip = external(tr('Планирай пътуване'), transitUrl(access[0]));
   content.append(heading, trip);
   try {
     const { stops, routes } = await network();
@@ -79,15 +78,15 @@ export async function showNearby(host, access) {
     for (const stop of nearestStops(stops, access)) {
       const row = el('li');
       const title = el('strong', stopName(stop.name));
-      const path = external(`${Math.round(stop.distance / 5) * 5} м · пеша оттук`, walkUrl(stop.at, stop.access));
-      path.title = 'Разстояние по права линия. Отвори пешеходен маршрут в OpenStreetMap.';
+      const path = external(tr('{n} м · пеша оттук', { n: Math.round(stop.distance / 5) * 5 }), walkUrl(stop.at, stop.access));
+      path.title = tr('Разстояние по права линия. Отвори пешеходен маршрут в OpenStreetMap.');
       row.append(title, badges(routes, stop.lines.keys()), path);
       list.append(row);
     }
-    if (list.childElementCount) content.append(el('p', 'Близки спирки · разстояния по права линия'), list);
-    else content.append(el('p', 'Няма спирки от пакета на ЦГМ до 1,5 км.'));
+    if (list.childElementCount) content.append(el('p', tr('Близки спирки · разстояния по права линия')), list);
+    else content.append(el('p', tr('Няма спирки от пакета на ЦГМ до 1,5 км.')));
   } catch {
-    if (content.parentNode === host) content.append(el('p', 'Спирките временно не са достъпни.'));
+    if (content.parentNode === host) content.append(el('p', tr('Спирките временно не са достъпни.')));
   }
 }
 
@@ -127,39 +126,24 @@ function pollRealtime(channel, receive, interval = 25000) {
   return () => { pause(); document.removeEventListener('visibilitychange', visibility); };
 }
 
-// Ако няма GPS азимут, ползваме последното достоверно преместване.
-export function travelBearing(vehicle, previous) {
-  if (Number.isFinite(vehicle.bearing)) return vehicle.bearing;
-  if (!previous || previous.properties.route !== vehicle.route) return 0;
-  const [lon, lat] = previous.geometry.coordinates;
-  const distance = metres([lon, lat], vehicle.at);
-  if (distance < 3 || distance >= 350) return previous.properties.bearing ?? 0;
-  const east = (vehicle.at[0] - lon) * Math.cos(lat * Math.PI / 180);
-  return (360 + Math.atan2(east, vehicle.at[1] - lat) * 180 / Math.PI) % 360;
-}
-
 export function createTransport(map, { Popup, status, label, halo, vehicles }) {
   const active = new Set();
   let data, live = false, popup, stopPopup, vehiclePopup, stopPositions, stopArrivals;
-  let vehicleFeatures = new Map(), vehicleFrame = 0;
+  let fleet = new Map(), tracks, markers, vehicleFrame = 0, liveRequest = 0;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const stopId = 'transit-stops', liveId = 'transit-vehicles';
   const insert = (layer) => map.addLayer(layer, 'temples-points');
-  const addPoints = (id, zoom, radius, labelZoom, sourceAttribution) => {
-    const moving = id === liveId;
-    const opacity = moving ? ['interpolate', ['linear'], ['zoom'], 15.5, 1, 16.7,
-      ['case', ['==', ['get', 'mode'], 'metro'], 1, 0.08]] : 1;
-    map.addSource(id, { type: 'geojson', data: collection(), attribution: sourceAttribution });
-    insert({ id, type: 'circle', source: id, minzoom: zoom, paint: {
-      'circle-color': moving ? color : '#fff', 'circle-radius': radius, 'circle-pitch-alignment': 'viewport',
-      'circle-stroke-color': moving ? '#fff' : color, 'circle-stroke-width': 2,
-      'circle-opacity': opacity, 'circle-stroke-opacity': opacity,
+  function addStops() {
+    map.addSource(stopId, { type: 'geojson', data: collection(), attribution });
+    insert({ id: stopId, type: 'circle', source: stopId, minzoom: 13.8, paint: {
+      'circle-color': '#fff', 'circle-radius': 4.7, 'circle-pitch-alignment': 'viewport',
+      'circle-stroke-color': color, 'circle-stroke-width': 2,
     } });
-    insert({ id: id + '-labels', type: 'symbol', source: id, minzoom: labelZoom, layout: {
+    insert({ id: stopId + '-labels', type: 'symbol', source: stopId, minzoom: 16, layout: {
       'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 11,
-      'text-offset': moving ? [0, -1.1] : [0, 0.9], 'text-anchor': moving ? 'bottom' : 'top', 'text-max-width': 15,
-    }, paint: { 'text-color': moving ? color : label, 'text-halo-color': halo, 'text-halo-width': 2 } });
-  };
+      'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-max-width': 15,
+    }, paint: { 'text-color': label, 'text-halo-color': halo, 'text-halo-width': 2 } });
+  }
   const visibility = (id, shown) => {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', shown ? 'visible' : 'none');
   };
@@ -167,7 +151,7 @@ export function createTransport(map, { Popup, status, label, halo, vehicles }) {
   const sourceData = async () => (data ??= await network());
   function stops() {
     const visible = active.size > 0;
-    if (visible && !map.getSource(stopId)) addPoints(stopId, 13.8, 4.7, 16, attribution);
+    if (visible && !map.getSource(stopId)) addStops();
     const source = map.getSource(stopId);
     if (!source) return;
     source.setData(collection(visible ? data.stops.flatMap((s) => {
@@ -194,7 +178,7 @@ export function createTransport(map, { Popup, status, label, halo, vehicles }) {
       const [, paths] = await Promise.all([sourceData(), shapes[mode]()]);
       if (!input.checked) return;
       if (!map.getSource(id)) {
-        map.addSource(id, { type: 'geojson', data: paths, attribution });
+        map.addSource(id, { type: 'geojson', data: paths, attribution, tolerance: 0.05 });
         const paint = { 'line-color': modes[mode][1], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.3, 15, 3.4, 18, 5], 'line-opacity': 0.85 };
         const variants = new Set(paths.features.map((f) => f.properties.approximate));
         for (const approx of variants) map.addLayer({
@@ -217,117 +201,104 @@ export function createTransport(map, { Popup, status, label, halo, vehicles }) {
     const { host, id } = stopPopup;
     host.replaceChildren();
     if (!live) return;
-    host.append(el('p', 'Зареждат се прогнози…'));
+    host.append(el('p', tr('Зареждат се прогнози…')));
     stopArrivals = pollRealtime('trip-updates', (result) => {
-      host.replaceChildren(el('h4', 'Следващи по прогноза'));
+      host.replaceChildren(el('h4', tr('Следващи по прогноза')));
       const now = Date.now() / 1000;
       const rows = result?.arrivals.filter((a) => a.stop === id && a.time >= now - 20 && a.time <= now + 3600 && data.routes[a.route])
         .sort((a, b) => a.time - b.time).slice(0, 5);
       if (!rows?.length) {
-        host.append(el('p', result ? 'Няма прогнози за следващия час.' : 'Прогнозите временно не са достъпни.'));
+        host.append(el('p', result ? tr('Няма прогнози за следващия час.') : tr('Прогнозите временно не са достъпни.')));
         return;
       }
       const list = el('ul', '', 'transit-arrivals');
       for (const row of rows) {
         const item = el('li');
         const minutes = Math.max(0, Math.ceil((row.time - now) / 60));
-        item.append(badges(data.routes, [row.route]), el('span', minutes > 0 ? `${minutes} мин` : 'сега'));
+        item.append(badges(data.routes, [row.route]), el('span', minutes > 0 ? tr('{n} мин', { n: minutes }) : tr('сега')));
         list.append(item);
       }
       host.append(list);
     });
   }
-  function drawVehicles(result) {
+  function renderVehicles() {
     cancelAnimationFrame(vehicleFrame);
-    const source = map.getSource(liveId);
-    if (!source) return 0;
-    const now = Date.now() / 1000;
+    const now = performance.now(), bounds = map.getBounds(), frame = [];
+    let moving = false;
+    for (const { motion, point } of fleet.values()) {
+      const current = vehiclePosition(motion, now);
+      point.geometry.coordinates = current.at;
+      point.properties.bearing = current.bearing;
+      if (vehiclePopup?.id === point.properties.id) popup.setLngLat(current.at);
+      if (map.getZoom() < 10.5 || !bounds.contains(current.at)) continue;
+      frame.push(point);
+      if (current !== motion.to) moving = true;
+    }
+    markers.draw(frame);
+    vehicles(frame);
+    if (moving) vehicleFrame = requestAnimationFrame(renderVehicles);
+  }
+
+  function drawVehicles(result) {
+    const now = Date.now() / 1000, start = performance.now();
     const next = new Map();
     for (const v of result?.vehicles ?? []) {
       const r = data.routes[v.route];
       const observedAt = v.time ?? result.time;
       if (!r || now - observedAt > maxAge || observedAt - now > 60) continue;
       const id = v.id || `p:${v.route}:${v.at.join(',')}`;
-      const last = next.get(id) ?? vehicleFeatures.get(id);
-      const bearing = travelBearing(v, last);
-      const f = feature(v.at, { id, route: v.route, mode: r.mode, label: r.name, number: v.vehicle, observedAt, bearing });
-      next.set(id, last?.properties.observedAt > observedAt ? last : f);
-    }
-
-    const origins = new Map();
-    if (!reduceMotion.matches) for (const [id, f] of next) {
-      const previous = vehicleFeatures.get(id);
-      if (previous?.properties.route !== f.properties.route) continue;
-      const from = previous.geometry.coordinates, to = f.geometry.coordinates;
-      const distance = metres(from, to);
-      if (distance > 2 && distance < 350) origins.set(id, from);
-    }
-    vehicleFeatures = next;
-    if (vehiclePopup && !next.has(vehiclePopup.id)) hidePopup();
-
-    const features = [...next.values()];
-    const draw = (ratio) => {
-      const frame = ratio === 1 ? features : features.map((f) => {
-        const from = origins.get(f.properties.id);
-        if (!from) return f;
-        const to = f.geometry.coordinates;
-        return { ...f, geometry: { type: 'Point', coordinates: from.map((a, i) => a + (to[i] - a) * ratio) } };
-      });
-      source.setData(collection(frame));
-      vehicles(frame);
-      if (vehiclePopup) {
-        const f = frame.find((item) => item.properties.id === vehiclePopup.id);
-        if (f) {
-          popup.setLngLat(f.geometry.coordinates);
-          const gps = `GPS · ${timeLabel.format(f.properties.observedAt * 1000)}`;
-          if (vehiclePopup.time.textContent !== gps) vehiclePopup.time.textContent = gps;
-        }
+      const last = next.get(id) ?? fleet.get(id);
+      const motion = updateMotion({ ...v, time: observedAt }, tracks.get(v.route) ?? [], last?.motion, start, reduceMotion.matches);
+      if (motion === last?.motion) {
+        next.set(id, last);
+        continue;
       }
-    };
-    if (!origins.size) draw(1);
-    else {
-      const begin = performance.now();
-      let drawn = begin;
-      const step = (time) => {
-        const ratio = Math.min(1, (time - begin) / glide);
-        if (ratio === 1 || time - drawn >= 48) {
-          draw(ratio);
-          drawn = time;
-        }
-        if (ratio < 1) vehicleFrame = requestAnimationFrame(step);
-      };
-      draw(0);
-      vehicleFrame = requestAnimationFrame(step);
+      const point = feature(motion.to.at, { id, route: v.route, mode: r.mode, label: lineLabel(r.mode, r.name),
+        number: v.vehicle, observedAt });
+      point.layer = { id: liveId };
+      next.set(id, { motion, point });
     }
+    fleet = next;
+    if (vehiclePopup) {
+      const current = fleet.get(vehiclePopup.id);
+      if (!current || current.motion.route !== vehiclePopup.route) hidePopup();
+      else vehiclePopup.time.textContent = `GPS · ${timeLabel.format(current.motion.time * 1000)}`;
+    }
+    renderVehicles();
     return next.size;
   }
   async function toggleLive(input) {
+    const request = ++liveRequest;
     if (!input.checked) {
       live = false; stopPositions?.(); stopPositions = null;
-      drawVehicles(null);
-      visibility(liveId, false); visibility(liveId + '-labels', false);
+      map.off('move', renderVehicles);
+      if (markers) drawVehicles(null);
       status.textContent = ''; status.hidden = true;
       updateArrivals();
       return;
     }
-    await sourceData();
-    if (!input.checked || stopPositions) return;
+    const [, paths] = await Promise.all([sourceData(), Promise.all(keys.map((mode) =>
+      shapes[mode]().catch(() => ({ features: [] }))))]);
+    if (request !== liveRequest || !input.checked || stopPositions) return;
+    tracks = routeTracks(paths);
+    markers ??= vehicleMarkers(map);
+    map.on('move', renderVehicles);
     live = true;
-    if (!map.getSource(liveId)) addPoints(liveId, 10.5, 6, 14.8,
-      '<a href="https://urbandata.sofia.bg/dataset/gtfs-vehicle-positions">ЦГМ · GTFS в реално време</a>');
-    visibility(liveId, true); visibility(liveId + '-labels', true);
     status.hidden = false;
-    status.textContent = 'Свързване с ЦГМ…';
+    const message = el('span', tr('Свързване с ЦГМ…'));
+    status.replaceChildren(message, ' · ', external(tr('ЦГМ'), 'https://urbandata.sofia.bg/dataset/gtfs-vehicle-positions'));
     stopPositions = pollRealtime('vehicle-positions', (result, error) => {
       const shown = drawVehicles(result);
-      const text = result && shown ? `${shown} превозни средства · ${timeLabel.format(result.time * 1000)}`
-        : error ? 'Временна грешка при връзка с ЦГМ.' : 'Изчакват се актуални позиции от ЦГМ.';
-      if (status.textContent !== text) status.textContent = text;
+      const text = result && shown ? `${tr('{n} превозни средства', { n: shown })} · ${timeLabel.format(result.time * 1000)}`
+        : error ? tr('Временна грешка при връзка с ЦГМ.') : tr('Изчакват се актуални позиции от ЦГМ.');
+      if (message.textContent !== text) message.textContent = text;
     }, liveInterval);
     updateArrivals();
   }
   function hitAt(point, allowRoute) {
-    const ids = [liveId, liveId + '-labels', stopId, stopId + '-labels',
+    const vehicle = markers?.hitAt(point);
+    if (vehicle) return vehicle;
+    const ids = [stopId, stopId + '-labels',
       ...(allowRoute ? [...active].flatMap((mode) => [routeId(mode), routeId(mode) + '-approx']) : [])]
       .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none');
     if (!ids.length) return;
@@ -342,22 +313,22 @@ export function createTransport(map, { Popup, status, label, halo, vehicles }) {
     if (stop) {
       const s = data.stops.find((x) => x.id === stop);
       if (!s) return;
-      body.append(el('h3', stopName(s.name)), el('p', s.code ? `Спирка ${s.code}` : 'Спирка'), badges(data.routes, s.lines));
+      body.append(el('h3', stopName(s.name)), el('p', s.code ? tr('Спирка {n}', { n: s.code }) : tr('Спирка')), badges(data.routes, s.lines));
       const host = el('div', '', 'transit-predictions');
       body.append(host);
       stopPopup = { id: s.id, host };
       updateArrivals();
     } else {
       const r = data.routes[route];
-      body.append(el('h3', `${modes[r.mode][0]} ${r.name}`));
-      if (r.longName) body.append(el('p', r.longName));
+      body.append(el('h3', `${modes[r.mode][0]} ${latin(r.name)}`));
+      if (r.longName) body.append(el('p', latin(r.longName)));
       if (isVehicle) {
-        if (number) body.append(el('p', `Кола ${number}`));
+        if (number) body.append(el('p', tr('Кола {n}', { n: number })));
         const time = el('p', `GPS · ${timeLabel.format(observedAt * 1000)}`);
         body.append(time);
-        vehiclePopup = { id, time };
+        vehiclePopup = { id, route, time };
       }
-      if (approximate) body.append(el('p', 'Приблизително трасе между спирките'));
+      if (approximate) body.append(el('p', tr('Приблизително трасе между спирките')));
     }
     const p = new Popup({ className: 'transit-popup', maxWidth: '290px', offset: 10, closeOnClick: false });
     popup = p;
