@@ -324,15 +324,14 @@ export function createTerrain(map, origin, scale) {
     /** Височината на релефа в метри на сцената в точка (x, y) или null, докато плочката не е заредена. */
     heightAt,
     /** Връща true, ако в този кадър някой модел може да се е преместил. */
-    align(temples, places, scans, facades) {
+    align(temples, places, scans) {
       const now = performance.now();
       const before = revision;
       const pending = unfinished || arrived;
       refresh(now);
       if (arrived) {
         arrived = false;
-        const groups = [temples, places, scans, ...(facades.visible ? facades.children : [])];
-        for (const group of groups) if (group.visible) group.children.forEach(followGround);
+        for (const group of [temples, places, scans]) if (group.visible) group.children.forEach(followGround);
       }
       deadline = now + FRAME_BUDGET_MS;
       let done = true;
@@ -344,11 +343,6 @@ export function createTerrain(map, origin, scale) {
         }
       }
       if (scans.visible) for (const model of scans.children) done = alignModel(model) && done;
-      if (facades.visible) {
-        for (const batch of facades.children) {
-          if (batch.visible) for (const model of batch.children) done = alignModel(model) && done;
-        }
-      }
       deadline = Infinity;
       // Без нов кадър MapLibre не рисува, докато картата стои: довършваме в следващия.
       if (!done || changed) map.triggerRepaint();

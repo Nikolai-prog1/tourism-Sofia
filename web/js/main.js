@@ -3,7 +3,6 @@ import { english, MAP_NAME, tr } from './i18n.js';
 import { makeProjector, cssVar, metres } from './geom.js';
 import * as TH from './layers.js';
 import { addCityLayer, loadCity } from './city.js';
-import { createCityFacades, FACADES_ZOOM } from './facades.js';
 import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
 import { createTerrain, REGION } from './terrain.js';
 import { createFlight } from './flight.js';
@@ -21,7 +20,6 @@ import { createFinder } from './finder.js';
 import { createObjLists } from './objlist.js';
 import { addOverview } from './overview.js';
 import { bindViewLink, readView } from './view-link.js';
-import { addCityLook } from './city-look.js';
 import { phone, phoneView, restAfterTouch, tunePhoneMap } from './phone.js';
 import { createVehicles } from './vehicles.js';
 import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js';
@@ -164,8 +162,7 @@ const terrain = createTerrain(map, origin, mScale);
 const flight = createFlight(map, terrain, { reduced: () => motion.matches, shown });
 
 const placeModels = createPlaces(themes, project, (l, f, modelAtlas, footprint) => landmarks?.buildLandmark(l, f, modelAtlas, project, footprint));
-const cityFacades = createCityFacades(project, getLandmarks);
-const scene = createScene({ map, origin, project, terrain, places: placeModels, cityFacades, hoverColor: cssVar('--map-hover') });
+const scene = createScene({ map, origin, project, terrain, places: placeModels, hoverColor: cssVar('--map-hover') });
 const models = scene.temples;
 const addTemple = scene.addTemple;
 let scans = [];
@@ -270,7 +267,7 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
   if (phone) tunePhoneMap(map);
   updateTemples();
   applyLayerToggles();
-  const band = () => [PLACES_ZOOM, ENTRANCES_ZOOM, FACADES_ZOOM].filter((zoom) => map.getZoom() >= zoom).length;
+  const band = () => [PLACES_ZOOM, ENTRANCES_ZOOM].filter((zoom) => map.getZoom() >= zoom).length;
   let zoomBand = band();
   map.on('zoom', () => {
     const next = band();
@@ -278,7 +275,6 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
     zoomBand = next;
     syncModels();
   });
-  map.on('moveend', updateCityFacades);
   wireMapEvents();
   homeView(true);
   loadLandmarkModels().catch((error) => console.warn('3D забележителности:', error));
@@ -446,21 +442,13 @@ const loadLandmarkModels = once(async () => {
 // Кое се вижда, решават visibility.js и scene.js; тук се събира състоянието на страницата.
 function syncModels() {
   scene.sync({
-    show: modelsOn(), context: checked('context'), zoom: map.getZoom(), refs: atlas?.refs,
+    show: modelsOn(), zoom: map.getZoom(), refs: atlas?.refs,
     themesOn: themes.on, route: themes.route,
     selected: state.poi ? `${state.poi.l.id}:${state.poi.f.id}` : '',
     featured: state.intro ? featuredKey : '',
     templeOn: (id) => templeVisible(temples.get(id)) || alwaysTemples.has(id),
     scans: checked('scans-3d') ? scans : [],
   });
-}
-
-function updateCityFacades() {
-  const show = cityFacades.group.visible && map.getLayer('context');
-  const bounds = show ? map.getBounds() : null;
-  cityFacades.update(bounds, atlas?.directory)
-    .then(syncModels)
-    .catch((error) => console.warn('Градски фасади:', error));
 }
 
 function applyThemeVisibility() {
@@ -479,7 +467,6 @@ function applyLayerToggles() {
   });
   setVis(state.baseBuildings, !checked('context') || !map.getLayer('context'));
   applyThemeVisibility();
-  updateCityFacades();
 }
 
 async function loadCityContext(input) {
@@ -621,7 +608,7 @@ function pick(point) {
   if (hitAt(point, visibleOnly(['featured-theatre']))) return hitOf(featuredKey, atlas.refs[featuredKey]);
   const building = scene.pick(point, siteTargets());
   if (building === 'blocked') return null;
-  if (!building) return themed(['line', 'fill']);
+  if (!building) return themed(['line', 'closed', 'fill']);
   const { ref } = building;
   const others = ref == null ? [] : themes.layers.filter((l) => themes.on.has(l.id)).flatMap(recordsOf).filter((r) => r.ref === ref);
   return hitOf(preferredKey([...building.keys, ...others.map((r) => r.key)], { isOn, isAlways }), ref);
@@ -736,20 +723,6 @@ $('#terrain-preview').addEventListener('click', async () => {
   const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
   flight.to({ center: [23.33, 42.69], zoom: 9.7, bearing: 0, pitch: 55 },
     { padding: { left, top: 85, right: 30, bottom: 30 } });
-});
-$('#city-facades-preview').addEventListener('click', async () => {
-  selection++;
-  await mapReady;
-  if (state.poi) closePoi();
-  if (state.selected >= 0) closeDetail();
-  if (compact.matches) togglePanel(false);
-  const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
-  const input = $('[data-layer="context"]');
-  $('[data-layer="models-3d"]').checked = input.checked = true;
-  await loadToggle(input, () => loadCityContext(input));
-  applyLayerToggles();
-  flight.to({ center: [23.32496, 42.69400], zoom: compact.matches ? 17.25 : 18.05,
-    bearing: 172, pitch: 53 }, { padding: { left, top: 84, right: 28, bottom: 32 } });
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || $('#stage').inert) return;
@@ -947,7 +920,7 @@ async function openPoi(l, record, clickAt) {
   await prepareModel(placeModels.modelOf(key));
   if (request !== selection) return;
   const padding = detailPadding($('#poi'));
-  const view = place?.model === 'national-theatre' ? THEATRE_VIEW : landmarks?.landmarkView(l, f, atlas);
+  const view = place?.model === 'national-theatre' ? THEATRE_VIEW : l.view ?? landmarks?.landmarkView(l, f, atlas);
   const camera = poiCamera({ geometry: f.geometry, footprint, at, view, line: !!p.line, route, zoom: map.getZoom(), bearing: map.getBearing() });
   const { padding: margin, ...frame } = camera.options ?? {};
   flight.to(camera.fly ?? { bounds: camera.fit, margin, ...frame },
@@ -1089,5 +1062,4 @@ mapReady.then(() => {
   if (context.checked) loadToggle(context, () => loadCityContext(context)).then(applyLayerToggles);
   bindViewLink(map);
   addOverview(map);
-  addCityLook(map, scene.layer.scene, project, terrain, cityFacades, () => atlas.directory);
 });

@@ -1,5 +1,7 @@
 // Кадастърът се зарежда на векторни плочки от КАИС, по видимия обхват на картата.
+import { insideRing } from './geom.js';
 import { tr } from './i18n.js';
+import { cityShade } from './city-shade.js';
 
 const partPointsByMap = new WeakMap();
 
@@ -41,14 +43,26 @@ export function addCityLayer(map, atlas) {
   map.addLayer({
     id: 'context', type: 'fill-extrusion', source: 'kais-buildings', 'source-layer': 'buildings',
     minzoom: atlas.minzoom,
-    // Както `building-3d` в web/style/osm-liberty.json: един цвят, непрозрачност 0,8 и вертикален градиент.
+    // Плътни обеми в един цвят. Улиците и надписите от подложката не прозират през тях.
     paint: {
       'fill-extrusion-height': ['get', 'h'],
-      'fill-extrusion-color': '#E4DACB',
-      'fill-extrusion-opacity': 0.8,
+      'fill-extrusion-color': '#EFEFEE',
+      'fill-extrusion-opacity': 1,
       'fill-extrusion-vertical-gradient': true,
     },
   });
+  map.addLayer(cityShade(map, atlas.minzoom), 'models-3d');
+}
+
+/** Видимите обикновени сгради от заредените плочки, без тези на записите: [{ rings, height }] в lon/lat. */
+export function plainBuildings(map) {
+  const layer = map.getLayer('context');
+  if (!layer || map.getLayoutProperty('context', 'visibility') === 'none' || map.getZoom() < layer.minzoom) return [];
+  const parts = Object.values(partPointsByMap.get(map)).flatMap(({ partPoints }) => partPoints ?? []);
+  return map.querySourceFeatures('kais-buildings', { sourceLayer: 'buildings', filter: ['!', ['has', 'model']] })
+    .flatMap(({ geometry, properties }) => (geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates)
+      .map((rings) => ({ rings, height: properties.h })))
+    .filter(({ rings }) => !parts.some(([x, y]) => insideRing(x, y, rings[0])));
 }
 
 export function omitModeledBuildings(map, ids, locations = []) {

@@ -6,7 +6,7 @@ import { register } from 'node:module';
 
 register('./support/three-hooks.mjs', import.meta.url);
 const THREE = await import('three');
-const { nearest, preferredKey, screenRay, shell, solidsOf } = await import('../web/js/pick.js');
+const { nearest, obstacles, preferredKey, screenRay, shell, solidsOf } = await import('../web/js/pick.js');
 const { metresFrom } = await import('../web/js/frame.js');
 
 // Камера на 100 м южно и 60 м над земята, насочена към началото на сцената.
@@ -70,6 +70,24 @@ test('обемът по контура има двор и височината �
   const down = (x) => new THREE.Ray(new THREE.Vector3(x, 0, 100), new THREE.Vector3(0, 0, -1));
   assert.equal(nearest(down(14), [{ object }]).distance, 88);
   assert.equal(nearest(down(0), [{ object }]), null);
+});
+
+test('обикновена сграда отпред закрива обекта, а встрани, зад него и под лъча не пречи', () => {
+  const origin = [23.32, 42.69];
+  const project = metresFrom(origin);
+  const building = (x, y, height) => ({ height, rings: [[[-5, -5], [5, -5], [5, 5], [-5, 5], [-5, -5]]
+    .map(([dx, dy]) => [origin[0] + (x + dx) / 81800, origin[1] + (y + dy) / 111300])] });
+  const ground = 3;
+  const ray = at(0, 20, 10);
+  const along = (...buildings) => obstacles(buildings, project, () => ground)(ray);
+  const landmark = nearest(ray, [{ object: block(0, 20, 20), keys: ['a:1'] }]);
+
+  const front = nearest(ray, along(building(0, -20, 30)));
+  assert.ok(front.distance < landmark.distance);
+  assert.equal(front.object.position.z, ground);
+  assert.ok(nearest(ray, along(building(0, 34, 30))).distance > landmark.distance);
+  assert.equal(along(building(25, -20, 30), building(0, -20, 6)).length, 0);
+  assert.equal(obstacles([building(0, -20, 30)], project, () => null)(ray).length, 0);
 });
 
 test('от записите на едно място се отваря този от включен слой', () => {

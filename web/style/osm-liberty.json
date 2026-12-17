@@ -1,6 +1,11 @@
 {
  "version": 8,
  "name": "OSM Liberty (София Туризъм)",
+ "light": {
+  "anchor": "map",
+  "position": [1.23, 250, 50],
+  "intensity": 0.34
+ },
  "metadata": {
   "maputnik:license": "https://github.com/maputnik/osm-liberty/blob/gh-pages/LICENSE.md",
   "maputnik:renderer": "mbgljs",

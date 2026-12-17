@@ -16,6 +16,7 @@ const words = { temple: tr('храм'), scan: tr('3d сканиране') }; // 
 const byName = (a, b) => a.name.localeCompare(b.name, lang);
 const byPlace = (l, a, b) =>
   (l.id === 'pametnici' ? Number(b.id === 14) - Number(a.id === 14) : 0)
+  || (l.id === 'varhove' ? b.properties.ele - a.properties.ele : 0)
   || byName(a.properties, b.properties);
 
 /**
@@ -35,7 +36,7 @@ export function createFinder({ themes, colors, photoOf, open }) {
   function poi(l, f) {
     const p = f.properties;
     const key = `${l.id}:${f.id}`;
-    const location = p.address || p.district || p.kind;
+    const location = p.address || p.district || p.kind || (p.ele && `${p.approx ? '≈ ' : ''}${tr('{n} м', { n: p.ele })}`);
     const route = p.route_name && `${tr('Спирка {n}', p)} · ${p.route_name}`;
     return {
       key, text: p.name || tr('Спирка {n}', p), subtitle: isUnderground(l, f) ? tr('Подземен обект') : route || location,

@@ -71,7 +71,7 @@ function terrainScene(t) {
     repaints: () => repaints,
     lookups: () => lookups,
     tile: () => onSourceData({ sourceId: 'mapterhorn-dem', tile: {} }),
-    frame: () => terrain.align(temples, places, empty, empty),
+    frame: () => terrain.align(temples, places, empty),
   };
 }
 

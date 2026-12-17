@@ -101,11 +101,6 @@ def check(browser, width, height, mobile):
         expect(fold).to_have_attribute('aria-expanded', 'true')
     else:
         expect(find('#layers .sheet-toggle')).to_be_hidden()
-    click('.group--view summary')
-    for mode in ('snow', 'plain', 'tile'):
-        click(f'.city-look label:has([value="{mode}"])')
-        expect(find(f'.city-look [value="{mode}"]')).to_be_checked()
-    click('.group--view summary')
     # Без достъп до системния клипборд ползваме ръчно копиране.
     page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true})")
     click('#copy-view')

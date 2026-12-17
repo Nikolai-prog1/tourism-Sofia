@@ -31,6 +31,7 @@
     <symbol id="i-heritage" viewBox="0 0 24 24"><path d="M3 21V4h4v4h3V4h4v4h3V4h4v17h-6v-5a3 3 0 0 0-6 0v5H3ZM3 11h18"/></symbol>
     <symbol id="i-temples" viewBox="0 0 24 24"><path d="M2 22h20M4 22v-8h16v8M6 14v-2q0-4 6-7 6 3 6 7v2M12 5V1m-2 2h4M10 22v-3a2 2 0 0 1 4 0v3"/></symbol>
     <symbol id="i-nature" viewBox="0 0 24 24"><path d="M12 22v-9m-3 1 3 3 3-4M7 8a5 5 0 0 1 10 0c7 3 4 13-5 10-9 3-12-7-5-10Z"/></symbol>
+    <symbol id="i-vitosha" viewBox="0 0 24 24"><path d="M2 20 9 6l4.5 8L16 10l6 10ZM6.5 11l2.5 2 2.3-2"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/></symbol>
     <symbol id="i-transport" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="4"/><path d="M4 13h16M8 16h.1m7.9 0h.1M8 19l-3 3m11-3 3 3M12 5V2m-4 0h8M12 8v5"/></symbol>
     <symbol id="i-view" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
@@ -155,13 +156,6 @@
               <label class="switch"><input type="checkbox" data-layer="temples-points" checked><span class="switch__track" aria-hidden="true"></span><span>Знаци и имена на храмовете</span></label>
               <label class="switch"><input type="checkbox" data-layer="temples-outline" checked><span class="switch__track" aria-hidden="true"></span><span>Очертание на сградата</span></label>
               <label class="switch"><input type="checkbox" data-layer="context" checked><span class="switch__track" aria-hidden="true"></span><span>Кадастрални сгради</span></label>
-              <fieldset class="city-look">
-                <legend>Фасади и покриви при приближаване</legend>
-                <label><input type="radio" name="city-style" value="plain">Едноцветни</label>
-                <label><input type="radio" name="city-style" value="tile" checked>Керемиди</label>
-                <label><input type="radio" name="city-style" value="snow">Сняг</label>
-              </fieldset>
-              <button type="button" class="finder__more" id="city-facades-preview">Фасади около Градската градина</button>
               <button type="button" class="finder__more" id="terrain-preview">Планините около София</button>
               <label class="switch"><input type="checkbox" data-layer="basemap-labels" checked><span class="switch__track" aria-hidden="true"></span><span>Улици и квартали</span></label>
               <label class="switch"><input type="checkbox" data-layer="basemap-poi" checked><span class="switch__track" aria-hidden="true"></span><span>Обекти и търговски точки</span></label>
@@ -269,10 +263,9 @@
               <li>Релеф: <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">Mapterhorn и източници на данните</a>.</li>
               <li>Музеи, галерии, театри, концертни зали, забележителни сгради, паметници, археология, манастири и туристически центрове: базата данни на проекта по материали на <a href="https://visitsofia.bg" target="_blank" rel="noopener">Visit Sofia</a></li>
               <li>Паркове, градини и входовете им: базата данни на проекта, по данни на Столична община</li>
+              <li>Върхове, хижи и въжени линии на Витоша: данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">сътрудниците на OpenStreetMap</a>, ODbL. Състоянието на лифтовете е към декември 2026 г.; провери го преди тръгване.</li>
               <li>ЦГМ предоставя <a href="https://urbandata.sofia.bg/dataset/gtfs-static" target="_blank" rel="noopener">трасетата и спирките</a> (CC BY-SA 4.0, трасетата са опростени), <a href="https://urbandata.sofia.bg/dataset/gtfs-vehicle-positions" target="_blank" rel="noopener">живите позиции</a> и <a href="https://urbandata.sofia.bg/dataset/gtfs-trip-updates" target="_blank" rel="noopener">прогнозите за спирките</a> (CC BY 4.0).</li>
               <li>Обектите са представени със стилизирани обеми. Гръцката църква е фотограметричен модел от RealityScan.</li>
-              <li>Фасади около Градската градина по снимки от Wikimedia Commons. <a href="https://commons.wikimedia.org/wiki/File:Grand_Hotel_Sofia_(23997046158).jpg" target="_blank" rel="noopener">Гранд хотел София</a>, <a href="https://commons.wikimedia.org/wiki/File:Telefonna_palata_Sofia_2012_PD_2.jpg" target="_blank" rel="noopener">Телефонна палата</a>, <a href="https://commons.wikimedia.org/wiki/File:Bulgaria-Ministry-Transportation.JPG" target="_blank" rel="noopener">Търговско-индустриална камара</a> и <a href="https://commons.wikimedia.org/wiki/File:DyakonIgnatiyStreet-Sofia.jpg" target="_blank" rel="noopener">„Дякон Игнатий“ 11</a>.</li>
-              <li>Фасада на ул. „Г. С. Раковски“ по снимка от Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Embassy_of_Czech_Republic,_Sofia.jpg" target="_blank" rel="noopener">Посолство на Чешката република</a> (Niegodzisie, CC BY-SA 4.0).</li>
             </ul>
           </div>
           <div>

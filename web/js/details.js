@@ -66,7 +66,7 @@ export function templeCamera(b, height = 10, bearing = 0, view) {
   };
 }
 
-const POI_FIELDS = ['kind', 'area', 'trees', 'opening_hours', 'price_range', 'seating_capacity', 'district', 'public_transport'];
+const POI_FIELDS = ['kind', 'status', 'area', 'trees', 'opening_hours', 'price_range', 'seating_capacity', 'district', 'public_transport'];
 const NARROW = new Set(['kind', 'area', 'seating_capacity', 'district']);
 
 /** Обект от тематичен слой. stops са спирките на маршрута му (за линия или спирка), at е точката му. */
@@ -79,6 +79,8 @@ export function poiCard(l, f, { underground = false, fields = {}, stops = [], at
   } else {
     if (p.n) facts.push([tr('Спирка'), tr('{n} от {stops}', p)]);
     if (underground) facts.push([tr('Ниво'), tr('Под улицата')]);
+    if (p.ele) facts.push([fields.ele, `${p.approx ? '≈ ' : ''}${tr('{n} м', { n: p.ele })}`, figure]);
+    if (p.length) facts.push([fields.length, km(p.length)]);
     for (const k of POI_FIELDS) facts.push([fields[k], p[k], NARROW.has(k) ? undefined : wide]);
     facts.push([tr('От пл. „Св. Неделя“'), fromCenter(...at), wide]);
   }
@@ -99,12 +101,14 @@ export function poiCard(l, f, { underground = false, fields = {}, stops = [], at
 }
 
 /**
- * Камерата към обект от слой. Точка без контур: прелитане до нея (под ъгъла на модела, ако има view).
+ * Камерата към обект от слой. Точка без контур: прелитане до нея (под ъгъла на модела, ако има view;
+ * view.zoom е точен мащаб: за върховете и хижите, които се гледат с планината около тях).
  * Иначе: побиране на контура или на линията/площта на обекта.
  */
 export function poiCamera({ geometry, footprint, at, view, line = false, route = false, zoom, bearing }) {
   if (geometry.type === 'Point' && !footprint) {
-    return { fly: { center: at, zoom: Math.max(zoom, route ? 17.5 : 18), pitch: 55, bearing: view?.bearing ?? bearing } };
+    const far = view?.zoom;
+    return { fly: { center: at, zoom: far ?? Math.max(zoom, route ? 17.5 : 18), pitch: far ? view.pitch : 55, bearing: view?.bearing ?? bearing } };
   }
   return {
     fit: boundsOf(footprint ? footprint.rings : geometry.coordinates),

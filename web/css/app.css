@@ -29,6 +29,7 @@
   --layer-routes: #0F0472;
   --layer-nature: #3E8E2E;
   --layer-info: #0060A8;
+  --layer-mountain: #7A4526;
   --nav-h: 72px;
   --layers-width: clamp(306px, 26vw, 358px);
   --detail-width: clamp(286px, 30vw, 420px);

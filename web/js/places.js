@@ -18,7 +18,7 @@ export const ALWAYS_KEYS = new Set([
   'arheologia:7', // Ротондата „Св. Георги“
 ]);
 // В тези слоеве останалите обекти са само точки с изскачащ прозорец.
-const POINTS_ONLY = new Set(['muzei', 'galerii', 'teatri', 'koncertni_zali']);
+const POINTS_ONLY = new Set(['muzei', 'galerii', 'teatri', 'koncertni_zali', 'varhove', 'hizhi']);
 const PHOTO_ONLY = new Set(['koncertni_zali:0', 'arheologia:1', 'arheologia:2', 'arheologia:3']);
 
 const designs = {
