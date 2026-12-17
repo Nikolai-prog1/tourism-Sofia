@@ -91,6 +91,8 @@ const map = new maplibregl.Map({
   // се вдига заедно с нея и картината не подскача. Полетите (flight.js) управляват височината сами.
   centerClampedToGround: true,
   maxPitch: 85,
+  // Хоризонталното влачене запазва посоката си и при пресичане на средата на картата.
+  aroundCenter: false,
   maxBounds: REGION,
   minZoom: 8,
   antialias: true,
@@ -348,24 +350,34 @@ function updateTemples() {
 // Храм в такава сграда се показва със своя модел, дори вероизповеданието да е изключено.
 const alwaysTemples = new Set(featuredTemples);
 const allTempleData = once(() => Promise.all(Object.values(templeData).map((load) => load())));
-function prewarmLandmarks() {
-  if (map.isMoving()) {
-    map.once('moveend', prewarmLandmarks);
-    return;
-  }
-  scene.prewarm().catch((error) => console.warn('Подготовка на шейдърите:', error));
-}
-
 // Оставяме един кадър между моделите. Последователните scheduler.yield() могат
 // да се изпълнят преди едно и също рисуване и да задържат кадъра.
 const yieldToBrowser = () => new Promise((resolve) => requestAnimationFrame(() => {
   if (window.scheduler?.yield) window.scheduler.yield().then(resolve);
   else setTimeout(resolve, 0);
 }));
+// Натискането предхожда първия кадър на завъртането, в който isMoving() става вярно.
+let rotationRelease;
+map.getCanvasContainer().addEventListener('mousedown', ({ button, ctrlKey }) => {
+  const startsRotation = button === 2 || (button === 0 && ctrlKey);
+  if (!startsRotation || rotationRelease || !map.dragRotate.isEnabled()) return;
+  const release = new AbortController();
+  const options = { capture: true, signal: release.signal };
+  rotationRelease = new Promise((resolve) => {
+    function finish() {
+      release.abort();
+      rotationRelease = null;
+      resolve();
+    }
+    window.addEventListener('mouseup', (up) => { if (up.button === button) finish(); }, options);
+    window.addEventListener('blur', finish, options);
+  });
+}, { capture: true });
+
 async function waitForLandmarkTurn() {
   await yieldToBrowser();
-  while (map.isMoving()) {
-    await new Promise((resolve) => map.once('moveend', resolve));
+  while (rotationRelease || map.isMoving()) {
+    await (rotationRelease ?? new Promise((resolve) => map.once('moveend', resolve)));
     await yieldToBrowser();
   }
 }
@@ -400,9 +412,11 @@ const loadLandmarkModels = once(async () => {
     alwaysTemples.add(id);
     const temple = temples.get(id);
     if (temple.building) queue.push({ distance: metres(center, temple.building.centroid), build: () => {
-      if (models.has(id)) return false;
+      if (models.has(id)) return;
       addTemple(temple);
-      return true;
+      const model = models.get(id);
+      model.visible = false;
+      return model;
     } });
   }
   queue.sort((a, b) => a.distance - b.distance);
@@ -410,10 +424,16 @@ const loadLandmarkModels = once(async () => {
   // от кадастъра, а всяка секунда се обновява по построените модели.
   addLandmarkHit(layers);
   let hitsAt = performance.now();
+  await scene.prewarm().catch((error) => console.warn('Подготовка на шейдърите:', error));
   for (const { build, prepareBounds } of queue) {
+    await waitForLandmarkTurn();
     const started = performance.now();
-    if (build()) {
+    const model = build();
+    if (model) {
       if (performance.now() - started >= 8) await waitForLandmarkTurn();
+      // Загряваме шейдърите, докато моделът още е скрит, преди да влезе в кадър.
+      await scene.prewarm(model).catch((error) => console.warn('Подготовка на шейдърите:', error));
+      await waitForLandmarkTurn();
       prepareBounds?.();
       syncModels();
       if (performance.now() - hitsAt >= 1000) {
@@ -421,12 +441,9 @@ const loadLandmarkModels = once(async () => {
         hitsAt = performance.now();
       }
     }
-    await waitForLandmarkTurn();
   }
   addLandmarkHit(layers);
   syncModels();
-  if (window.requestIdleCallback) requestIdleCallback(prewarmLandmarks);
-  else setTimeout(prewarmLandmarks, 0);
 });
 
 /** Невидимите обеми за клик върху моделите, които се виждат винаги (places.hitAreas). */
