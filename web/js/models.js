@@ -1,8 +1,13 @@
 // Архитектурно описание на всеки храм за стилизирания модел (temple.js).
+import { view as boyanaView } from './buildings/boyana.js';
+import { view as rotundaView } from './buildings/rotunda.js';
+import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js';
 
 // По-висок изглед към Ротондата, за да се вижда през двора на Президентството.
 export const templeViews = {
-  2759: { bearing: 0, pitch: 34, maxZoom: 19.0 },
+  1311: boyanaView,
+  2757: sedmochislenitsiView,
+  2759: rotundaView,
 };
 // Контурът винаги е от кадастъра. Тук са само белезите, които го правят разпознаваем:
 // куполи, барабани, камбанарии, минарета, материали. Мерките са приблизителни (м).

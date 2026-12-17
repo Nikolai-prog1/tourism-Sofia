@@ -7,7 +7,9 @@ import { build as buildBoyana } from './buildings/boyana.js';
 import { build as buildNevsky } from './buildings/nevsky.js';
 import { build as buildSaintSofia } from './buildings/saint-sofia.js';
 import { build as buildRussianChurch } from './buildings/russian-church.js';
+import { build as buildRotunda } from './buildings/rotunda.js';
 import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js';
+import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js';
 
 export const COLORS = {
   cream: '#EEE4D0', white: '#F6F3EE', ochre: '#E6C99A', brick: '#BC6A4E', stonebrick: '#CFA586',
@@ -354,8 +356,12 @@ export function buildTemple(ring, t) {
   if (t.id === 2758 && t.building?.centroid) {
     return buildRussianChurch({ at: t.building.centroid, rings: t.building.rings });
   }
+  if (t.id === 2759 && t.building?.centroid) return buildRotunda({ at: t.building.centroid });
   if (t.id === 2678 && t.building?.centroid) {
     return buildSvetaNedelya({ at: t.building.centroid, rings: t.building.rings });
+  }
+  if (t.id === 2757 && t.building?.centroid) {
+    return buildSedmochislenitsi({ at: t.building.centroid, rings: t.building.rings });
   }
   const F = obb(ring);
   const spec = specFor(t, F);

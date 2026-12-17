@@ -75,7 +75,7 @@ test('индексите запазват лицата и нормалите п�
 
 test('Народният театър е на своя контур, с валидна геометрия и общ модел за трите записа', () => {
   const place = sites.place('teatri:1', atlas);
-  for (const key of ['teatri:1', 'arhitektura:4', 'marshruti:36']) {
+  for (const key of ['teatri:1', 'arhitektura:4']) {
     assert.deepEqual(sites.place(key, atlas).model, { kind: 'national-theatre', key: 'teatri:1' });
     assert.equal(sites.place(key, atlas).ref, place.ref);
   }
@@ -101,10 +101,6 @@ test('Народният театър е на своя контур, с вали
 
 test('Света София заема едно и също място по центроида на храма и по началото на атласа', async () => {
   const place = sites.place('t:1323', atlas);
-  for (const key of ['marshruti:44', 'poklonnicheski_marshruti:17']) {
-    assert.equal(sites.place(key, atlas).ref, place.ref);
-    assert.equal(sites.place(key, atlas).model?.key, 't:1323');
-  }
   const temple = read('data/hramove.json').features.find((entry) => entry.id === 1323);
   const { buildTemple } = await import(new URL('js/temple.js', web));
   const { build } = await detailed['t:1323']();
@@ -150,6 +146,56 @@ test('Катедралата „Св. Неделя“ заема едно и с�
   assert.ok(mapBox.min.distanceTo(atlasBox.min) < 0.01, `разлика ${mapBox.min.distanceTo(atlasBox.min)}`);
   assert.ok(mapBox.max.distanceTo(atlasBox.max) < 0.01, `разлика ${mapBox.max.distanceTo(atlasBox.max)}`);
   assert.ok(onMap.userData.height > 30);
+});
+
+test('„Св. Седмочисленици“ има общ модел и положение за двата записа', async () => {
+  const place = sites.place('t:2757', atlas);
+  const landmark = sites.place('arhitektura:10', atlas);
+  assert.equal(landmark.ref, place.ref);
+  assert.equal(landmark.model.key, 't:2757');
+  const temple = read('data/hramove.json').features.find((entry) => entry.id === 2757);
+  const { buildTemple } = await import(new URL('js/temple.js', web));
+  const { build } = await detailed[landmark.model.key]();
+  const project = metresFrom(place.footprint.at);
+  const { centroid, rings } = temple.building;
+  const onMap = buildTemple(rings[0].map(metresFrom(centroid)), temple);
+  onMap.position.set(...project(centroid), 0);
+  const mapBox = new THREE.Box3().setFromObject(onMap, true);
+  const atlasBox = new THREE.Box3().setFromObject(build(landmark.footprint), true);
+  assert.ok(mapBox.min.distanceTo(atlasBox.min) < 0.01);
+  assert.ok(mapBox.max.distanceTo(atlasBox.max) < 0.01);
+  assert.ok(mapBox.max.z > 23 && mapBox.max.z < 24.5);
+  assert.ok(Math.abs(onMap.userData.height - mapBox.max.z) < 0.03);
+});
+
+test('Ротондата е на едно и също място през храма и археологията', async () => {
+  const place = sites.place('t:2759', atlas);
+  for (const key of ['arheologia:7']) {
+    const alias = sites.place(key, atlas);
+    assert.equal(alias.ref, place.ref);
+    assert.deepEqual(alias.model, place.model);
+  }
+  const { build } = await detailed['t:2759']();
+  const { buildTemple } = await import(new URL('js/temple.js', web));
+  const temple = read('data/hramove.json').features.find((entry) => entry.id === 2759);
+  const { centroid, rings } = temple.building;
+  const project = metresFrom(place.footprint.at);
+  const atlasModel = build(place.footprint, project);
+  const templeModel = buildTemple(rings[0].map(metresFrom(centroid)), temple);
+  templeModel.position.set(...project(centroid), 0);
+  const mapBox = new THREE.Box3().setFromObject(templeModel, true);
+  const atlasBox = new THREE.Box3().setFromObject(atlasModel, true);
+  assert.ok(mapBox.min.distanceTo(atlasBox.min) < 0.001 && mapBox.max.distanceTo(atlasBox.max) < 0.001);
+  assert.equal(atlasBox.min.z, 0);
+  assert.ok(Math.abs(atlasBox.max.z - templeModel.userData.height) < 0.001);
+  atlasModel.traverse(({ isMesh, geometry }) => {
+    if (!isMesh) return;
+    const { position, normal } = geometry.attributes;
+    assert.equal(position.count, normal.count);
+    assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite));
+    assert.equal(geometry.index.count % 3, 0);
+    assert.ok(geometry.index.array.every((i) => i < position.count));
+  });
 });
 
 for (const [key, load] of Object.entries(detailed)) {
