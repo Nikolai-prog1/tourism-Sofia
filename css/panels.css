@@ -1,0 +1,134 @@
+/* Картата заема целия екран. Слоевете и описанието се превъртат отделно. */
+.map-wait { position: absolute; inset: 45% 12px auto; text-align: center; margin-inline: auto; font-size: 15px; color: var(--color-ink-2); pointer-events: none; }
+.map:not(.is-loading):has(canvas) ~ .map-wait:not(.is-error) { display: none; }
+.panel { padding: 0 18px 18px; background: white; }
+.panel__head { position: sticky; z-index: 3; top: 0; background: white; padding-block: 12px; margin-bottom: 0; gap: 8px; }
+.panel__head .iconbtn, .expand { flex: none; background: var(--color-paper-2); border: none; }
+.panel__head .iconbtn:hover, .expand:hover { background: var(--color-paper-3); }
+.panel--layers .panel__head::before {
+  content: ''; order: 1; background: url("../images/skyline.svg") center right / contain no-repeat;
+  height: 46px; flex: 1 1 0; margin-right: 4px;
+}
+.panel--layers .panel__head .iconbtn { order: 2; }
+.panel__title { display: flex; align-items: center; gap: 10px; font-size: 21px; }
+.panel__title svg { width: 24px; height: 24px; color: var(--color-accent); }
+.panel--layers { bottom: auto; max-height: calc(100% - var(--nav-h) - 32px); padding-bottom: 0; }
+.panel--layers .panel__credits { width: 100%; }
+#copy-view, #view-url { width: 100%; border: 0; border-radius: 12px; min-height: 44px; margin-top: 8px; background: var(--color-paper-2); color: var(--color-ink); }
+#copy-view { display: flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 700; }
+#copy-view:hover { background: var(--color-paper-3); }
+#copy-view svg { width: 18px; height: 18px; }
+#view-url { padding: 8px; font-size: 16px; }
+.finder input { border-radius: 12px; font-size: 16px; }
+.panel__groups { padding-top: 12px; }
+.finder:has(.finder__results:not([hidden])) ~ .panel__groups { display: none; }
+.group { padding: 0; border-color: #efebf3; }
+.group[data-topic=transport] { --group: #087c78; }
+.group[data-topic=view] { --group: #5548a0; }
+.group--scans { --group: var(--color-ink); padding-block: 6px; }
+#scan-row .switch { font-size: 15px; font-weight: 700; gap: 11px; }
+#scan-row .map-key { order: -1; width: 40px; height: 40px; padding: 5px; background: var(--color-paper-2); border-radius: 13px; }
+#scan-row .switch__track { order: 1; margin-left: auto; }
+.group__summary { min-height: 62px; gap: 11px; font-weight: 700; font-size: 15px; line-height: 1.3; }
+.group__summary::after { flex: none; color: var(--color-muted); }
+.group__icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; background: color-mix(in srgb, var(--group) 10%, white); color: var(--group); border-radius: 13px; }
+.group__icon .icon { width: 23px; height: 23px; }
+.group[open] .group__icon { background: var(--group); color: white; }
+.group__body { border: none; margin: 0 0 10px; padding: 4px; background: #f9f8fb; border-radius: 12px; grid-template-columns: minmax(0, 1fr); }
+.group__count { min-width: 22px; background: var(--color-paper-2); color: var(--color-ink); border-radius: 10px; text-align: center; font-size: 13px; padding: 3px; }
+.group:has(input:checked):not(.group--view) .group__icon { box-shadow: inset 0 0 0 2px var(--group); }
+.lrow, .group__body > .switch { padding: 2px 6px; gap: 4px; border-radius: 10px; }
+.lrow:hover, .group__body > .switch:hover { background: white; }
+.lrow__more { font-weight: 700; min-width: 46px; min-height: 42px; justify-content: center; background: #eeebf5; border-radius: 10px; }
+.switch { line-height: 1.3; font-weight: 500; }
+.switch > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.switch__track { border: none; background: #b7b3c5; width: 36px; height: 21px; }
+.switch__track::after { width: 15px; height: 15px; background: white; box-shadow: 0 1px 3px #26154b30; }
+.switch input:checked + .switch__track { background: var(--group); }
+.switch input:checked + .switch__track::after { transform: translateX(15px); }
+.finder__more { min-height: 44px; margin-left: 6px; text-align: left; }
+.panel--detail { overflow-wrap: anywhere; }
+.detail__name { font-size: clamp(24px, 2vw, 32px); line-height: 1.22; }
+.panel__head .tag { white-space: normal; line-height: 1.3; margin-right: auto; }
+.detail__actions .btn { flex: 1 1 auto; padding: 10px; }
+.detail__nav .btn { padding-inline: 12px; }
+.panel--detail img { border-radius: 12px; }
+.expand { display: none; }
+.map .maplibregl-ctrl-group { box-shadow: 0 3px 14px #2011471f !important; background: white !important; }
+.map .maplibregl-ctrl-top-right { top: calc(var(--nav-h) + 6px); }
+.map .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: max(16px, env(safe-area-inset-right)); }
+.map .maplibregl-ctrl-bottom-right { bottom: env(safe-area-inset-bottom); }
+@media (max-width: 1020px) {
+  .panel { left: 0; right: 0; top: auto; bottom: 0; width: 100%; border: none; border-radius: 22px 22px 0 0; padding-bottom: max(12px,env(safe-area-inset-bottom)); box-shadow: 0 -6px 26px #20114724; }
+  .panel--detail { max-height: 44dvh; }
+  .panel--detail.is-full { max-height: calc(100% - var(--nav-h) - 8px); }
+  .panel__head { padding-block: 10px; }
+  .group__summary { min-height: 58px; }
+  .expand { display: grid; place-items: center; border-radius: 50%; width: 44px; height: 44px; color: var(--color-ink); cursor: pointer; }
+  .expand svg { transform: rotate(-90deg); }
+  .is-full .expand svg { transform: rotate(90deg); }
+  .has-detail .maplibregl-ctrl-top-right { right: 0; }
+  .map .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: 10px; }
+  .map-status { top: calc(var(--nav-h) + 8px); bottom: auto; }
+  .park-card, .transit-popup__body { max-height: 38dvh; }
+  .map :is(.park-popup,.transit-popup) {
+    inset: auto 0 max(12px, env(safe-area-inset-bottom)); margin-inline: auto; transform: none !important;
+    z-index: 3;
+  }
+  .map :is(.park-popup,.transit-popup) .maplibregl-popup-close-button { width: 44px; height: 44px; }
+  .park-card h3, .transit-popup__body h3 { margin-right: 28px; }
+  .park-card summary { min-height: 44px; }
+  .panel--layers { scroll-padding-top: 70px; }
+  .panel--layers { height: min(74dvh, 100% - var(--nav-h) - 8px); }
+  .panel--detail { scroll-padding-top: 64px; }
+}
+@media (max-width: 1020px) and (max-height: 530px) and (orientation: landscape) {
+  :root { --nav-h: 52px; }
+  .panel { padding-inline: max(14px, env(safe-area-inset-left)); }
+  .panel--layers, .panel--detail { width: min(360px, 48vw); top: calc(var(--nav-h) + 6px); bottom: 0; max-height: none; }
+  .panel--detail { left: auto; padding-right: max(14px,env(safe-area-inset-right)); }
+  .has-detail .map .maplibregl-ctrl-top-right { right: min(360px,48vw); }
+  .expand { display: none; }
+  .panel__head { padding-block: 6px; }
+}
+
+/* Обзорна карта до бутоните за мащаб. */
+.overview { position: absolute; top: calc(var(--nav-h) + 16px); right: 76px; z-index: 2; }
+.has-detail .overview { right: calc(var(--detail-width) + 100px); }
+.overview__map { width: 220px; height: 164px; background: var(--map-land); border-radius: 16px; border: 3px solid white; box-shadow: var(--panel-shadow); }
+.overview:has([aria-expanded=true]) { border-radius: 16px; overflow: hidden; box-shadow: var(--panel-shadow); }
+.overview__frame { position: absolute; top: 0; left: 0; pointer-events: none; border: 2px solid #d62e22; background: #e839202b; box-shadow: 0 0 0 1px #ffffffbc; }
+.overview__frame.is-draggable { cursor: move; touch-action: none; pointer-events: auto; }
+.overview__tools { position: absolute; bottom: 3px; left: 3px; display: flex; border-radius: 0 10px 0 12px; overflow: hidden; box-shadow: 0 1px 5px #0002; }
+.overview__tools button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: white; color: var(--color-ink); font-size: 21px; cursor: pointer; }
+.overview__tools button:hover { background: var(--color-paper-2); }
+.overview__tools button:focus-visible { outline-offset: -3px; }
+@media (pointer: coarse) { .overview__tools button { width: 38px; height: 38px; } }
+.overview__map[aria-busy=true]::after {
+  content: 'Зареждане…'; position: absolute; inset: 0; display: grid; place-items: center;
+  background: var(--color-paper-2); color: var(--color-muted); font-size: 13px;
+}
+.overview__map[aria-busy=true] .overview__frame { visibility: hidden; }
+.overview .iconbtn { position: absolute; right: 0; top: 0; background: white; box-shadow: var(--panel-shadow); border-radius: 14px; }
+.overview .iconbtn[aria-expanded=true] { width: 34px; height: 34px; border-radius: 0 14px 0 14px; }
+.overview [aria-expanded=true] svg:first-child, .overview [aria-expanded=false] svg:last-child { display: none; }
+@media (max-width: 1280px) {
+  .has-detail .overview { display: none; }
+}
+@media (max-width: 1020px) {
+  .overview, .has-detail .overview { right: max(66px, env(safe-area-inset-right) + 58px); }
+  .overview .iconbtn[aria-expanded=true] { width: 44px; height: 44px; }
+  .overview__map { width: min(212px,65vw); height: min(152px,33dvh); }
+  .stage:has(.panel:not([hidden]), .park-popup, .transit-popup) .overview { display: none; }
+}
+
+.city-look { margin: 0; border: none; padding: 6px; display: flex; gap: 3px; min-width: 0; }
+.city-look legend { font-size: 12px; color: var(--color-muted); }
+.city-look label { position: relative; flex: 1; background: white; border-radius: 9px; text-align: center; padding: 7px 4px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.city-look label::before { content: ''; display: block; width: 28px; height: 19px; margin: 0 auto 5px; background: #dfd4c3; }
+.city-look label:not(:first-of-type)::before { clip-path: polygon(0 40%,50% 0,100% 40%,100% 100%,0 100%); background: linear-gradient(#bd5d37 45%,#eac99b 45%); }
+.city-look label:last-child::before { background: linear-gradient(#d5dff2 45%,#dfcdb4 45%); }
+.city-look label:has(:checked) { box-shadow: inset 0 0 0 1.5px var(--group); }
+.city-look label:has(:focus-visible) { outline: 2px solid var(--color-focus); }
+.city-look input { position: absolute; opacity: 0; }
+.group--view:has([data-layer=context]:not(:checked)) .city-look { display: none; }

@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "about": "Каталог на тематичните слоеве. Схемата следва webgis-kit (groups[].layers[] с style, fields, popup, search). Цветовете са имена на CSS токени от css/tokens.css. Файловете в data/layers/ се генерират от scripts/build_layers.py.",
+  "groups": [
+    {
+      "id": "culture",
+      "title": "Култура",
+      "color": "--layer-culture",
+      "layers": [
+        {
+          "id": "muzei",
+          "title": "Музеи",
+          "one": "Музей",
+          "file": "muzei.geojson",
+          "geometry": "point",
+          "style": {
+            "icon": "museum"
+          },
+          "visible": true
+        },
+        {
+          "id": "galerii",
+          "title": "Галерии",
+          "one": "Галерия",
+          "file": "galerii.geojson",
+          "geometry": "point",
+          "style": {
+            "icon": "gallery"
+          },
+          "visible": true
+        },
+        {
+          "id": "teatri",
+          "title": "Театри",
+          "one": "Театър",
+          "file": "teatri.geojson",
+          "geometry": "point",
+          "style": {
+            "icon": "theatre"
+          },
+          "visible": true
+        },
+        {
+          "id": "koncertni_zali",
+          "title": "Концертни зали",
+          "one": "Концертна зала",
+          "file": "koncertni_zali.geojson",
+          "geometry": "point",
+          "style": {
+            "icon": "concert"
+          },
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "heritage",
+      "title": "История и архитектура",
+      "color": "--layer-heritage",
+      "layers": [
+        {
+          "id": "arhitektura",
+          "title": "Забележителни сгради",
+          "one": "Забележителна сграда",
+          "file": "arhitektura.geojson",
+          "geometry": "point",
+          "style": {
+            "icon": "landmark"
+          },
+          "visible": true
+        },
+        {
+          "id": "pametnici",
+          "title": "Паметници",
+          "one": "Паметник",
+          "file": "pametnici.geojson",
+          "geometry": "point",
+          "style": {
+            "icon": "monument"
+          },
+          "visible": true
+        },
+        {
+          "id": "arheologia",
+          "title": "Археология",
+          "one": "Археологически обект",
+          "file": "arheologia.geojson",
+          "geometry": "point",
+          "style": {
+            "icon": "ruins"
+          },
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "faith",
+      "title": "Манастири",
+      "color": "--layer-faith",
+      "host": "temples-sub",
+      "layers": [
+        {
+          "id": "manastiri",
+          "title": "Манастири около София",
+          "one": "Манастир",
+          "file": "manastiri.geojson",
+          "geometry": "point",
+          "style": {
+            "icon": "monastery"
+          },
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "nature",
+      "title": "Паркове и градини",
+      "color": "--layer-nature",
+      "layers": [
+        {
+          "id": "parkove",
+          "title": "Паркове и градини",
+          "one": "Парк или градина",
+          "file": "parkove.geojson",
+          "geometry": "polygon",
+          "style": {
+            "icon": "park",
+            "fillOpacity": 0.28
+          },
+          "visible": true
+        },
+        {
+          "id": "parkove_vhodove",
+          "title": "Входове на паркове",
+          "one": "Вход на парк",
+          "file": "parkove_vhodove.geojson",
+          "geometry": "point",
+          "minZoom": 15.5,
+          "search": false,
+          "style": {
+            "icon": "gate"
+          }
+        }
+      ]
+    },
+    {
+      "id": "info",
+      "title": "Информация за туристи",
+      "color": "--layer-info",
+      "layers": [
+        {
+          "id": "turisticheski_centrove",
+          "title": "Туристически центрове",
+          "one": "Туристически информационен център",
+          "file": "turisticheski_centrove.geojson",
+          "geometry": "point",
+          "style": {
+            "icon": "info"
+          },
+          "visible": true
+        }
+      ]
+    }
+  ],
+  "sites": [
+    { "features": ["arhitektura:6", "muzei:24"], "cadastre": "68134.402.52.1", "marker": [23.3234, 42.69939] },
+    { "features": ["koncertni_zali:2"], "cadastre": "68134.100.123.1" },
+    { "features": ["arhitektura:30"], "cadastre": "68134.100.6.1", "marker": [23.322154, 42.697034] },
+    { "features": ["arhitektura:31"], "cadastre": ["68134.402.181.1", "68134.402.181.2"], "marker": [23.323788, 42.697936] },
+    { "features": ["arhitektura:13"], "cadastre": "68134.100.43.1" },
+    { "features": ["arhitektura:20"], "cadastre": "68134.405.3.4" },
+    { "features": ["arhitektura:24", "galerii:5"], "cadastre": ["68134.405.109.2", "68134.405.109.12", "68134.405.109.13", "68134.405.109.14", "68134.405.109.7", "68134.405.109.5"], "marker": [23.3342026, 42.6961903] },
+    { "features": ["arhitektura:2", "muzei:14"], "cadastre": "68134.100.42.2" },
+    { "features": ["arhitektura:19", "koncertni_zali:5"], "footprint": "arhitektura:19", "marker": [23.319033, 42.685302] },
+    { "features": ["t:1322", "arhitektura:22"], "footprint": "t:1322" },
+    { "features": ["teatri:1", "arhitektura:4"], "model": "national-theatre", "footprint": "teatri:1", "marker": [23.326117, 42.694501] },
+    { "features": ["arheologia:6", "muzei:25"], "underground": true, "website": "https://www.sofiahistorymuseum.bg/bg/obekti/kompleks-serdica" },
+    { "features": ["arheologia:0", "arheologia:4", "arheologia:5", "muzei:7", "muzei:30"], "underground": true },
+    { "features": ["t:2679", "arhitektura:0"] },
+    { "features": ["t:2276", "arhitektura:8"] },
+    { "features": ["t:2757", "arhitektura:10"] },
+    { "features": ["t:2759", "arheologia:7"] },
+    { "features": ["t:1311", "muzei:2"] },
+    { "features": ["arhitektura:28"] },
+    { "features": ["muzei:16"] },
+    { "features": ["t:2678"] },
+    { "features": ["t:2760"] },
+    { "features": ["t:2758"] },
+    { "features": ["arhitektura:9"] },
+    { "features": ["t:1323"] },
+    { "features": ["pametnici:10"] },
+    { "features": ["pametnici:11"] },
+    { "features": ["pametnici:9"] },
+    { "features": ["pametnici:14"] }
+  ],
+  "fields": {
+    "opening_hours": "Работно време",
+    "price_range": "Цени",
+    "seating_capacity": "Места",
+    "district": "Район",
+    "public_transport": "Градски транспорт",
+    "phone": "Телефон",
+    "email": "Имейл",
+    "website": "Сайт",
+    "kind": "Вид",
+    "area": "Площ",
+    "trees": "Дървесни масиви"
+  }
+}

@@ -1,0 +1,99 @@
+import { DEM_TILE_SIZE, intersectsCity, mercX, mercY, sampleTerrarium, smoothUrbanTile } from './terrain-smooth.js?v=6785295';
+
+export const DEM_MAX_ZOOM = 12;
+export const EXAGGERATION = 1.25;
+
+const bitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
+const size = DEM_TILE_SIZE;
+const correctedAt = (z, x, y) => z >= 7 && intersectsCity(z, x, y);
+
+// Запазваме незавършените заявки отделно, за да не ги измести пълен кеш.
+function cacheTiles(load) {
+  const ready = new Map(), pending = new Map();
+  return async (z, x, y) => {
+    const key = `${z}/${x}/${y}`;
+    if (ready.has(key)) {
+      const tile = ready.get(key);
+      ready.delete(key);
+      ready.set(key, tile);
+      return tile;
+    }
+    if (pending.has(key)) return pending.get(key);
+    const request = load(z, x, y).then((tile) => {
+      ready.set(key, tile);
+      if (ready.size > 24) ready.delete(ready.keys().next().value);
+      return tile;
+    }).finally(() => pending.delete(key));
+    pending.set(key, request);
+    return request;
+  };
+}
+
+/** Плочките за релефа, сенчестия релеф и височината на камерата ползват едни и същи кешове. */
+export function createTerrainTiles(createCanvas, { transfer = false } = {}) {
+  let decodeContext;
+  const rawTile = cacheTiles(async (z, x, y) => {
+    const response = await fetch(`https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`);
+    if (!response.ok) throw new Error(`Mapterhorn: HTTP ${response.status}`);
+    return response.arrayBuffer();
+  });
+  const pixelTile = cacheTiles(async (z, x, y) => {
+    const bytes = await rawTile(z, x, y);
+    const bitmap = await createImageBitmap(new Blob([bytes]), bitmapOptions);
+    try {
+      decodeContext ??= createCanvas(size).getContext('2d', { willReadFrequently: true });
+      decodeContext.clearRect(0, 0, size, size);
+      decodeContext.drawImage(bitmap, 0, 0);
+      return decodeContext.getImageData(0, 0, size, size).data;
+    } finally {
+      bitmap.close();
+    }
+  });
+  const correctedTile = cacheTiles(async (z, x, y) => {
+    const neighbours = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) neighbours.push(pixelTile(z, x + dx, y + dy));
+    }
+    return smoothUrbanTile(await Promise.all(neighbours), z, x, y);
+  });
+
+  async function tile(z, x, y) {
+    let pixels;
+    if (correctedAt(z, x, y)) {
+      try {
+        pixels = await correctedTile(z, x, y);
+      } catch (error) {
+        console.warn('Градският релеф остава без корекция:', error);
+      }
+    }
+    if (!pixels && !transfer) return (await rawTile(z, x, y)).slice(0);
+    pixels ??= await pixelTile(z, x, y);
+    const canvas = createCanvas(size);
+    canvas.getContext('2d').putImageData(new ImageData(pixels, size, size), 0, 0);
+    return transfer ? canvas.transferToImageBitmap() : createImageBitmap(canvas, bitmapOptions);
+  }
+
+  async function groundAt([lon, lat]) {
+    const n = 2 ** DEM_MAX_ZOOM;
+    const x = mercX(lon) * n, y = mercY(lat) * n;
+    const tileX = Math.floor(x), tileY = Math.floor(y);
+    const px = (x - tileX) * size, py = (y - tileY) * size;
+    const east = px >= size - 1, south = py >= size - 1;
+    const pixelsOf = (tx, ty) => correctedAt(DEM_MAX_ZOOM, tx, ty)
+      ? correctedTile(DEM_MAX_ZOOM, tx, ty).catch(() => pixelTile(DEM_MAX_ZOOM, tx, ty))
+      : pixelTile(DEM_MAX_ZOOM, tx, ty);
+    const tiles = await Promise.all([
+      pixelsOf(tileX, tileY),
+      east && pixelsOf(tileX + 1, tileY),
+      south && pixelsOf(tileX, tileY + 1),
+      east && south && pixelsOf(tileX + 1, tileY + 1),
+    ]);
+    return EXAGGERATION * sampleTerrarium(px, py, (ix, iy) => {
+      const pixels = tiles[2 * Number(iy === size) + Number(ix === size)];
+      const at = ((iy % size) * size + ix % size) * 4;
+      return pixels.subarray(at, at + 3);
+    });
+  }
+
+  return { tile, groundAt };
+}
