@@ -538,8 +538,7 @@ $('#city-look').addEventListener('change', (e) => {
   chooseCityLook(e.target.checked);
   showCityLook(map, e.target.checked);
 });
-document.querySelectorAll('[data-transit]').forEach((input) => input.addEventListener('change', async () => {
-  dismissIntro();
+async function applyTransit(input) {
   const toggle = (t) => input.dataset.transit === 'live' ? t.toggleLive(input) : t.toggleMode(input.dataset.transit, input);
   if (!input.checked) {
     message($('#transit-load'));
@@ -547,6 +546,11 @@ document.querySelectorAll('[data-transit]').forEach((input) => input.addEventLis
     return;
   }
   await loadToggle(input, async () => toggle(await getTransport()), $('#transit-load'));
+}
+/* Видовете транспорт и живите позиции са включени по подразбиране; зареждат се при първото отваряне на картата. */
+document.querySelectorAll('[data-transit]').forEach((input) => input.addEventListener('change', () => {
+  dismissIntro();
+  applyTransit(input);
 }));
 
 /* ---------- взаимодействие с картата ---------- */
@@ -1050,7 +1054,8 @@ export async function openMap(hash, returning) {
   await mapReady;
   if (request !== selection || $('#stage').inert) return;
   const live = $('[data-transit="live"]');
-  if (live.checked) transport?.toggleLive(live);
+  if (transport) { if (live.checked) transport.toggleLive(live); }
+  else document.querySelectorAll('[data-transit]:checked').forEach(applyTransit);
   if (returning && hash === '#stage') homeView();
   const view = readView(hash, REGION);
   if (view) {
