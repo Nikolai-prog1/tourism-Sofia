@@ -2,7 +2,7 @@
 import { insideRing } from './geom.js';
 import { tr } from './i18n.js';
 import { cityShade } from './city-shade.js';
-import { addCityLook, ROOF } from './city-look.js';
+import { addCityLook, FACADE_SCALE, ROOF } from './city-look.js';
 
 const partPointsByMap = new WeakMap();
 
@@ -42,7 +42,7 @@ export function addCityLayer(map, atlas) {
     attribution: '<a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">' + tr('Сгради © КАИС / АГКК') + '</a>',
   });
   map.addLayer({
-    id: 'context', type: 'fill-extrusion', source: 'kais-buildings', 'source-layer': 'buildings',
+    id: 'context', metadata: { facadePixelsPerMetre: FACADE_SCALE }, type: 'fill-extrusion', source: 'kais-buildings', 'source-layer': 'buildings',
     minzoom: atlas.minzoom,
     // Плътни обеми в един цвят. Улиците и надписите от подложката не прозират през тях.
     // Градският изглед (city-look.js) слага върху тях шарка с прозорци и отделен слой с покривите.

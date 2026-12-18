@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  BAY, ROOF, STOREYS, TONES, baysOf, drawFacade, imageSpec, roofLayer, showCityLook, wallPattern,
+  BAY, FACADE_SCALE, ROOF, STOREYS, TONES, baysOf, drawFacade, imageSpec, roofLayer, showCityLook, wallPattern,
 } from '../web/js/city-look.js';
 import { areaOf, decodeTile, encodeTile, featureRings, lookTile, properties, toneOf } from '../scripts/build_city_look.mjs';
 
@@ -66,34 +66,20 @@ test('частите на една сграда са в един тон', () => 
 });
 
 test('прозорците са с еднакъв размер при всяко приближаване и не подскачат между нивата', () => {
-  const step = wallPattern();
-  assert.equal(step[0], 'step');
-  const names = [step[2], ...step.slice(3).filter((_, i) => i % 2 === 1)];
-  assert.equal(names.length, 9);
-  const powerOfTwo = (n) => Number.isInteger(Math.log2(n));
-  names.forEach((expression, i) => {
-    const tz = 14 + i;
-    assert.equal(Number(JSON.stringify(expression).match(/":(\d+)"/)[1]), tz);
-    for (const kind of [...KINDS, 'other']) {
-      const spec = imageSpec(`city:${kind}:2:${tz}`);
-      // Степени на двойката: иначе MapLibre отмества шарката на всяко ниво.
-      assert.ok(powerOfTwo(spec.width) && powerOfTwo(spec.height), `${kind} ${tz}: ${spec.width}×${spec.height}`);
-      if (tz > 20) {
-        assert.equal(spec.scale, 0, 'отблизо стената е едноцветна');
-        continue;
-      }
-      // На ниво 16 една ос е 4 точки, а 5 етажа са 16 точки; на всяко следващо ниво е двойно.
-      assert.equal(spec.width, 4 * baysOf(kind).length * 2 ** (tz - 16), `${kind} ${tz}`);
-      assert.equal(spec.height, 16 * 2 ** (tz - 16), `${kind} ${tz}`);
-      assert.ok(spec.width * spec.height * 4 <= 128 * 1024, 'по-голяма картинка само пълни видеопаметта');
-    }
-  });
+  assert.ok(!JSON.stringify(wallPattern()).includes('zoom'));
+  const vendor = readFileSync(new URL('../web/vendor/maplibre/maplibre-gl.js', import.meta.url), 'utf8');
+  assert.ok(vendor.includes('facadePixelsPerMetre/I.u_height_factor,1,1]'), 'Запази метричния мащаб при обновяване на MapLibre');
+  for (const kind of [...KINDS, 'other']) {
+    const spec = imageSpec(`city:${kind}:2`);
+    assert.equal(spec.width / FACADE_SCALE, 4 * baysOf(kind).length);
+    assert.equal(spec.height / FACADE_SCALE, 3.2);
+  }
   // 4 точки на ниво 16 са една ос по дължината на стената на ширината на София.
   const metresPerPixel = 40075016.7 * Math.cos(42.69 * Math.PI / 180) / (512 * 2 ** 16);
   assert.ok(Math.abs(4 * metresPerPixel - BAY) < 0.01, String(4 * metresPerPixel));
   assert.equal(imageSpec('atm'), null);
-  assert.equal(imageSpec('city:unknown:7:17').kind, 'other');
-  assert.equal(imageSpec('city:unknown:7:17').tone, 7 % TONES);
+  assert.equal(imageSpec('city:unknown:7').kind, 'other');
+  assert.equal(imageSpec('city:unknown:7').tone, 7 % TONES);
 });
 
 test('прозорците не пресичат ръба на квадрата, затова шарката се снажда без шев', () => {

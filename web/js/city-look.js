@@ -10,23 +10,17 @@
 // (scripts/build_city_look.mjs). Сграда без вид е с гладки стени и плосък покрив: такива са
 // подлезите, подземните обеми и малките парчета по ръба на плочките.
 //
-// Шарката на стената е в метри. MapLibre мащабира шарката на fill-extrusion по цели нива на картата:
-// на ниво z една точка от нея е 2^(16 − z) м по височина и толкова, умножено по 0,878, по дължината
-// на стената (на ширината на София). Затова за всяко ниво има отделна картинка с два пъти повече точки
-// от предишното, и прозорците са с еднакъв размер при всяко приближаване. Страните на картинката са
-// степени на двойката: иначе MapLibre отмества шарката при всяко ниво и прозорците подскачат.
-// MapLibre пази pixelRatio на шарката като цяло число, затова картинката не може да се разтяга.
-// Над ниво 21 тя би станала твърде голяма за видеопаметта: там стените са едноцветни.
+// Локалната поправка в maplibre-gl.js чете metadata.facadePixelsPerMetre.
+// Обратният коефициент за височината превръща единиците на плочката в метри.
+// Двете шарки при преход между нива имат еднакъв мащаб и нулево отместване.
 // Етажите са подравнени по надморската височина, а не по основата на сградата: MapLibre прибавя
 // релефа към височината, преди да сложи шарката.
 export const ROOF = 'context-roof';
 const PREFIX = 'city:';
 const STORAGE = 'sofia-city-look';
 export const TONES = 5;
-const MIN_TZ = 14, MAX_TZ = 22, WINDOWS_MAX_TZ = 20;
-// Една ос на фасадата е 3,51 м (4 точки на ниво 16); шарката е 5 етажа по 3,2 м (16 точки).
-export const BAY = 3.5116, STOREYS = 16, FLOORS = 5;
-const WORK_SCALE = 4; // по-малките картинки са средни от тази на ниво 18
+export const BAY = 3.5116, STOREYS = 3.2, FLOORS = 1;
+export const FACADE_SCALE = 10;
 const ROOF_THICKNESS = 0.45;
 // Керемиди има до 8 етажа и до 1500 м² контур; по-високите и по-големите сгради са с плосък покрив.
 const PITCHED_MAX_HEIGHT = 24, PITCHED_MAX_AREA = 1500;
@@ -88,33 +82,19 @@ export function roofColor() {
       byTone(FLAT)]];
 }
 
-const nameAt = (tz) => ['concat', PREFIX, ['coalesce', ['get', 'kind'], 'other'], ':', ['to-string', tone], ':' + tz];
-
-/** Шарката на стените: отделна картинка за всяко цяло ниво на картата. */
 export function wallPattern() {
-  const step = ['step', ['zoom'], nameAt(MIN_TZ)];
-  for (let tz = MIN_TZ + 1; tz <= MAX_TZ; tz++) step.push(tz, nameAt(tz));
-  return step;
+  return ['concat', PREFIX, ['coalesce', ['get', 'kind'], 'other'], ':', ['to-string', tone]];
 }
 
 /** Осите в един квадрат на шарката: 1 за прозорец на всяка ос, 0 за плътна стена. */
 export const baysOf = (kind) => (KINDS[kind] ?? KINDS.other).bays ?? [1];
 
-/**
- * Каква картинка е нужна за име от wallPattern, или null за чужди имена:
- * { kind, tone, scale, width, height }; scale е точки на метър височина, 0 за едноцветна стена.
- */
 export function imageSpec(id) {
-  const match = /^city:([a-z]+):(\d+):(\d+)$/.exec(id);
+  const match = /^city:([a-z]+):(\d+)$/.exec(id);
   if (!match) return null;
-  const tz = Math.max(MIN_TZ, Math.min(MAX_TZ, Number(match[3])));
   const kind = Object.hasOwn(KINDS, match[1]) ? match[1] : 'other';
   const tone = Number(match[2]) % TONES;
-  // Едноцветната е с размера на тази от ниво 18: по-малка картинка, повторена много пъти, дава точки
-  // от закръглянето в шейдъра на MapLibre.
-  if (tz > WINDOWS_MAX_TZ) return { kind, tone, scale: 0, width: 16 * baysOf(kind).length, height: 64 };
-  const scale = 2 ** (tz - 16);
-  return { kind, tone, scale, width: 4 * baysOf(kind).length * scale, height: STOREYS * scale };
+  return { kind, tone, width: 4 * baysOf(kind).length * FACADE_SCALE, height: STOREYS * FACADE_SCALE };
 }
 
 export function roofLayer(minzoom) {
@@ -179,10 +159,8 @@ export function drawFacade(rect, kind, toneIndex, windows = true) {
   }
 }
 
-/** Картинката за MapLibre: { width, height, data } в RGBA. По-дребните са средни от по-едра. */
-function drawPattern({ kind, tone: toneIndex, scale, width, height }) {
-  const factor = scale ? Math.max(1, WORK_SCALE / scale) : 1;
-  const w = width * factor, h = height * factor;
+/** Картинката за MapLibre: { width, height, data } в RGBA. */
+function drawPattern({ kind, tone: toneIndex, width: w, height: h }) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -191,26 +169,12 @@ function drawPattern({ kind, tone: toneIndex, scale, width, height }) {
   drawFacade((x, y, rw, rh, color) => {
     ctx.fillStyle = color;
     ctx.fillRect(x * sx, y * sy, rw * sx, rh * sy);
-  }, kind, toneIndex, scale > 0);
-  const full = ctx.getImageData(0, 0, w, h).data;
-  if (factor === 1) return { width, height, data: new Uint8Array(full.buffer) };
-  const data = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      for (let c = 0; c < 4; c++) {
-        let sum = 0;
-        for (let j = 0; j < factor; j++) {
-          for (let i = 0; i < factor; i++) sum += full[((y * factor + j) * w + x * factor + i) * 4 + c];
-        }
-        data[(y * width + x) * 4 + c] = Math.round(sum / (factor * factor));
-      }
-    }
-  }
-  return { width, height, data };
+  }, kind, toneIndex);
+  return { width: w, height: h, data: new Uint8Array(ctx.getImageData(0, 0, w, h).data.buffer) };
 }
 
 export function addCityLook(map, minzoom) {
-  // Картинките се рисуват, когато MapLibre ги поиска за плочка: само видовете и нивата, които трябват.
+  // Картинките се рисуват, когато MapLibre ги поиска за плочка: само видовете и тоновете, които трябват.
   map.on('styleimagemissing', ({ id }) => {
     const spec = imageSpec(id);
     if (!spec || map.hasImage(id)) return;
