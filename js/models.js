@@ -1,9 +1,9 @@
 // Архитектурно описание на всеки храм за стилизирания модел (temple.js).
-import { view as boyanaView } from './buildings/boyana.js?v=53e925bc';
-import { view as rotundaView } from './buildings/rotunda.js?v=53e925bc';
-import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=53e925bc';
-import { view as synagogueView } from './buildings/synagogue.js?v=53e925bc';
-import { view as banyaBashiView } from './buildings/banya-bashi.js?v=53e925bc';
+import { view as boyanaView } from './buildings/boyana.js?v=fc886b8c';
+import { view as rotundaView } from './buildings/rotunda.js?v=fc886b8c';
+import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=fc886b8c';
+import { view as synagogueView } from './buildings/synagogue.js?v=fc886b8c';
+import { view as banyaBashiView } from './buildings/banya-bashi.js?v=fc886b8c';
 
 // По-висок изглед към Ротондата, за да се вижда през двора на Президентството.
 export const templeViews = {
@@ -159,45 +159,6 @@ const MODELS = {
     domes: [{ at: [0.08, 0], z: 14.5, r: 5, drum: 5, color: 'green' }],
     towers: [{ at: [-0.4, 0], w: 6, h: 22, top: { shape: 'hemi', color: 'green', r: 2.3, drum: 2 } }],
     apses: [{ at: [0.44, 0], r: 4.5, h: 9, color: 'tile' }],
-  },
-  // „Св. св. Кирил и Методий“
-  2761: {
-    wall: 'cream', wallH: 9, capColor: 'lead',
-    blocks: [
-      { at: [0.05, 0], size: [0.8, 0.38], h: 12, roof: cross(2.5) },
-      { at: [0.08, 0], size: [0.34, 0.9], h: 12, roof: cross(2.5, 'lead', 'v') },
-    ],
-    domes: [{ at: [0.08, 0], z: 13.5, r: 4.3, drum: 4.5, color: 'green' }],
-    towers: [{ at: [-0.4, 0], w: 5, h: 18, top: { shape: 'hemi', color: 'green', r: 1.9, drum: 1.8 } }],
-    apses: [{ at: [0.44, 0], r: 4.2, h: 8, color: 'lead' }],
-  },
-  // Румънската църква „Св. Троица“
-  1310: {
-    wall: 'white', wallH: 8, roof: { type: 'gable', h: 3.5, color: 'lead', inset: 0.86 },
-    domes: [{ at: [0.15, 0], z: 9, r: 2.6, drum: 3.5, color: 'lead' }],
-    towers: [{ at: [-0.4, 0], w: 4, h: 16, top: { shape: 'tent', color: 'lead', h: 4.5 } }],
-    apses: [{ at: [0.45, 0], r: 3.2, h: 7, color: 'lead' }],
-  },
-  // Храм „Св. вмчк. Георги Победоносец“
-  1321: {
-    wall: 'cream', wallH: 6.5, roof: { type: 'gable', h: 3, color: 'tile', inset: 0.9 },
-    domes: [{ at: [0.15, 0], z: 7.5, r: 2, drum: 2.5, color: 'lead' }],
-    towers: [{ at: [-0.42, 0], w: 3, h: 10, top: { shape: 'pyramid', color: 'tile', h: 2.2 } }],
-    apses: [{ at: [0.45, 0], r: 2.4, h: 5.5, color: 'tile' }],
-  },
-  // „Св. Андрей Първозвани“
-  2756: {
-    wall: 'white', wallH: 7, roof: { type: 'gable', h: 3, color: 'tile', inset: 0.88 },
-    domes: [{ at: [0.12, 0], z: 8.5, r: 2.6, drum: 3, color: 'green' }],
-    towers: [{ at: [-0.42, 0], w: 3.6, h: 14, top: { shape: 'hemi', color: 'green', r: 1.5, drum: 1.4 } }],
-    apses: [{ at: [0.45, 0], r: 3, h: 6, color: 'tile' }],
-  },
-  // Храм „Преображение Господне“, Лозенец
-  1324: {
-    wall: 'cream', wallH: 8, roof: { type: 'gable', h: 3.5, color: 'lead', inset: 0.86 },
-    domes: [{ at: [0.2, 0], z: 9.5, r: 3.2, drum: 4, color: 'gold' }],
-    towers: [{ at: [-0.43, 0], w: 4.2, h: 20, top: { shape: 'hemi', color: 'gold', r: 1.7, drum: 1.6 } }],
-    apses: [{ at: [0.45, 0], r: 3.2, h: 7, color: 'lead' }],
   },
   // Боянската църква: малка средновековна, тухла и камък, два обема
   1311: {

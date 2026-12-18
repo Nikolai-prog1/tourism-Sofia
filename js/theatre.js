@@ -1,10 +1,10 @@
 // Народен театър „Иван Вазов“. Мерки в метри от средата на предния
 // ръб на стълбището. +Y сочи към Градската градина, сцената е към −Y.
 import * as THREE from 'three';
-import { ringsAround } from './frame.js?v=53e925bc';
-import { Parts, inscription, lathe, spread } from './buildings/kit.js?v=53e925bc';
-import { balconyDecor, capital, cartouche, chariot, cornerStatues, festoon, frieze, tympanum } from './theatre-sculpture.js?v=53e925bc';
-import { hallRoof, hip, octagon, rearRoof, scales, stageRoof } from './theatre-roofs.js?v=53e925bc';
+import { ringsAround } from './frame.js?v=fc886b8c';
+import { Parts, inscription, lathe, spread } from './buildings/kit.js?v=fc886b8c';
+import { balconyDecor, capital, cartouche, chariot, cornerStatues, festoon, frieze, tympanum } from './theatre-sculpture.js?v=fc886b8c';
+import { hallRoof, hip, octagon, rearRoof, scales, stageRoof } from './theatre-roofs.js?v=fc886b8c';
 
 const AXIS = 50.5;
 export const THEATRE_VIEW = { bearing: 114, pitch: 65, maxZoom: 19 };

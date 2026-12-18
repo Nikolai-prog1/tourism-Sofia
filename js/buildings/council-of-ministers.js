@@ -1,6 +1,6 @@
 // Северната страна на Ларгото между ЦУМ и бул. „Дондуков“. Двете кадастрални части
 // образуват един корпус около отворения двор. Входът с фронтона гледа към площада.
-import { band, bays, building, inscription, outline, spread, window } from './kit.js?v=53e925bc';
+import { band, bays, building, inscription, outline, spread, window } from './kit.js?v=fc886b8c';
 
 const AXIS = -12.3;
 export const view = { bearing: 338, pitch: 54, maxZoom: 17.9 };

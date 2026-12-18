@@ -1,5 +1,5 @@
 // Драгалевски манастир — двете долепени църкви и многоетажното крило с аркади.
-import { buildMonastery } from './monastery-kit.js?v=53e925bc';
+import { buildMonastery } from './monastery-kit.js?v=fc886b8c';
 
 const spec = {
   axis: -13.7,

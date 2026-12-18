@@ -1,10 +1,10 @@
 // Тематичните слоеве (музеи, галерии, маршрути, паркове…) от каталога data/layers.json.
 // Каталогът следва схемата на webgis-kit: групи → слоеве със style, minZoom, search, filter.
-import { lang, tr } from './i18n.js?v=53e925bc';
-import { boundsOf as coordinateBounds, cssVar, metres } from './geom.js?v=53e925bc';
-import { legendIcon, registerIcon } from './icons.js?v=53e925bc';
-import { once, readJSON } from './data.js?v=53e925bc';
-import { createSites } from './sites.js?v=53e925bc';
+import { lang, tr } from './i18n.js?v=fc886b8c';
+import { boundsOf as coordinateBounds, cssVar, metres } from './geom.js?v=fc886b8c';
+import { legendIcon, registerIcon } from './icons.js?v=fc886b8c';
+import { once, readJSON } from './data.js?v=fc886b8c';
+import { createSites } from './sites.js?v=fc886b8c';
 
 // Кой запис към кое място сочи, решава sites.js (по `sites` в data/layers.json).
 let sites;

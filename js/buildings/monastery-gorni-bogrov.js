@@ -1,5 +1,5 @@
 // Горнобогровски манастир „Св. Георги Победоносец“ — параклисът при камъка и дворната порта.
-import { buildMonastery } from './monastery-kit.js?v=53e925bc';
+import { buildMonastery } from './monastery-kit.js?v=fc886b8c';
 
 const spec = {
   axis: 8.0,
