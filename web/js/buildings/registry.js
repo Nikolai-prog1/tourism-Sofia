@@ -56,7 +56,6 @@ export const detailed = {
   'arhitektura:30': () => import('./balkan-palace.js'), // Хотел „София Балкан Палас“
   'arhitektura:31': () => import('./council-of-ministers.js'), // Министерски съвет
   'arhitektura:32': () => import('./presidency.js'), // Президентство
-  'arhitektura:23': () => import('./drawing-school.js'), // Държавно рисувално училище
   'muzei:16': () => import('./nim.js'), // Национален исторически музей
   'arhitektura:16': () => import('./tzum.js'), // ЦУМ
   'arhitektura:15': () => import('./halls.js'), // Централни хали

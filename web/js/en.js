@@ -477,8 +477,6 @@ export default {
   'Проектът на Лазар Парашкеванов възниква през 1921 г. като сграда за управляващата земеделска партия. Сградата впоследствие става дом на Софийската опера и балет.': 'Lazar Parashkevanov’s design dates from 1921 and was meant for the ruling agrarian party. The building later became home to the Sofia Opera and Ballet.',
   'Сградата на Софийската синагога': 'Sofia Synagogue building',
   'Синагогата е завършена през 1909 г. по проект на Фридрих Грюнангер. В архитектурата ѝ има мавритански и византийски елементи.': 'The synagogue was completed in 1909 to a design by Friedrich Grünanger. Its architecture has Moorish and Byzantine elements.',
-  'Сградата на Държавното рисувално училище': 'State School of Drawing',
-  'Държавното рисувално училище е основано през 1896 г. и става Художествена академия през 1921 г. Сградата от 1906–1907 г. е проектирана от Александър Смирнов.': 'The State School of Drawing was founded in 1896 and became the Academy of Art in 1921. The 1906–1907 building was designed by Alexander Smirnov.',
   'Бившата Държавна печатница · „Квадрат 500“': 'Former State Printing House · Kvadrat 500',
   'Сградата на бившата Държавна печатница, проектирана от Фридрих Шванберг, днес е част от Националната галерия „Квадрат 500“.': 'The building of the former State Printing House, designed by Friedrich Schwanberg, is now part of the National Gallery – Kvadrat 500.',
   'Сградата на Синодалната палата': 'Synodal Palace',
