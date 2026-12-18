@@ -1,6 +1,6 @@
 // Обзорната карта гледа на север. Докато основната камера се движи,
 // променяме само червената рамка. При излизане от района местим и фона.
-import { MAP_NAME, tr } from './i18n.js?v=a2d7bf8f';
+import { MAP_NAME, tr } from './i18n.js?v=86d2c6b6';
 
 export function addOverview(map) {
   const box = document.querySelector('#overview');

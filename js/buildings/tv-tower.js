@@ -4,7 +4,7 @@
 // параболични антени, най-отгоре решетъчна мачта с червено-бял връх. Ниска сграда в основата.
 // По снимки 01–05 (01 и 04 дават пропорциите, 05 е отгоре).
 import * as THREE from 'three';
-import { band, building, outline } from './kit.js?v=a2d7bf8f';
+import { band, building, outline } from './kit.js?v=86d2c6b6';
 
 const AXIS = 41.4;
 export const view = { bearing: 230, pitch: 45, maxZoom: 17.4 };

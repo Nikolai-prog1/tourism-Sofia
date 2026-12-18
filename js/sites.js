@@ -14,8 +14,8 @@
 // 'monument', 'temple' или 'design' (параметричен от landmark-designs.js). Редът е и предимството.
 // Подробният има и fallback: параметричният модел, ако файлът на сградата не се зареди.
 // Модулът не зависи от three и от DOM: тестовете са в tests/sites.test.mjs.
-import { architecture, monuments } from './landmark-designs.js?v=a2d7bf8f';
-import { detailed } from './buildings/registry.js?v=a2d7bf8f';
+import { architecture, monuments } from './landmark-designs.js?v=86d2c6b6';
+import { detailed } from './buildings/registry.js?v=86d2c6b6';
 
 export function createSites(catalog, models = {}) {
   const detailedKeys = Object.keys(models.detailed ?? detailed);

@@ -1,6 +1,6 @@
 // Отвори, керамика и каменна пластика на Централната минерална баня.
 import * as THREE from 'three';
-import { band, spread } from './kit.js?v=a2d7bf8f';
+import { band, spread } from './kit.js?v=86d2c6b6';
 
 const disc = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2);
 const diamond = new THREE.CircleGeometry(1, 4).rotateX(-Math.PI / 2);

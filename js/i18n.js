@@ -14,7 +14,7 @@ export const locale = english ? 'en-GB' : 'bg-BG';
 export const MAP_NAME = english
   ? ['coalesce', ...['name:en', 'name:latin', 'name_en', 'name'].map((field) => ['get', field])] : '{name}';
 
-const words = english ? (await import('./en.js?v=a2d7bf8f')).default : {};
+const words = english ? (await import('./en.js?v=86d2c6b6')).default : {};
 
 export const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => values[key] ?? all);
 export const tr = (text, values = {}) => fill(words[text] ?? text, values);

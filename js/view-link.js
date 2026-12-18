@@ -1,5 +1,5 @@
 // Връзката пази камерата. Не променя личния избор на слоеве или живия транспорт.
-import { tr } from './i18n.js?v=a2d7bf8f';
+import { tr } from './i18n.js?v=86d2c6b6';
 
 export function viewHash(map) {
   const { lng, lat } = map.getCenter();

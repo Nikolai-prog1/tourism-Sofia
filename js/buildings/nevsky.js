@@ -15,12 +15,12 @@
 // кулата 33,8 м; арките на камбанарията са от 37,9 м, кръстът ѝ ≈ 47,3 м; върхът на златния
 // купол е 43,1 м, кръстът му ≈ 46,7 м. Детайлите на фасадите са приблизителни.
 import * as THREE from 'three';
-import { Parts, bays, outline } from './kit.js?v=a2d7bf8f';
-import { hip } from '../theatre-roofs.js?v=a2d7bf8f';
-import { metresFrom } from '../frame.js?v=a2d7bf8f';
+import { Parts, bays, outline } from './kit.js?v=86d2c6b6';
+import { hip } from '../theatre-roofs.js?v=86d2c6b6';
+import { metresFrom } from '../frame.js?v=86d2c6b6';
 import {
   along, arcBand, around, barrel, belfry, cross, crownDome, dome, domeBack, drum, place, ring, seams,
-} from './nevsky-domes.js?v=a2d7bf8f';
+} from './nevsky-domes.js?v=86d2c6b6';
 
 const AXIS = -10;
 // Началото на оста: footprint.at на записа в кадастралния атлас. На картата храмовете се
