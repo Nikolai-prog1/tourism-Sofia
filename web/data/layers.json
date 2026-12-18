@@ -165,6 +165,7 @@
       "id": "vitosha",
       "title": "Планина Витоша",
       "color": "--layer-mountain",
+      "area": [[23.1483, 42.437], [23.374, 42.6506]],
       "layers": [
         {
           "id": "varhove",

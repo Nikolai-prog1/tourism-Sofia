@@ -18,9 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "web" / "data" / "layers"
 OSM = ROOT / "scripts" / "vitosha_osm.geojson"
 PEAKS = 15
+# Известни върхове под първите 15, които също са в слоя.
+KNOWN_PEAKS = ("Камен дел", "Копитото")
 
 # В данните и хотели, почивни домове, вили, заслони и служебни сгради са с kind = alpine_hut.
 # Името им казва какво са, затова не са в слоя „Хижи“.
+CLOSED_HUT = "Затворена"
 NOT_A_HUT = re.compile(r"х-л|п\.\s*д\.|^пд\s|поч\.\s*дом|горски дом|вила|обс\.|станция|заслон|здание|база", re.I)
 HUT_PREFIX = re.compile(r"^(стара\s+)?(хижа|х\.|х)\s*", re.I)
 HUT_HEIGHT = re.compile(r"\s*\d{3,4}\s*м$")
@@ -69,12 +72,18 @@ def point(f):
 
 
 def peaks(records, park):
-    """Най-високите върхове в парка по атрибута ele, отгоре надолу."""
+    """Най-високите върхове в парка по атрибута ele, отгоре надолу, и известните от KNOWN_PEAKS."""
     inside = [f for f in records if f["properties"]["class"] == "peak" and f["properties"].get("ele")
               and park.contains(Point(f["geometry"]["coordinates"]))]
     inside.sort(key=lambda f: -f["properties"]["ele"])
+    chosen = inside[:PEAKS]
+    for name in KNOWN_PEAKS:
+        # Копитото е записано два пъти на метър разстояние; взима се по-високият запис.
+        if not any(f["properties"]["name"] == name for f in chosen):
+            chosen.append(next(f for f in inside if f["properties"].get("name") == name))
+    chosen.sort(key=lambda f: -f["properties"]["ele"])
     return [feature(i, {"name": f["properties"]["name"], "ele": round(f["properties"]["ele"])}, point(f))
-            for i, f in enumerate(inside[:PEAKS], 1)]
+            for i, f in enumerate(chosen, 1)]
 
 
 def hut_name(raw):
@@ -85,12 +94,17 @@ def hut_name(raw):
 
 
 def huts(records, park):
-    """Работещите записи alpine_hut в парка, чието име не казва, че са друг вид сграда."""
+    """Записите alpine_hut в парка, чието име не казва, че са друг вид сграда.
+
+    Затворените (is_closed при facility_status = closed) остават с closed и състояние „Затворена“;
+    на картата знакът им е червен. Разрушените (ruined) не са в слоя.
+    """
     out, seen = [], []
     for f in sorted(records, key=lambda f: f["id"]):
         p = f["properties"]
         raw = p.get("name") or ""
-        if (p["kind"] != "alpine_hut" or p["is_closed"] or not raw or NOT_A_HUT.search(raw)
+        closed = p["is_closed"] and p["facility_status"] == "closed"
+        if (p["kind"] != "alpine_hut" or (p["is_closed"] and not closed) or not raw or NOT_A_HUT.search(raw)
                 or not park.contains(Point(f["geometry"]["coordinates"]))):
             continue
         name, at = hut_name(raw), point(f)
@@ -99,10 +113,14 @@ def huts(records, park):
         seen.append((name, at["coordinates"]))
         out.append({
             "name": name, "ele": round(p["elevation_m"]), "approx": p["elevation_approximate"] or None,
-            "status": "В ремонт" if re.search(r"Състояние:\s*В ремонт", p.get("description", "")) else None,
+            "status": CLOSED_HUT if closed
+            else "В ремонт" if re.search(r"Състояние:\s*В ремонт", p.get("description", "")) else None,
+            "closed": closed or None,
             "phone": p.get("phone"), "website": p.get("website"), "geometry": at,
         })
-    out.sort(key=lambda h: h["name"])
+    # По име, затворените след работещите: така номерата (и връзките #obekt-hizhi-N) на работещите
+    # не се местят, когато се добави затворена хижа.
+    out.sort(key=lambda h: (bool(h["closed"]), h["name"]))
     return [feature(i, {k: v for k, v in h.items() if k != "geometry"}, h["geometry"]) for i, h in enumerate(out, 1)]
 
 

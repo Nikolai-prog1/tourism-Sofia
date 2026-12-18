@@ -10,7 +10,7 @@
 // needle е заявката, вече минала през norm.
 import { lang, tr } from './i18n.js';
 import { FAITH } from './details.js';
-import { iconOf, isUnderground, norm } from './layers.js';
+import { colorOf, iconOf, isClosed, isUnderground, norm } from './layers.js';
 
 const words = { temple: tr('храм'), scan: tr('3d сканиране') }; // думи, по които се търси освен името
 const byName = (a, b) => a.name.localeCompare(b.name, lang);
@@ -36,11 +36,12 @@ export function createFinder({ themes, colors, photoOf, open }) {
   function poi(l, f) {
     const p = f.properties;
     const key = `${l.id}:${f.id}`;
-    const location = p.address || p.district || p.kind || (p.ele && `${p.approx ? '≈ ' : ''}${tr('{n} м', { n: p.ele })}`);
+    const place = p.address || p.district || p.kind || (p.ele && `${p.approx ? '≈ ' : ''}${tr('{n} м', { n: p.ele })}`);
+    const location = isClosed(f) && p.status ? [p.status, place].filter(Boolean).join(' · ') : place;
     const route = p.route_name && `${tr('Спирка {n}', p)} · ${p.route_name}`;
     return {
       key, text: p.name || tr('Спирка {n}', p), subtitle: isUnderground(l, f) ? tr('Подземен обект') : route || location,
-      icon: iconOf(l, f), color: l.group.hex, photo: photoOf(key), pick: () => open.poi(l, f),
+      icon: iconOf(l, f), color: colorOf(l, f), photo: photoOf(key), pick: () => open.poi(l, f),
     };
   }
 

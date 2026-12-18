@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 const web = new URL('../web/', import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, web), 'utf8'));
 globalThis.fetch = async (url) => ({ ok: true, json: async () => read(String(url)) });
-globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#123456' });
+globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => name === '--layer-closed' ? '#c62828' : '#123456' });
 globalThis.document ??= { documentElement: {} };
 
 const { addThemeLayer, anchorOf, applyThemes, layerOfHit, loadThemes, middleOf } = await import('../web/js/layers.js');
@@ -21,14 +21,16 @@ const finder = createFinder({ themes, colors: { faith: {}, scan: '' }, photoOf: 
 const card = (l, f) => poiCard(l, f, { fields: themes.catalog.fields, at: anchorOf(f) });
 const fact = (c, label) => c.facts.find(([name]) => name === label)?.[1];
 
-test('петнайсетте най-високи върха са подредени от Черни връх надолу', () => {
+test('петнайсетте най-високи върха и Камен дел и Копитото са подредени от Черни връх надолу', () => {
   const heights = varhove.data.features.map((f) => f.properties.ele);
-  assert.equal(heights.length, 15);
+  assert.equal(heights.length, 17);
   assert.deepEqual(heights, [...heights].sort((a, b) => b - a));
+  const names = varhove.data.features.map((f) => f.properties.name);
+  assert.deepEqual(names.slice(-2), ['Камен дел', 'Копитото']);
   const items = finder.layer(index, varhove);
   assert.equal(items[0].text, 'Черни връх');
   assert.equal(items[0].subtitle, '2290 м');
-  assert.equal(items.length, 15);
+  assert.equal(items.length, 17);
 });
 
 test('в хижите няма хотели, почивни домове, заслони и повторени записи', () => {
@@ -37,6 +39,30 @@ test('в хижите няма хотели, почивни домове, зас
   assert.equal(new Set(names).size, names.length);
   for (const name of names) assert.match(name, /^Хижа (на|„)/);
   for (const name of names) assert.doesNotMatch(name, /заслон|х-л|п\.д|дом |станция|\d{3}/i);
+});
+
+test('затворената хижа е червена и в картата ѝ пише „Затворена“', () => {
+  const closed = hizhi.data.features.filter((f) => f.properties.closed);
+  assert.deepEqual(closed.map((f) => f.properties.name), ['Хижа „Средец“']);
+  const [sredets] = closed;
+  assert.equal(fact(card(hizhi, sredets), 'Състояние'), 'Затворена');
+  const item = finder.layer(index, hizhi).find((x) => x.key === `hizhi:${sredets.id}`);
+  assert.match(item.subtitle, /^Затворена · /);
+  assert.equal(item.color, '#c62828');
+  // Работещите хижи пазят номерата си: затворените са след тях.
+  assert.equal(sredets.id, hizhi.data.features.length);
+
+  const images = [];
+  const layers = [];
+  const map = {
+    getSource: () => null, addSource() {}, addLayer: (layer) => layers.push(layer),
+    // Знаците не се рисуват в Node: записваме само кои са поискани.
+    hasImage: (id) => images.push(id) > 0,
+  };
+  addThemeLayer(map, hizhi, { atlas: { refs: {}, footprints: [] }, labelColor: '#000', halo: '#fff' });
+  assert.ok(images.includes('poi-hizhi-closed'));
+  const icon = layers.find((layer) => layer.id === 'th-hizhi-pt').layout['icon-image'];
+  assert.deepEqual(icon, ['case', ['==', ['get', 'closed'], true], 'poi-hizhi-closed', 'poi-hizhi']);
 });
 
 test('приблизителната кота на хижа е отбелязана', () => {

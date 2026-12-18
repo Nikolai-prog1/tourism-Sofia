@@ -23,13 +23,16 @@ def main():
     lists = {}
     theatre = None
     fields = ("name", "address", "district", "kind", "n", "route_name", "ele", "approx")
+    # Затворената хижа или спрян лифт се вижда и в списъка: червен знак и състоянието в подзаглавието.
+    closed = ("closed", "status")
     for group in catalog["groups"]:
         for layer in group["layers"]:
             if layer.get("search") is False:
                 continue
             features = read("layers/" + layer["file"])["features"]
             lists[layer["id"]] = [
-                {"id": f["id"], "properties": {k: f["properties"][k] for k in fields if k in f["properties"]}}
+                {"id": f["id"], "properties": {k: f["properties"][k] for k in fields + (closed if f["properties"].get("closed") else ())
+                                               if k in f["properties"]}}
                 for f in features
                 if f["properties"].get("name") and not f["properties"].get("line") and not f["properties"].get("unnamed")
             ]

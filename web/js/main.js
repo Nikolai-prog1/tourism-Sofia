@@ -477,6 +477,19 @@ async function loadCityContext(input) {
   }
 }
 
+/** Група с `area` (Витоша) е далеч от центъра: при включване картата отлита до нея, ако е другаде. */
+function showArea(g) {
+  if (!g.area || state.poi || state.selected >= 0) return;
+  const [[w, s], [e, n]] = g.area;
+  const { lng, lat } = map.getCenter();
+  if (lng > w && lng < e && lat > s && lat < n) return;
+  // На телефон панелът е отдолу: планината се побира във видимата ивица над него.
+  const side = $('#layers').hidden ? null : $('#layers').getBoundingClientRect();
+  const left = !side || compact.matches ? 24 : side.right + 20;
+  const bottom = side && compact.matches ? Math.max(30, innerHeight - side.top + 12) : 30;
+  flight.to({ bounds: g.area, bearing: 0, pitch: 55 }, { padding: { left, top: 85, right: 30, bottom } });
+}
+
 async function toggleTheme(l) {
   dismissIntro();
   if (l.input.checked) {
@@ -488,6 +501,7 @@ async function toggleTheme(l) {
       TH.addThemeLayer(map, l, { atlas, beforeId: map.getLayer('context') ? 'context' : 'temple-hit', labelColor: C.label, halo: C.halo });
       placeModels.addLayer(l, atlas);
       themes.on.add(l.id);
+      showArea(l.group);
     }, l.message);
   }
   if (!l.input.checked) {
