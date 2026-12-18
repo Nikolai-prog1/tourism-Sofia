@@ -1,6 +1,6 @@
 // Народно събрание (арх. Константин Йованович, 1884). Главната фасада гледа към
 // пл. „Народно събрание“ (−Y в собствената ос). Мерки по кадастралния контур и по снимки.
-import { band, bays, building, inscription, outline, window } from './kit.js?v=6a18c995';
+import { band, bays, building, inscription, outline, window } from './kit.js?v=c4731503';
 
 const AXIS = -24.5;
 export const view = { bearing: 26, pitch: 62, maxZoom: 18.9 };

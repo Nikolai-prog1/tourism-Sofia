@@ -6,10 +6,10 @@
 //   lists.attach(ред, брой, (index) => обекти) добавя брояч, който разгъва списъка
 //   lists.refresh() преначертава отворените списъци (смяна на маршрут)
 //   lists.sections(кутия, групи) показва групите от finder.sections
-import { tr } from './i18n.js?v=6a18c995';
-import { legendIcon } from './icons.js?v=6a18c995';
-import { keyEl } from './layers.js?v=6a18c995';
-import { setPhotoSource } from './photos.js?v=6a18c995';
+import { tr } from './i18n.js?v=c4731503';
+import { legendIcon } from './icons.js?v=c4731503';
+import { keyEl } from './layers.js?v=c4731503';
+import { setPhotoSource } from './photos.js?v=c4731503';
 
 const PREVIEW = 5;
 

@@ -1,7 +1,8 @@
 // Кадастърът се зарежда на векторни плочки от КАИС, по видимия обхват на картата.
-import { insideRing } from './geom.js?v=6a18c995';
-import { tr } from './i18n.js?v=6a18c995';
-import { cityShade } from './city-shade.js?v=6a18c995';
+import { insideRing } from './geom.js?v=c4731503';
+import { tr } from './i18n.js?v=c4731503';
+import { cityShade } from './city-shade.js?v=c4731503';
+import { addCityLook, ROOF } from './city-look.js?v=c4731503';
 
 const partPointsByMap = new WeakMap();
 
@@ -44,6 +45,7 @@ export function addCityLayer(map, atlas) {
     id: 'context', type: 'fill-extrusion', source: 'kais-buildings', 'source-layer': 'buildings',
     minzoom: atlas.minzoom,
     // Плътни обеми в един цвят. Улиците и надписите от подложката не прозират през тях.
+    // Градският изглед (city-look.js) слага върху тях шарка с прозорци и отделен слой с покривите.
     paint: {
       'fill-extrusion-height': ['get', 'h'],
       'fill-extrusion-color': '#EFEFEE',
@@ -51,6 +53,7 @@ export function addCityLayer(map, atlas) {
       'fill-extrusion-vertical-gradient': true,
     },
   });
+  addCityLook(map, atlas.minzoom);
   map.addLayer(cityShade(map, atlas.minzoom), 'models-3d');
 }
 
@@ -70,5 +73,5 @@ export function omitModeledBuildings(map, ids, locations = []) {
   const filters = [];
   if (ids.length) filters.push(['!', ['in', ['coalesce', ['get', 'model'], 0], ['literal', ids]]]);
   if (locations.length) filters.push(['!=', ['distance', { type: 'MultiPoint', coordinates: locations }], 0]);
-  map.setFilter('context', filters.length ? ['all', ...filters] : null);
+  for (const id of ['context', ROOF]) if (map.getLayer(id)) map.setFilter(id, filters.length ? ['all', ...filters] : null);
 }
