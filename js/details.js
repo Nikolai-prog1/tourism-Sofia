@@ -8,8 +8,8 @@
 //   poiCamera({ geometry, footprint, at, view, line, route, zoom, bearing }) → { fly } или { fit, options }
 //
 // Редовете на facts са [етикет, стойност, { wide, figure }]; празна стойност не се показва.
-import { fill, locale, tr } from './i18n.js?v=c4731503';
-import { boundsOf, fromCenter, metres } from './geom.js?v=c4731503';
+import { fill, locale, tr } from './i18n.js?v=b7dd7b00';
+import { boundsOf, fromCenter, metres } from './geom.js?v=b7dd7b00';
 
 export const FAITH = { orthodox: tr('Православен храм'), catholic: tr('Католически храм'), islam: tr('Джамия'), jewish: tr('Синагога') };
 const METHOD = {

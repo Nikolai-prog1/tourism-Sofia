@@ -1,8 +1,8 @@
 // Кадастърът се зарежда на векторни плочки от КАИС, по видимия обхват на картата.
-import { insideRing } from './geom.js?v=c4731503';
-import { tr } from './i18n.js?v=c4731503';
-import { cityShade } from './city-shade.js?v=c4731503';
-import { addCityLook, ROOF } from './city-look.js?v=c4731503';
+import { insideRing } from './geom.js?v=b7dd7b00';
+import { tr } from './i18n.js?v=b7dd7b00';
+import { cityShade } from './city-shade.js?v=b7dd7b00';
+import { addCityLook, FACADE_SCALE, ROOF } from './city-look.js?v=b7dd7b00';
 
 const partPointsByMap = new WeakMap();
 
@@ -42,7 +42,7 @@ export function addCityLayer(map, atlas) {
     attribution: '<a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">' + tr('Сгради © КАИС / АГКК') + '</a>',
   });
   map.addLayer({
-    id: 'context', type: 'fill-extrusion', source: 'kais-buildings', 'source-layer': 'buildings',
+    id: 'context', metadata: { facadePixelsPerMetre: FACADE_SCALE }, type: 'fill-extrusion', source: 'kais-buildings', 'source-layer': 'buildings',
     minzoom: atlas.minzoom,
     // Плътни обеми в един цвят. Улиците и надписите от подложката не прозират през тях.
     // Градският изглед (city-look.js) слага върху тях шарка с прозорци и отделен слой с покривите.

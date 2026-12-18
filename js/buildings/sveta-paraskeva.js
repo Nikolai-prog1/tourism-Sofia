@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { metresFrom, ringsAround } from '../frame.js?v=c4731503';
-import { Parts, band, lathe, spread } from './kit.js?v=c4731503';
+import { metresFrom, ringsAround } from '../frame.js?v=b7dd7b00';
+import { Parts, band, lathe, spread } from './kit.js?v=b7dd7b00';
 
 // Контур 27. Оста върви от западния портик към средната апсида.
 // Мерките са от плана и разреза на Антон Торньов и от снимки на построения храм.

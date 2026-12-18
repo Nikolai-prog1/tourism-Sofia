@@ -1,8 +1,8 @@
 // Източното крило на южната сграда на Ларгото. Планът оставя двора на Ротондата отворен.
 import * as THREE from 'three';
-import { Parts, band, bays, inscription, localPlan, outline, spread, window } from './kit.js?v=c4731503';
-import { arcBand, archPoints } from './nevsky-domes.js?v=c4731503';
-import { flag, masonry, pane } from './party-house-parts.js?v=c4731503';
+import { Parts, band, bays, inscription, localPlan, outline, spread, window } from './kit.js?v=b7dd7b00';
+import { arcBand, archPoints } from './nevsky-domes.js?v=b7dd7b00';
+import { flag, masonry, pane } from './party-house-parts.js?v=b7dd7b00';
 
 const AXIS = -12.8;
 const BASE = 7.24;

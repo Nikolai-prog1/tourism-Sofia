@@ -1,5 +1,5 @@
 // Западното крило на южната сграда на Ларгото. Главната фасада е към пл. „Света Неделя“.
-import { band, bays, building, outline, spread, window } from './kit.js?v=c4731503';
+import { band, bays, building, outline, spread, window } from './kit.js?v=b7dd7b00';
 
 const AXIS = -12.8;
 export const view = { bearing: 100, pitch: 52, maxZoom: 18.1 };
