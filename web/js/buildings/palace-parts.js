@@ -11,7 +11,9 @@ const ball = new THREE.SphereGeometry(1, 10, 7);
 const bead = new THREE.SphereGeometry(1, 6, 4);
 const ring = new THREE.TorusGeometry(1, 0.16, 5, 18).rotateX(Math.PI / 2);
 const hoop = new THREE.TorusGeometry(1, 0.12, 4, 12).rotateX(Math.PI / 2);
+const collar = new THREE.TorusGeometry(1, 0.2, 5, 14);
 const disk = new THREE.CylinderGeometry(1, 1, 1, 18);
+const cube = new THREE.BoxGeometry(1, 1, 1);
 const baluster = lathe([[0.1, 0], [0.1, 0.06], [0.07, 0.1], [0.06, 0.2], [0.11, 0.42], [0.08, 0.6],
   [0.045, 0.72], [0.07, 0.8], [0.1, 0.84], [0.1, 0.9]], 7);
 const pot = lathe([[0.15, 0], [0.15, 0.08], [0.12, 0.12], [0.12, 0.62], [0.1, 0.72], [0.14, 0.82],
@@ -38,7 +40,6 @@ const quarter = profileSolid([[0, 0], ...Array.from({ length: 9 }, (_, i) => {
 /** Конзола с ширина w по стената, излизане d и височина h; горната страна е на z + h. */
 export function bracket(f, mat, u, o, z, w, d, h) {
   f.shape(mat, scroll, u, o, z, [w, d, h]);
-  f.shape(mat, bead, u, o + d * 0.16, z + h * 0.1, [w * 0.55, d * 0.12, h * 0.1]);
 }
 
 /** Хоризонтален пояс по цялата стена, удължен с излизането си в двата края (за ъглите). */
@@ -46,23 +47,21 @@ export function ledge(f, mat, z, h, out, from = 0, to = f.length) {
   f.box(mat, (from + to) / 2, out / 2, z, to - from + 2 * out, out, h);
 }
 
-function cut(spans, a, b) {
+export function cut(spans, a, b) {
   return spans.flatMap(([s, e]) => (b <= s || a >= e ? [[s, e]] : [[s, a], [b, e]].filter(([p, q]) => q - p > 0.04)));
 }
 
 /**
- * Рустика: редове с тъмни фуги между z0 и z1, без отворите holes [[u0, u1, z0, z1]].
- * Редовете излизат на out пред стената; фугата е тъмна лента в равнината ѝ.
+ * Рустика: редове между z0 и z1, без отворите holes [[u0, u1, z0, z1]]. Зад редовете е тъмна плоча,
+ * която се вижда във фугите между тях.
  */
 export function rustic(f, z0, z1, holes = [], { from = 0, to = f.length, step = 0.46, out = 0.05 } = {}) {
+  f.box('groove', (from + to) / 2, 0.01, z0, to - from, 0.02, z1 - z0);
   for (let z = z0; z < z1 - 0.12; z += step) {
     const top = Math.min(z + step, z1);
     let spans = [[from, to]];
     for (const [a, b, c, d] of holes) if (c < top && d > z) spans = cut(spans, a, b);
-    for (const [a, b] of spans) {
-      f.box('wall', (a + b) / 2, out / 2, z + 0.03, b - a, out, top - z - 0.06);
-      if (top < z1 - 0.01) f.box('groove', (a + b) / 2, 0.008, top - 0.045, b - a, 0.016, 0.09);
-    }
+    for (const [a, b] of spans) f.box('wall', (a + b) / 2, 0.02 + out / 2, z + 0.035, b - a, out, top - z - 0.07);
   }
 }
 
@@ -89,7 +88,7 @@ export function capital(f, u, o, z, w) {
 export function pilaster(f, u, z0, z1, w, { o = 0, d = 0.12, fluted = false } = {}) {
   f.box('trim', u, o + (d + 0.05) / 2, z0, w + 0.12, d + 0.05, 0.24);
   f.box('trim', u, o + d / 2, z0 + 0.24, w, d, z1 - z0 - 0.62);
-  if (fluted) for (const k of [-0.25, 0, 0.25]) f.box('shade', u + k * w, o + d + 0.004, z0 + 0.5, 0.04, 0.008, z1 - z0 - 1.1);
+  if (fluted) for (const k of [-0.25, 0, 0.25]) f.box('groove', u + k * w, o + d + 0.004, z0 + 0.5, 0.04, 0.008, z1 - z0 - 1.1);
   capital(f, u, o + d - 0.12, z1 - 0.38, w);
 }
 
@@ -122,8 +121,8 @@ export function opening(f, u, z, w, h, { top = 'flat', arch = false, apron = fal
   }
   const zt = z + h + fr;
   if (top === 'key') {
-    f.box(frame, u, o + 0.1, zt - 0.06, 0.22, 0.2, 0.3);
-    f.box(frame, u, o + 0.12, zt + 0.14, w + 0.5, 0.24, 0.09);
+    f.box(frame, u, o + 0.1, zt - 0.08, 0.24, 0.2, 0.34);
+    f.box(frame, u, o + 0.14, zt + 0.2, 0.34, 0.28, 0.08);
   } else if (top) {
     for (const s of sides) bracket(f, frame, u + s * (w / 2 + 0.2), o, zt - 0.36, 0.13, 0.22, 0.4);
     f.box(frame, u, o + 0.03, zt, w + 0.3, 0.06, 0.08);
@@ -132,8 +131,8 @@ export function opening(f, u, z, w, h, { top = 'flat', arch = false, apron = fal
       f.gable(frame, u, zt + 0.18, w + 0.72, 0.52, o, 0.2);
       f.gable('wall', u, zt + 0.27, w + 0.22, 0.3, o + 0.2, 0.02);
     } else if (top === 'seg') {
-      f.segment(frame, u, zt + 0.18, w + 0.72, 0.06, 0.4, o, 0.2);
-      f.segment('wall', u, zt + 0.26, w + 0.26, 0.02, 0.22, o + 0.2, 0.02);
+      f.segment(frame, u, zt + 0.18, w + 0.72, 0.46, 0.4, o, 0.2);
+      f.segment('wall', u, zt + 0.26, w + 0.26, 0.24, 0.22, o + 0.2, 0.02);
     }
   }
 }
@@ -285,8 +284,8 @@ export function lucarne(f, u, of, z, w, h, depth = 1.6) {
     f.shape('stone', quarter, u + s * (w / 2 + 0.06), of + 0.04, z + 0.06, [0.12, 0.1, 0.5]);
   }
   f.box('stone', u, of + 0.12, z + h - 0.52, w + 0.2, 0.24, 0.14);
-  f.segment('stone', u, z + h - 0.38, w + 0.36, 0.05, 0.34, of, 0.26);
-  f.segment('slate', u, z + h - 0.33, w + 0.05, 0.02, 0.2, of + 0.26, 0.02);
+  f.segment('stone', u, z + h - 0.38, w + 0.36, 0.39, 0.34, of, 0.26);
+  f.segment('slate', u, z + h - 0.33, w + 0.05, 0.22, 0.2, of + 0.26, 0.02);
   f.shape('stone', bead, u, of + 0.3, z + h - 0.12, [0.12, 0.08, 0.14]);
 }
 
@@ -405,14 +404,14 @@ export function spire(P, x, y, z, h, mat = 'tin') {
 export function beam(P, mat, a, b, w, h) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.clone().normalize());
-  P.add(mat, new THREE.BoxGeometry(1, 1, 1), new THREE.Matrix4().compose(A.lerp(B, 0.5), q, new THREE.Vector3(d.length(), w, h)));
+  P.add(mat, cube, new THREE.Matrix4().compose(A.lerp(B, 0.5), q, new THREE.Vector3(d.length(), w, h)));
 }
 
 /** Чугунена колона с база и капител (портикът на входа). */
 export function ironColumn(f, u, o, z, h, r = 0.09) {
   f.box('iron', u, o, z, r * 3.6, r * 3.6, 0.3);
   f.column('iron', u, o, z + 0.3, r, h - 0.6);
-  f.shape('iron', ring, u, o, z + 0.5, [r * 1.4, r * 1.4, r * 1.4]);
+  f.shape('iron', collar, u, o, z + 0.5, [r * 1.4, r * 1.4, r * 1.4]);
   f.shape('iron', ball, u, o, z + h - 0.3, [r * 1.8, r * 1.8, r * 1.2]);
   f.box('iron', u, o, z + h - 0.12, r * 3.8, r * 3.8, 0.12);
 }
