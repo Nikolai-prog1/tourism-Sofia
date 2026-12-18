@@ -25,8 +25,8 @@ const atlas = read('data/city/manifest.json');
 test('избраните обекти със снимки и спирките им остават без 3D модел', () => {
   const modelSet = createPlaces(themes, metresFrom([23.3225, 42.6965]), () => null);
   for (const [layerId, ids] of [
-    ['koncertni_zali', [0]], ['arheologia', [1, 2, 3]],
-    ['pametnici', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17]],
+    ['arheologia', [1, 2, 3]],
+    ['pametnici', [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 17]],
   ]) {
     const layer = themes.byId[layerId];
     const { features } = read(`data/layers/${layer.file}`);

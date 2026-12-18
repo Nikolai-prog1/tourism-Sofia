@@ -45,7 +45,7 @@ test('камерата към храм: по-голяма и по-висока �
 });
 
 test('обект: полетата от каталога и контактите', () => {
-  const l = layer('koncertni_zali'), f = feature(l, 0);
+  const l = layer('teatri'), f = feature(l, 3);
   const card = poiCard(l, f, { fields: catalog.fields, at: f.geometry.coordinates });
   assert.equal(card.kind, l.one);
   assert.equal(card.name, f.properties.name);

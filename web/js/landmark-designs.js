@@ -2,7 +2,6 @@
 const classical = { roof: 'hip', stone: '#e5d6bc', trim: '#f0e5cf', cover: '#64736d', bays: 4.1, floors: 3 };
 const revival = { ...classical, arches: true, roofs: 'wings', stone: '#dfbd91', cover: '#8f5645', bands: true };
 const civic = { ...classical, roof: 'flat', stone: '#c5bbaa', trim: '#e4dac7', pilasters: true, bays: 3.9 };
-const hall = { form: 'hall', stone: '#c3c4b8', trim: '#deded1', cover: '#646d71', floors: 1, bays: 6.3 };
 
 export const architecture = {
   'arhitektura:2': { ...revival, face: 188, h: 8.6, floors: 1, form: 'nine-domes', stone: '#ba9b79', trim: '#e4c9a1', cover: '#5d696d' },
@@ -17,7 +16,6 @@ export const architecture = {
   'arhitektura:15': { ...revival, face: 103, h: 9.8, floors: 2, clock: true, central: true, form: 'market', entry: [0, 0.25],
     stone: '#ded3bb', trim: '#e5c4a4', cover: '#975f49', bays: 5.2 },
   'arhitektura:16': { ...civic, face: 263, h: 24, floors: 6, portico: 9, stone: '#c8bca7', arches: true, canopy: true },
-  'arhitektura:17': { ...revival, face: 344, h: 16, floors: 3, stone: '#bd7759', trim: '#e5c290', gable: true, central: true, tileTrim: true },
   'arhitektura:18': { ...classical, face: 206, h: 10.1, floors: 2, stone: '#e9e3d5', trim: '#f2eadc',
     cover: '#836259', gable: true, stairs: true, central: true, pavilions: true, flags: true },
   'arhitektura:19': { face: 8, h: 35, form: 'ndk' },
@@ -39,7 +37,6 @@ export const architecture = {
   'muzei:19': { ...revival, face: 283, h: 8.8, floors: 2, stone: '#d9c6a8', central: true, gable: true },
   'muzei:26': { ...revival, face: 253, h: 10.5, floors: 2, stone: '#a75d49', trim: '#d9b88c', form: 'foundry' },
   'galerii:8': { ...classical, face: 308, h: 10, floors: 2, stone: '#e0cfb7', central: true, gable: true, porch: true },
-  'koncertni_zali:7': { ...hall, face: 51, h: 13, roof: 'vault', stone: '#c1c7c3', cover: '#7b8a8b' },
   'teatri:2': { ...classical, face: 83, h: 15, floors: 3, form: 'mansard', central: true, portico: 4, stone: '#ead5ae' },
   'teatri:7': { ...civic, face: 278, h: 13, floors: 2, stone: '#ad8d71', canopy: true, size: [41, 28] },
   'marshruti:59': { ...civic, face: 345, h: 24, floors: 5, portico: 4, stone: '#d3c4ac' },
@@ -49,7 +46,6 @@ const bronze = '#575047';
 const granite = '#b3aaa0';
 export const monuments = {
   'pametnici:1': { face: 265, form: 'seated', width: 6.2, base: 1.8, height: 2.8, figures: 2, figure: bronze },
-  'pametnici:2': { face: 46, form: 'obelisk', width: 7.1, base: 2.8, height: 7.6, stone: '#cbc1af' },
   'pametnici:3': { face: 213, form: 'bench', width: 3.6, base: 0.25, height: 1.25, figures: 2, figure: bronze },
   'pametnici:4': { face: 0, form: 'doctor', width: 6.5, base: 1.0, height: 5.2, stone: '#c9bdab' },
   'pametnici:5': { face: 311, form: 'cleric', width: 2.7, base: 1.8, height: 2.5, figure: bronze, stone: granite },
@@ -60,9 +56,7 @@ export const monuments = {
   'pametnici:10': { face: 4, form: 'rider', width: 7.3, base: 8.1, height: 4.8, figure: bronze, stone: '#b5a796' },
   'pametnici:11': { face: 260, form: 'tomb', width: 8.2, base: 1.05, height: 1.6, figure: bronze, stone: '#ded2bc' },
   'pametnici:12': { face: 203, form: 'obelisk', width: 6.1, base: 3.0, height: 9.6, stone: '#cfb897', medallion: true },
-  'pametnici:13': { face: 268, form: 'plinth', width: 15.6, base: 9.1, height: 0, stone: '#9a9490' },
   'pametnici:14': { face: 89, form: 'sofia', width: 5.7, base: 15.8, height: 7.7, figure: '#534536', stone: '#8d7964' },
-  'pametnici:15': { face: 221, form: 'bust', width: 2.4, base: 1.75, height: 1.2, figure: bronze },
   'pametnici:16': { face: 236, form: 'figure', width: 2.5, base: 1.15, height: 2.5, figure: '#525b57' },
   'pametnici:17': { face: 47, form: 'figure', width: 3.2, base: 2.1, height: 2.8, figure: bronze },
 };

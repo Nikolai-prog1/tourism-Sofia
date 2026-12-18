@@ -30,7 +30,6 @@ test('главният запис е първият в `sites`', () => {
 test('моделът идва от мястото', () => {
   assert.equal(model('arhitektura:0'), 'detailed:t:2679'); // Баня Баши
   assert.equal(model('muzei:2'), 'detailed:t:1311'); // Боянската църква
-  assert.equal(model('koncertni_zali:5'), 'detailed:arhitektura:19'); // зала в НДК
 });
 
 test('подробният модел има резервен параметричен', () => {

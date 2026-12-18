@@ -14,12 +14,11 @@ export const ALWAYS_KEYS = new Set([
   'teatri:1', // Народен театър „Иван Вазов“
   'galerii:5', 'galerii:6', // „Квадрат 500“ и „Двореца“
   'muzei:2', 'muzei:16', // Боянската църква и НИМ
-  'koncertni_zali:5', // НДК
   'arheologia:7', // Ротондата „Св. Георги“
 ]);
 // В тези слоеве останалите обекти са само точки с изскачащ прозорец.
-const POINTS_ONLY = new Set(['muzei', 'galerii', 'teatri', 'koncertni_zali', 'varhove', 'hizhi']);
-const PHOTO_ONLY = new Set(['koncertni_zali:0', 'arheologia:1', 'arheologia:2', 'arheologia:3']);
+const POINTS_ONLY = new Set(['muzei', 'galerii', 'teatri', 'varhove', 'hizhi']);
+const PHOTO_ONLY = new Set(['arheologia:1', 'arheologia:2', 'arheologia:3']);
 
 const designs = {
   museum: { size: [10, 7, 6], wall: '#e8d6ba', roof: '#936752' },
