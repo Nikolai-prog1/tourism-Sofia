@@ -547,7 +547,7 @@ async function applyTransit(input) {
   }
   await loadToggle(input, async () => toggle(await getTransport()), $('#transit-load'));
 }
-/* Видовете транспорт и живите позиции са включени по подразбиране; зареждат се при първото отваряне на картата. */
+/* Живите позиции са включени по подразбиране (линиите не); зареждат се при първото отваряне на картата. */
 document.querySelectorAll('[data-transit]').forEach((input) => input.addEventListener('change', () => {
   dismissIntro();
   applyTransit(input);
