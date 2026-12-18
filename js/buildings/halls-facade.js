@@ -7,7 +7,7 @@
 // (една ос отблизо); списъкът е в отчета. Широчината на осите е от кадастъра: 3,925 м по
 // източната и западната фасада и 4,0 м по северната и южната.
 import * as THREE from 'three';
-import { lathe } from './kit.js?v=86d2c6b6';
+import { lathe } from './kit.js?v=64bef31e';
 
 export const DEEP = 0.35;
 export const EAVE = 9.4; // горният ръб на корниза

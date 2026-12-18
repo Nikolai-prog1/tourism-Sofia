@@ -18,11 +18,11 @@
 // повтарят южната; стъкленият покрив на залата е по сателитната снимка, а височината му (24 м)
 // е приблизителна.
 import * as THREE from 'three';
-import { Parts, bays, inscription, outline } from './kit.js?v=86d2c6b6';
-import { arcBand } from './nevsky-domes.js?v=86d2c6b6';
+import { Parts, bays, inscription, outline } from './kit.js?v=64bef31e';
+import { arcBand } from './nevsky-domes.js?v=64bef31e';
 import {
   ATTIC, BASE, CY, EAVE, PORTICO_WALL, balustrade, flag, flatCapital, front, masonry, pane, steps, voussoirs,
-} from './party-house-parts.js?v=86d2c6b6';
+} from './party-house-parts.js?v=64bef31e';
 
 const AXIS = 167.6;
 export const view = { bearing: 102, pitch: 58, maxZoom: 18.2 };

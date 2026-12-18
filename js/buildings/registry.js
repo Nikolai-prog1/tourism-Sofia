@@ -13,37 +13,37 @@
 // Ключът е записът от тематичния слой. Моделът важи и за другите записи в същия кадастрален
 // контур (например 'arhitektura:24' покрива и 'galerii:5').
 export const detailed = {
-  'arhitektura:19': () => import('./ndk.js?v=86d2c6b6'), // Национален дворец на културата
-  't:1311': () => import('./boyana.js?v=86d2c6b6'), // Боянска църква
-  't:1315': () => import('./saint-joseph.js?v=86d2c6b6'), // Католическа катедрала „Св. Йосиф“
-  't:2276': () => import('./nevsky.js?v=86d2c6b6'), // Храм-паметник „Св. Александър Невски“
-  't:2758': () => import('./russian-church.js?v=86d2c6b6'), // Руската църква „Св. Николай Чудотворец“
-  't:2759': () => import('./rotunda.js?v=86d2c6b6'), // Ротонда „Св. Георги“
-  't:2760': () => import('./petka-samardzhiyska.js?v=86d2c6b6'), // „Св. Петка Самарджийска“
-  't:1323': () => import('./saint-sofia.js?v=86d2c6b6'), // Базилика „Света София“
-  't:1322': () => import('./synagogue.js?v=86d2c6b6'), // Софийска синагога (и 'arhitektura:22')
-  't:2678': () => import('./sveta-nedelya.js?v=86d2c6b6'), // Катедрален храм „Св. Неделя“
-  't:2321': () => import('./sveta-paraskeva.js?v=86d2c6b6'), // „Св. великомъченица Параскева“
-  't:2757': () => import('./sedmochislenitsi.js?v=86d2c6b6'), // „Св. Седмочисленици“ (и 'arhitektura:10')
-  't:2679': () => import('./banya-bashi.js?v=86d2c6b6'), // Джамия „Баня Баши“ (и 'arhitektura:0')
-  'arhitektura:27': () => import('./synod-palace.js?v=86d2c6b6'),
-  'arhitektura:18': () => import('./parliament.js?v=86d2c6b6'), // Народно събрание
-  'arhitektura:12': () => import('./academy.js?v=86d2c6b6'), // БАН
-  'arhitektura:11': () => import('./library.js?v=86d2c6b6'), // Народна библиотека
-  'arhitektura:13': () => import('./bnb.js?v=86d2c6b6'), // БНБ
-  'arhitektura:28': () => import('./palace.js?v=86d2c6b6'), // Княжески дворец, галерия „Двореца“
-  'arhitektura:24': () => import('./printing-house.js?v=86d2c6b6'), // Държавна печатница, „Квадрат 500“
-  'arhitektura:7': () => import('./justice.js?v=86d2c6b6'), // Съдебна палата
-  'arhitektura:9': () => import('./university.js?v=86d2c6b6'), // Софийски университет
-  'arhitektura:20': () => import('./party-house.js?v=86d2c6b6'), // Партиен дом
-  'arhitektura:30': () => import('./balkan-palace.js?v=86d2c6b6'), // Хотел „София Балкан Палас“
-  'arhitektura:31': () => import('./council-of-ministers.js?v=86d2c6b6'), // Министерски съвет
-  'arhitektura:32': () => import('./presidency.js?v=86d2c6b6'), // Президентство
-  'muzei:16': () => import('./nim.js?v=86d2c6b6'), // Национален исторически музей
-  'arhitektura:16': () => import('./tzum.js?v=86d2c6b6'), // ЦУМ
-  'arhitektura:15': () => import('./halls.js?v=86d2c6b6'), // Централни хали
-  'arhitektura:6': () => import('./mineral-bath.js?v=86d2c6b6'), // Минерална баня, Регионален исторически музей
-  'arhitektura:21': () => import('./opera.js?v=86d2c6b6'), // Софийска опера и балет
-  'arhitektura:2': () => import('./buyuk-mosque.js?v=86d2c6b6'), // Буюк джамия, НАИМ (и 'muzei:14')
-  'pametnici:14': () => import('./sofia-statue.js?v=86d2c6b6'), // Статуята на Св. София
+  'arhitektura:19': () => import('./ndk.js?v=64bef31e'), // Национален дворец на културата
+  't:1311': () => import('./boyana.js?v=64bef31e'), // Боянска църква
+  't:1315': () => import('./saint-joseph.js?v=64bef31e'), // Католическа катедрала „Св. Йосиф“
+  't:2276': () => import('./nevsky.js?v=64bef31e'), // Храм-паметник „Св. Александър Невски“
+  't:2758': () => import('./russian-church.js?v=64bef31e'), // Руската църква „Св. Николай Чудотворец“
+  't:2759': () => import('./rotunda.js?v=64bef31e'), // Ротонда „Св. Георги“
+  't:2760': () => import('./petka-samardzhiyska.js?v=64bef31e'), // „Св. Петка Самарджийска“
+  't:1323': () => import('./saint-sofia.js?v=64bef31e'), // Базилика „Света София“
+  't:1322': () => import('./synagogue.js?v=64bef31e'), // Софийска синагога (и 'arhitektura:22')
+  't:2678': () => import('./sveta-nedelya.js?v=64bef31e'), // Катедрален храм „Св. Неделя“
+  't:2321': () => import('./sveta-paraskeva.js?v=64bef31e'), // „Св. великомъченица Параскева“
+  't:2757': () => import('./sedmochislenitsi.js?v=64bef31e'), // „Св. Седмочисленици“ (и 'arhitektura:10')
+  't:2679': () => import('./banya-bashi.js?v=64bef31e'), // Джамия „Баня Баши“ (и 'arhitektura:0')
+  'arhitektura:27': () => import('./synod-palace.js?v=64bef31e'),
+  'arhitektura:18': () => import('./parliament.js?v=64bef31e'), // Народно събрание
+  'arhitektura:12': () => import('./academy.js?v=64bef31e'), // БАН
+  'arhitektura:11': () => import('./library.js?v=64bef31e'), // Народна библиотека
+  'arhitektura:13': () => import('./bnb.js?v=64bef31e'), // БНБ
+  'arhitektura:28': () => import('./palace.js?v=64bef31e'), // Княжески дворец, галерия „Двореца“
+  'arhitektura:24': () => import('./printing-house.js?v=64bef31e'), // Държавна печатница, „Квадрат 500“
+  'arhitektura:7': () => import('./justice.js?v=64bef31e'), // Съдебна палата
+  'arhitektura:9': () => import('./university.js?v=64bef31e'), // Софийски университет
+  'arhitektura:20': () => import('./party-house.js?v=64bef31e'), // Партиен дом
+  'arhitektura:30': () => import('./balkan-palace.js?v=64bef31e'), // Хотел „София Балкан Палас“
+  'arhitektura:31': () => import('./council-of-ministers.js?v=64bef31e'), // Министерски съвет
+  'arhitektura:32': () => import('./presidency.js?v=64bef31e'), // Президентство
+  'muzei:16': () => import('./nim.js?v=64bef31e'), // Национален исторически музей
+  'arhitektura:16': () => import('./tzum.js?v=64bef31e'), // ЦУМ
+  'arhitektura:15': () => import('./halls.js?v=64bef31e'), // Централни хали
+  'arhitektura:6': () => import('./mineral-bath.js?v=64bef31e'), // Минерална баня, Регионален исторически музей
+  'arhitektura:21': () => import('./opera.js?v=64bef31e'), // Софийска опера и балет
+  'arhitektura:2': () => import('./buyuk-mosque.js?v=64bef31e'), // Буюк джамия, НАИМ (и 'muzei:14')
+  'pametnici:14': () => import('./sofia-statue.js?v=64bef31e'), // Статуята на Св. София
 };

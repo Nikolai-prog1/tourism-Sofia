@@ -1,11 +1,11 @@
-import { tr } from './i18n.js?v=86d2c6b6';
-import { once } from './data.js?v=86d2c6b6';
-import { getThemes, loadIndex, photoOf } from './catalog.js?v=86d2c6b6';
-import { createFinder } from './finder.js?v=86d2c6b6';
-import { createObjLists } from './objlist.js?v=86d2c6b6';
-import { norm } from './layers.js?v=86d2c6b6';
-import { FAITH } from './details.js?v=86d2c6b6';
-import { cssVar } from './geom.js?v=86d2c6b6';
+import { tr } from './i18n.js?v=64bef31e';
+import { once } from './data.js?v=64bef31e';
+import { getThemes, loadIndex, photoOf } from './catalog.js?v=64bef31e';
+import { createFinder } from './finder.js?v=64bef31e';
+import { createObjLists } from './objlist.js?v=64bef31e';
+import { norm } from './layers.js?v=64bef31e';
+import { FAITH } from './details.js?v=64bef31e';
+import { cssVar } from './geom.js?v=64bef31e';
 
 const $ = (selector) => document.querySelector(selector);
 const root = $('#intro');
@@ -103,7 +103,7 @@ const loadMap = once(async () => {
     script.onerror = reject;
     document.head.append(script);
   });
-  mapPage = await import('./main.js?v=86d2c6b6');
+  mapPage = await import('./main.js?v=64bef31e');
   setupPanel();
   return mapPage;
 });

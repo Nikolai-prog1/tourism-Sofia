@@ -1,15 +1,14 @@
-import { lang, latin, locale, tr } from './i18n.js?v=86d2c6b6';
-import { once, readJSON } from './data.js?v=86d2c6b6';
-import { metres } from './geom.js?v=86d2c6b6';
-import { decodeRealtime } from './gtfs-rt.js?v=86d2c6b6';
-import { routeTracks, updateMotion, vehiclePosition } from './vehicle-motion.js?v=86d2c6b6';
-import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js?v=86d2c6b6';
-export { travelBearing } from './vehicle-motion.js?v=86d2c6b6';
+import { lang, latin, locale, tr } from './i18n.js?v=64bef31e';
+import { once, readJSON } from './data.js?v=64bef31e';
+import { metres } from './geom.js?v=64bef31e';
+import { decodeRealtime } from './gtfs-rt.js?v=64bef31e';
+import { routeTracks, receive, displayed, toGeo, serverClock, decodeLine, DELAY } from './vehicle-motion.js?v=64bef31e';
+import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js?v=64bef31e';
 
 const DATA = 'data/transport/';
 const keys = Object.keys(modes);
 const network = once(() => readJSON(DATA + 'network.json'));
-const shapes = Object.fromEntries(keys.map((mode) => [mode, once(() => readJSON(DATA + mode + '.geojson'))]));
+const shapes = Object.fromEntries(keys.map((mode) => [mode, once(() => readJSON(DATA + mode + '.json'))]));
 const feature = (coordinates, properties) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates } });
 const collection = (features = []) => ({ type: 'FeatureCollection', features });
 const color = ['match', ['get', 'mode'], ...keys.flatMap((mode) => [mode, modes[mode][1]]), '#42505b'];
@@ -96,7 +95,9 @@ async function realtime(channel, signal) {
   });
   if (!response.ok) throw new Error(`GTFS HTTP ${response.status}`);
   const result = decodeRealtime(await response.arrayBuffer());
-  const age = Date.now() / 1000 - result.time;
+  const date = Date.parse(response.headers.get('date'));
+  const age = Number.isFinite(date) ? date / 1000 - result.time : 0;
+  if (!result.time) return null;
   return age <= maxAge && age >= -60 ? result : null;
 }
 
@@ -106,6 +107,7 @@ function pollRealtime(channel, receive, interval = 25000) {
   async function refresh() {
     if (document.hidden) return;
     const current = new AbortController();
+    const started = performance.now();
     task = current;
     try {
       const data = await realtime(channel, current.signal);
@@ -113,7 +115,7 @@ function pollRealtime(channel, receive, interval = 25000) {
     } catch (error) {
       if (current === task) receive(null, error);
     } finally {
-      if (current === task) timer = setTimeout(refresh, interval);
+      if (current === task) timer = setTimeout(refresh, Math.max(0, interval - (performance.now() - started)));
     }
   }
   const visibility = () => {
@@ -175,9 +177,18 @@ export function createTransport(map, { Popup, status, label, halo, vehicles }) {
   async function toggleMode(mode, input) {
     const id = routeId(mode);
     if (input.checked && !map.getSource(id)) {
-      const [, paths] = await Promise.all([sourceData(), shapes[mode]()]);
+      const [, file] = await Promise.all([sourceData(), shapes[mode]()]);
       if (!input.checked) return;
       if (!map.getSource(id)) {
+        const features = [];
+        for (const [approximate, routes] of [[false, file.routes], [true, file.approximate]]) {
+          for (const [route, lines] of Object.entries(routes)) {
+            const coordinates = lines.map(line => decodeLine(approximate ? line : file.shapes[line]));
+            features.push({ type: 'Feature', properties: { route, approximate },
+              geometry: { type: 'MultiLineString', coordinates } });
+          }
+        }
+        const paths = collection(features);
         map.addSource(id, { type: 'geojson', data: paths, attribution, tolerance: 0.05 });
         const paint = { 'line-color': modes[mode][1], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.3, 15, 3.4, 18, 5], 'line-opacity': 0.85 };
         const variants = new Set(paths.features.map((f) => f.properties.approximate));
@@ -221,68 +232,99 @@ export function createTransport(map, { Popup, status, label, halo, vehicles }) {
       host.append(list);
     });
   }
+  let clock, stamp, frame, moving, models;
+  function positions() {
+    const tick = document.timeline.currentTime ?? performance.now();
+    if (tick === stamp) return frame;
+    stamp = tick;
+    const now = clock(tick / 1000), bounds = map.getBounds(), zoom = map.getZoom();
+    frame = [];
+    moving = models = false;
+    for (const { motion, point } of fleet.values()) {
+      const last = motion.samples.at(-1);
+      const current = displayed(motion, reduceMotion.matches ? last.t + DELAY + 3 : now);
+      const at = toGeo(current.at);
+      point.geometry.coordinates = at;
+      point.properties.bearing = current.bearing;
+      point.pose = current;
+      if (vehiclePopup?.id === point.properties.id) popup.setLngLat(at);
+      if (zoom < 10.5 || !bounds.contains(at)) continue;
+      if (current.opacity !== 0) frame.push(point);
+      if (zoom >= 15.5 && point.properties.mode !== 'metro') models = true;
+      if (!reduceMotion.matches && (now - DELAY < last.t + 2.5 || now - DELAY < motion.correction?.t + 1)) {
+        const first = motion.samples[0];
+        if (motion.previous || first.s !== last.s || (!motion.track && first.y !== last.y)) moving = true;
+      }
+    }
+    return frame;
+  }
+
   function renderVehicles() {
     cancelAnimationFrame(vehicleFrame);
-    const now = performance.now(), bounds = map.getBounds(), frame = [];
-    let moving = false;
-    for (const { motion, point } of fleet.values()) {
-      const current = vehiclePosition(motion, now);
-      point.geometry.coordinates = current.at;
-      point.properties.bearing = current.bearing;
-      if (vehiclePopup?.id === point.properties.id) popup.setLngLat(current.at);
-      if (map.getZoom() < 10.5 || !bounds.contains(current.at)) continue;
-      frame.push(point);
-      if (current !== motion.to) moving = true;
-    }
-    markers.draw(frame);
-    vehicles(frame);
-    if (moving) vehicleFrame = requestAnimationFrame(renderVehicles);
+    markers.draw(positions(), vehiclePopup?.id);
+    if (!moving) return;
+    if (models) map.triggerRepaint();
+    else vehicleFrame = requestAnimationFrame(renderVehicles);
   }
 
   function drawVehicles(result) {
-    const now = Date.now() / 1000, start = performance.now();
-    const next = new Map();
+    const start = performance.now() / 1000;
+    const now = clock(start, result?.time);
+    if (!live || document.hidden) fleet.clear();
     for (const v of result?.vehicles ?? []) {
       const r = data.routes[v.route];
       const observedAt = v.time ?? result.time;
       if (!r || now - observedAt > maxAge || observedAt - now > 60) continue;
-      const id = v.id || `p:${v.route}:${v.at.join(',')}`;
-      const last = next.get(id) ?? fleet.get(id);
-      const motion = updateMotion({ ...v, time: observedAt }, tracks.get(v.route) ?? [], last?.motion, start, reduceMotion.matches);
-      if (motion === last?.motion) {
-        next.set(id, last);
+      const id = v.id || 'p:' + (v.trip || v.route + ':' + v.at.join(','));
+      const last = fleet.get(id);
+      const motion = receive(last?.motion, { ...v, t: observedAt }, tracks, now);
+      if (last && observedAt <= last.point.properties.observedAt) {
+        last.seen = start;
         continue;
       }
-      const point = feature(motion.to.at, { id, route: v.route, mode: r.mode, label: lineLabel(r.mode, r.name),
-        number: v.vehicle, observedAt });
+      const point = feature(v.at, { id, route: v.route, mode: r.mode, label: lineLabel(r.mode, r.name),
+        line: latin(r.name), number: v.vehicle, observedAt });
       point.layer = { id: liveId };
-      next.set(id, { motion, point });
+      fleet.set(id, { motion, point, seen: start });
     }
-    fleet = next;
+    for (const [id, entry] of fleet) if (start - entry.seen >= 30) fleet.delete(id);
     if (vehiclePopup) {
-      const current = fleet.get(vehiclePopup.id);
-      if (!current || current.motion.route !== vehiclePopup.route) hidePopup();
-      else vehiclePopup.time.textContent = `GPS · ${timeLabel.format(current.motion.time * 1000)}`;
+      const current = fleet.get(vehiclePopup.id)?.point.properties;
+      if (!current || current.route !== vehiclePopup.route) hidePopup();
+      else vehiclePopup.time.textContent = 'GPS · ' + timeLabel.format(current.observedAt * 1000);
     }
-    renderVehicles();
-    return next.size;
+    const hadModels = models;
+    stamp = null;
+    if (!live || document.hidden) {
+      cancelAnimationFrame(vehicleFrame);
+      markers.draw([]);
+      vehicles(null);
+      clock = serverClock();
+    } else {
+      vehicles(positions);
+      positions();
+      if (models || hadModels) map.triggerRepaint();
+      else renderVehicles();
+    }
+    return fleet.size;
   }
   async function toggleLive(input) {
     const request = ++liveRequest;
     if (!input.checked) {
       live = false; stopPositions?.(); stopPositions = null;
-      map.off('move', renderVehicles);
+      map.off('render', renderVehicles);
       if (markers) drawVehicles(null);
       status.textContent = ''; status.hidden = true;
       updateArrivals();
       return;
     }
     const [, paths] = await Promise.all([sourceData(), Promise.all(keys.map((mode) =>
-      shapes[mode]().catch(() => ({ features: [] }))))]);
+      shapes[mode]().catch(() => ({ shapes: {} }))))]);
     if (request !== liveRequest || !input.checked || stopPositions) return;
     tracks = routeTracks(paths);
+    clock = serverClock();
     markers ??= vehicleMarkers(map);
-    map.on('move', renderVehicles);
+    map.on('render', renderVehicles);
     live = true;
     status.hidden = false;
     const message = el('span', tr('Свързване с ЦГМ…'));
