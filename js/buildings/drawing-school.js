@@ -3,7 +3,7 @@
 // и кула с купол. Главната фасада е на юг, към градината „Св. Климент Охридски“: среден ризалит
 // с извит щит в източната част и кулата отпред на западното крило (квадратът 6 × 6 м в контура),
 // сверено по снимки 01 и 05 и по картата на OpenStreetMap.
-import { band, bays, building, outline, window } from './kit.js?v=5d977e9';
+import { band, bays, building, outline, window } from './kit.js?v=2c04fa7';
 
 const AXIS = -15.2;
 export const view = { bearing: 20, pitch: 60, maxZoom: 19 };

@@ -1,122 +1,192 @@
-// Централни хали (арх. Наум Торбов, 1909–1911). Правоъгълна сграда 65 × 53 м с главен вход и
-// часовникова кула към бул. „Княгиня Мария Луиза“ (изток, +X в собствената ос). Стените са на
-// ивици от светъл камък и червеникава мазилка, с големи арковидни прозорци между пиластри;
-// каменни ризалити в ъглите и портал със заоблен фронтон по средата на всяка страна. Покривите
-// по периметъра са с керемиди, а над търговската зала има висок метален покрив с фенер.
-// По снимки 06, 09 и 10 (01–05 в папката са от булеварда, не от Халите).
-import { band, building, window } from './kit.js?v=5d977e9';
+// Централни хали (арх. Наум Торбов, 1909–1911). Правоъгълна сграда 65 × 53 м; главният вход с
+// часовниковата кула гледа към бул. „Княгиня Мария Луиза“ (изток, +x в собствената ос), +y е
+// на север. Крилата са на осите на големи арковидни прозорци върху ивици от охрена мазилка и
+// тухла; ъглите и кулите до главния портал са каменни, с арковидни шапки и каменни кълба.
+// Източният и западният портал са с голяма арка и арковиден корниз, северният и южният са с
+// колони и арковиден фронтон.
+//
+// Покривът е от три части (ортофото Esri и Commons 2012 PD 02): северната и южната зала са с керемиди
+// на четири ската и висок фенер с жалузи и ламаринен покрив; средната зала е с остъклен покрив,
+// ламаринено било и светлинник. Зад главния и задния портал има медни полуцилиндрични покриви.
+//
+// Фасадите са в halls-facade.js, порталите и кулата в halls-portals.js. Мерките и кое е
+// приблизително са в отчета (раздел за 18.12).
+import * as THREE from 'three';
+import { building } from './kit.js?v=2c04fa7';
+import { barrel } from './nevsky-domes.js?v=2c04fa7';
+import { EAVE, bay, crown, pavilionFace, strip } from './halls-facade.js?v=2c04fa7';
+import { attic, clockTower, grandPortal, sidePortal, span } from './halls-portals.js?v=2c04fa7';
 
 const AXIS = -12.7;
 export const view = { bearing: 250, pitch: 55, maxZoom: 18.4 };
 
 const palette = {
-  stone: '#e6dac2', trim: '#f1e8d6', brick: '#9c5d47', shade: '#cdbd9f', tile: '#b4553b',
-  metal: { color: '#8a99a1', metalness: 0.35, roughness: 0.5 }, opening: '#2f2b27', clock: '#f7f3ea',
-  glass: { color: '#37444b', roughness: 0.35 },
+  stone: '#e2dccf', trim: '#eee8db', plaster: '#ebd2a1', brick: '#8f4537', granite: '#8d8a84',
+  recess: '#6b6357', tile: '#b4553a', dial: '#f5f2e9',
+  glass: { color: '#2d3a42', roughness: 0.3, metalness: 0.15 },
+  iron: { color: '#2c2c2b', roughness: 0.6, metalness: 0.3 },
+  zinc: { color: '#a7ada9', roughness: 0.55, metalness: 0.35 },
+  copper: { color: '#8a5b3d', roughness: 0.6, metalness: 0.35 },
+  slate: { color: '#55625d', roughness: 0.6, metalness: 0.2 },
 };
 
-const X = 32.5; // полуширина по +X (изток–запад)
-const Y = 26.3; // полудължина по +Y
-const H = 9.2; // корнизът на основното тяло
-const STEP = 5.2; // ос на прозорците
-const RISALIT = 7.2;
-const PORTAL = { main: { w: 16, h: 12.5, rise: 4.2 }, side: { w: 12, h: 10.6, rise: 3.2 } };
+// Лицата по кадастъра: крилата на изток и запад при x = ±32,5, на север и юг при y = ±26,4;
+// ъглите излизат с 0,2 м (до ±32,7 и ±26,6).
+const X = 32.5, Y = 26.4, CX = 32.7, CY = 26.6;
+const SIDES = [-1, 1];
+const STEP = 3.925; // осите на източната и западната фасада
 
-/** Една ос: магазинен отвор долу, голям арковиден прозорец горе с каменна рамка и разделители. */
-function bay(f, u) {
-  f.box('opening', u, 0.1, 0.3, 2.4, 0.06, 2.2);
-  f.box('trim', u, 0.12, 2.5, 2.9, 0.16, 0.3);
-  f.arch('trim', u, 2.95, 3.9, 5.9, 0.06, 0.12);
-  f.arch('glass', u, 3.2, 3.1, 5.35, 0.16, 0.04);
-  f.box('trim', u, 0.2, 3.2, 0.14, 0.06, 4.0);
-  f.box('trim', u, 0.2, 5.4, 3.1, 0.06, 0.12);
+/** Източната или западната фасада: ъгли, по четири оси, кули, ивици и голям портал. */
+function front(f) {
+  const m = f.length / 2;
+  for (const k of SIDES) {
+    pavilionFace(f, ...span(m, k, 23.9, 26.6), 0.2, { rustic: true });
+    for (let i = 0; i < 4; i++) bay(f, ...span(m, k, 8.2 + i * STEP, 8.2 + (i + 1) * STEP));
+    crown(f, ...span(m, k, 8.2, 23.9));
+    pavilionFace(f, ...span(m, k, 5.7, 8.2), 0.2);
+    strip(f, ...span(m, k, 5.0, 5.7));
+    crown(f, ...span(m, k, 5.0, 5.7));
+  }
+  grandPortal(f, m);
 }
 
-function risalit(f, u) {
-  f.box('stone', u, 0.3, 0, RISALIT, 0.6, 12);
-  band(f, 'trim', 0, 0.9, 0.7, u - RISALIT / 2, u + RISALIT / 2);
-  window(f, u, 4.6, 1.5, 4.4, { top: 'arch', o: 0.6 });
-  f.sphere('trim', u, 0.65, 10.0, 0.55, 0.1, 0.55); // медальон
-  f.box('trim', u, 0.62, 11.2, RISALIT + 0.4, 0.5, 0.45);
-  f.segment('stone', u, 11.65, RISALIT - 1, 0.4 + 1.5, 1.5, 0.3, 0.4); // височината включва дъгата
+/** Северната или южната фасада: ъгли, по шест оси и страничен портал. */
+function side(f) {
+  const m = f.length / 2;
+  for (const k of SIDES) {
+    pavilionFace(f, ...span(m, k, 30.0, 32.7), 0.2, { rustic: true });
+    for (let i = 0; i < 6; i++) bay(f, ...span(m, k, 6 + i * 4, 10 + i * 4));
+    crown(f, ...span(m, k, 6.0, 30.0));
+  }
+  sidePortal(f, m);
 }
 
-/** Портал със заоблен фронтон: голяма арка с три прозореца, колони и врати. */
-function portal(f, u, { w, h, rise }, main) {
-  const depth = main ? 1.6 : 1.1;
-  f.box('stone', u, depth / 2, 0, w, depth, h);
-  band(f, 'trim', 0, 1.0, depth + 0.1, u - w / 2, u + w / 2);
-  f.box('trim', u, depth + 0.1, h - 0.4, w + 0.6, 0.4, 0.5);
-  f.segment('stone', u, h + 0.1, w - 0.4, 0.3 + rise, rise, depth - 0.4, 0.4);
-  f.segment('trim', u, h + 0.5, w - 2.4, rise - 0.9, rise - 1.0, depth, 0.08);
-  f.segment('stone', u, h + 0.5, w - 3.2, rise - 1.3, rise - 1.4, depth + 0.02, 0.08);
-  const aw = w * 0.6, ah = h - 2;
-  f.arch('trim', u, 1.0, aw + 1.0, ah + 0.5, depth, 0.1);
-  f.arch('shade', u, 1.0, aw, ah, depth + 0.1, 0.04);
-  f.box('opening', u, depth + 0.16, 1.0, aw - 2.4, 0.05, main ? 3.0 : 2.6);
-  for (const s of [-1, 0, 1]) window(f, u + s * aw * 0.3, ah * 0.48, s ? 1.2 : 1.5, ah * 0.36, { top: 'arch', o: depth + 0.1, sill: false });
-  for (const s of [-1, 1]) {
-    f.column('trim', u + s * (aw / 2 + 0.2), depth + 0.4, 1.0, 0.38, ah * 0.55);
-    f.box('trim', u + s * (aw / 2 + 0.2), depth + 0.4, 1.0 + ah * 0.55, 1.1, 0.9, 0.5);
-    window(f, u + s * (w / 2 - (w - aw) / 4), 4.5, 1.2, 3.6, { top: 'arch', o: depth });
+/** Скатен покрив от правоъгълника lo [x0, x1, y0, y1] на z0 до правоъгълника hi на z1. */
+function frustum(P, mat, [x0, x1, y0, y1], [X0, X1, Y0, Y1], z0, z1) {
+  const lo = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], hi = [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([
+    ...lo.flatMap(([x, y]) => [x, y, z0]), ...hi.flatMap(([x, y]) => [x, y, z1]),
+  ], 3));
+  g.setIndex([0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7]);
+  const flat = g.toNonIndexed();
+  g.dispose();
+  flat.computeVertexNormals();
+  P.own(mat, flat, new THREE.Matrix4());
+  return { lo, hi };
+}
+
+/** Керемиден скатен покрив: редовете керемиди са хоризонтални стъпала, ребрата са с капаци. */
+function tiled(P, rlo, rhi, z0, z1) {
+  const { lo, hi } = frustum(P, 'tile', rlo, rhi, z0, z1);
+  const runs = [hi[0][1] - lo[0][1], lo[1][0] - hi[1][0], lo[2][1] - hi[2][1], hi[0][0] - lo[0][0]];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4, n = Math.round(Math.hypot(runs[i], z1 - z0) / 0.4);
+    for (let k = 1; k < n; k++) {
+      const t = k / n, z = z0 + (z1 - z0) * t;
+      const [ax, ay] = [lo[i][0] + (hi[i][0] - lo[i][0]) * t, lo[i][1] + (hi[i][1] - lo[i][1]) * t];
+      const [bx, by] = [lo[j][0] + (hi[j][0] - lo[j][0]) * t, lo[j][1] + (hi[j][1] - lo[j][1]) * t];
+      const along = i % 2 === 0;
+      P.box('tile', (ax + bx) / 2, (ay + by) / 2, z - 0.03, along ? Math.abs(bx - ax) : 0.1, along ? 0.1 : Math.abs(by - ay), 0.06);
+    }
+    P.rod('tile', [lo[i][0], lo[i][1], z0 + 0.05], [hi[i][0], hi[i][1], z1 + 0.05], 0.08);
   }
 }
 
-function face(P, a, b, kind) {
-  const f = P.wall(a, b);
-  const L = f.length;
-  // ивици: светъл камък с червеникави пояси, каменен цокъл, корниз с парапет
-  for (let z = 1.3; z < H - 0.6; z += 0.85) band(f, 'brick', z, 0.42, 0.04);
-  band(f, 'stone', 0, 0.9, 0.08);
-  band(f, 'trim', H - 0.4, 0.45, 0.45);
-  band(f, 'stone', H + 0.05, 0.75, 0.15);
-  const p = PORTAL[kind === 'main' ? 'main' : 'side'];
-  const free = [[RISALIT, L / 2 - p.w / 2], [L / 2 + p.w / 2, L - RISALIT]];
-  for (const [from, to] of free) {
-    const n = Math.max(1, Math.round((to - from) / STEP));
-    const step = (to - from) / n;
-    for (let i = 0; i < n; i++) bay(f, from + step * (i + 0.5));
-    for (let i = 1; i < n; i++) f.box('trim', from + step * i, 0.12, 0, 0.7, 0.24, H - 0.4);
+/**
+ * Фенерът над северната или южната зала: обем с лента от прозорци с жалузи между стойки и нисък
+ * ламаринен покрив на четири ската с широка стряха, фалцове и било (Commons 2012 PD 02).
+ */
+function lantern(P, y0, y1) {
+  const x = 26.6, z0 = 13.2, z1 = 14.95, ym = (y0 + y1) / 2, ridge = 16.5, rx = x - 3.7;
+  P.box('zinc', 0, ym, z0, 2 * x, y1 - y0, z1 - z0);
+  for (const s of SIDES) {
+    const y = s > 0 ? y1 : y0, xe = s * x;
+    P.box('glass', 0, y + s * 0.02, 13.8, 2 * x - 0.3, 0.04, 0.75);
+    P.box('zinc', 0, y + s * 0.06, 13.68, 2 * x, 0.12, 0.1);
+    P.box('glass', xe + s * 0.02, ym, 13.8, 0.04, y1 - y0 - 0.3, 0.75);
+    P.box('zinc', xe + s * 0.06, ym, 13.68, 0.12, y1 - y0, 0.1);
+    for (let i = 0; i <= 40; i++) P.box('zinc', -x + 2 * x * i / 40, y + s * 0.05, 13.75, 0.1, 0.1, 0.85);
+    for (let i = 0; i <= 6; i++) P.box('zinc', xe + s * 0.05, y0 + (y1 - y0) * i / 6, 13.75, 0.1, 0.1, 0.85);
+    P.box('zinc', 0, s > 0 ? y1 + 0.6 : y0 - 0.6, z1 - 0.16, 2 * x + 1.3, 0.06, 0.18);
+    P.box('zinc', s * (x + 0.65), ym, z1 - 0.16, 0.06, y1 - y0 + 1.2, 0.18);
   }
-  risalit(f, RISALIT / 2 - 0.2);
-  risalit(f, L - RISALIT / 2 + 0.2);
-  portal(f, L / 2, p, kind === 'main');
-  return f;
+  frustum(P, 'zinc', [-x - 0.65, x + 0.65, y0 - 0.6, y1 + 0.6], [-rx, rx, ym - 0.01, ym + 0.01], z1, ridge);
+  for (let i = 0; i <= 50; i++) {
+    const xi = -rx + 2 * rx * i / 50;
+    for (const s of SIDES) P.rod('zinc', [xi, s > 0 ? y1 + 0.6 : y0 - 0.6, z1 + 0.03], [xi, ym, ridge + 0.03], 0.025);
+  }
+  P.rod('zinc', [-rx, ym, ridge + 0.04], [rx, ym, ridge + 0.04], 0.07);
+  for (const sx of SIDES) {
+    for (const sy of SIDES) {
+      P.rod('zinc', [sx * (x + 0.65), sy > 0 ? y1 + 0.6 : y0 - 0.6, z1 + 0.03], [sx * rx, ym, ridge + 0.04], 0.05);
+    }
+  }
+}
+
+/**
+ * Средната зала: остъклени долни скатове с железни шпроси, ламаринен горен пояс и
+ * светлинник по билото.
+ */
+function nave(P) {
+  frustum(P, 'glass', [-30.4, 30.4, -6.5, 6.5], [-28.0, 28.0, -2.3, 2.3], EAVE, 12.9);
+  frustum(P, 'zinc', [-28.0, 28.0, -2.3, 2.3], [-26.6, 26.6, -0.55, 0.55], 12.9, 14.35);
+  P.box('glass', 0, 0, 14.35, 53.2, 1.1, 0.4);
+  frustum(P, 'zinc', [-26.85, 26.85, -0.8, 0.8], [-26.6, 26.6, -0.01, 0.01], 14.75, 15.05);
+  for (const s of SIDES) {
+    for (let x = -27.6; x <= 27.61; x += 1.2) {
+      P.rod('iron', [x, s * 6.5, EAVE + 0.03], [x, s * 2.3, 12.93], 0.03);
+      P.box('iron', x, s * 0.56, 14.35, 0.06, 0.06, 0.4);
+    }
+    P.rod('iron', [-29.2, s * 4.4, 11.18], [29.2, s * 4.4, 11.18], 0.035);
+    P.rod('zinc', [-28.0, s * 2.3, 12.92], [28.0, s * 2.3, 12.92], 0.05);
+  }
+}
+
+/** Медният полуцилиндричен покрив зад голямата арка, от from до to по x, с фалцове и било. */
+function hood(P, from, to) {
+  const top = barrel(P, 'copper', from, to, 4.55, EAVE, 3.95, 0.1, 20);
+  for (let x = from + 0.55; x < to - 0.25; x += 0.6) {
+    for (let k = 2; k < top.length; k += 2) {
+      const [y0, z0] = top[k - 2], [y1, z1] = top[k];
+      P.rod('copper', [x, y0, z0 + 0.02], [x, y1, z1 + 0.02], 0.03);
+    }
+  }
+  P.rod('copper', [from, 0, top[10][1] + 0.03], [to, 0, top[10][1] + 0.03], 0.06);
+}
+
+/** Керемиден покрив над страничния портал, от фронтона назад до големия скат (ортофото). */
+function crossGable(P, y0, y1) {
+  const shape = new THREE.Shape([[-4.4, EAVE], [4.4, EAVE], [0, 12.3]].map(([a, b]) => new THREE.Vector2(a, b)));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: false });
+  P.own('tile', g, new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, y0, 0, 1, 0, 0, 0, 0, 0, 1));
+  P.rod('tile', [0, y0, 12.33], [0, y1, 12.33], 0.08);
 }
 
 function draw(P) {
-  P.box('stone', 0, 0, 0, 2 * X, 2 * Y, H + 0.8);
+  // ядрото е зад най-дълбоките ниши на порталите (0,7 м зад лицето)
+  P.box('stone', 0, 0, 0, 2 * (X - 0.8), 2 * (Y - 0.8), EAVE);
   // стените обратно на часовника: външната страна е вдясно
-  const east = face(P, [X, -Y], [X, Y], 'main');
-  face(P, [X, Y], [-X, Y], 'side');
-  face(P, [-X, Y], [-X, -Y], 'side');
-  face(P, [-X, -Y], [X, -Y], 'side');
+  const east = P.wall([X, -CY], [X, CY]), west = P.wall([-X, CY], [-X, -CY]);
+  front(east);
+  front(west);
+  side(P.wall([CX, Y], [-CX, Y]));
+  side(P.wall([-CX, -Y], [CX, -Y]));
 
-  // ъгловите ризалити: обем и керемидена шапка
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-    const cx = sx * (X - RISALIT / 2 + 0.3), cy = sy * (Y - RISALIT / 2 + 0.3);
-    P.box('stone', cx, cy, 0, RISALIT, RISALIT, 12);
-    P.hip('tile', cx, cy, 12, RISALIT + 0.3, RISALIT + 0.3, 2.2, 0.6, 0.6);
+  // покривите: две керемидени зали с фенери, остъклена средна зала, медни покриви на порталите
+  for (const s of SIDES) {
+    const [y0, y1] = s > 0 ? [6.5, Y + 0.57] : [-Y - 0.57, -6.5];
+    const [l0, l1] = s > 0 ? [12.5, 21.3] : [-21.3, -12.5];
+    tiled(P, [-X - 0.57, X + 0.57, y0, y1], [-26.7, 26.7, l0, l1], EAVE, 13.6);
+    lantern(P, l0 + 0.1, l1 - 0.1);
+    crossGable(P, s > 0 ? 22.4 : -26.0, s > 0 ? 26.0 : -22.4);
+    P.box('zinc', s * 31.2, 0, EAVE, 2.4, 13.2, 0.05);
   }
-
-  // покриви: керемиди по периметъра, висока метална зала с остъклен фенер
-  P.hip('tile', 0, 0, H + 0.8, 2 * X - 1, 2 * Y - 1, 2.6, 2 * X - 13, 2 * Y - 13);
-  P.box('brick', 0, 0, H + 0.8, 2 * X - 14, 2 * Y - 14, 4.4);
-  P.box('glass', 0, 0, H + 3.2, 2 * X - 13.9, 2 * Y - 13.9, 1.4);
-  P.gableRoof('metal', 0, 0, H + 5.2, 2 * X - 12.5, 2 * Y - 12.5, 4.6);
-  P.box('glass', 0, 0, H + 9.4, 2 * X - 30, 2.6, 1.0);
-  P.gableRoof('metal', 0, 0, H + 10.4, 2 * X - 29, 3.4, 0.9);
-
-  // часовниковата кула над главния портал
-  const [tx, ty] = east.point(east.length / 2, -1.2);
-  const T = PORTAL.main.h;
-  P.box('stone', tx, ty, T, 3.6, 3.6, 8.6);
-  P.box('trim', tx, ty, T + 8.6, 4.1, 4.1, 0.45);
-  east.sphere('clock', east.length / 2, 0.62, T + 6.5, 1.0, 0.12, 1.0);
-  east.sphere('opening', east.length / 2, 0.7, T + 6.5, 0.08, 0.08, 0.7);
-  P.dome('metal', tx, ty, T + 9.05, 1.9, 2.2);
-  P.rod('metal', [tx, ty, T + 11.2], [tx, ty, T + 12.8], 0.06);
-
+  nave(P);
+  hood(P, 27.4, X - 0.65);
+  hood(P, -X + 0.65, -27.4);
+  clockTower(P, X - 0.55, 0);
+  return attic(west, west.length / 2);
 }
 
 export const build = building(AXIS, palette, draw);

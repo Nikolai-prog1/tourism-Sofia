@@ -2,7 +2,7 @@
 // Всичко е в оста на храма (nevsky.js): +x към олтара, +y на север, +z нагоре, метри.
 // Ъглите в плана са от +x обратно на часовника.
 import * as THREE from 'three';
-import { lathe } from './kit.js?v=5d977e9';
+import { lathe } from './kit.js?v=2c04fa7';
 
 const tau = Math.PI * 2;
 const knob = new THREE.SphereGeometry(1, 12, 8);

@@ -9,8 +9,8 @@
 //
 // Тестовете са в tests/pick.test.mjs.
 import * as THREE from 'three';
-import { ringsAround } from './frame.js?v=5d977e9';
-import { boundsOf } from './geom.js?v=5d977e9';
+import { ringsAround } from './frame.js?v=2c04fa7';
+import { boundsOf } from './geom.js?v=2c04fa7';
 
 /** Лъч в координатите на сцената през точка от екрана (пиксели от горния ляв ъгъл). */
 export function screenRay(matrix, { x, y }, { width, height }) {

@@ -2,11 +2,12 @@
 // u по стената, o навън от лицето ѝ, z нагоре, метри. Лицето на стената е o = 0; ядрото на
 // сградата е на o = −DEEP, затова стъклата стоят вдлъбнати, а пиластрите и архиволтите хвърлят сянка.
 //
-// Мерките са по снимки 028 и 027 от Commons (фронтално към „Мария Луиза“, 2026 г.), 009 и 011
-// (от ъгъла с „Екзарх Йосиф“) и 06 (детайл на една ос). Широчината на осите е от кадастъра:
-// 3,925 м по източната и западната фасада и 4,0 м по северната и южната.
+// Мерките са по снимките от Commons „Central Sofia Market Hall 2026 2“ и „… 2026 3“ (фронтално
+// към „Мария Луиза“), „Central Market Hall in Sofia 2012 PD 07“ (от ъгъла) и по 06 от object-photos
+// (една ос отблизо); списъкът е в отчета. Широчината на осите е от кадастъра: 3,925 м по
+// източната и западната фасада и 4,0 м по северната и южната.
 import * as THREE from 'three';
-import { lathe } from './kit.js?v=5d977e9';
+import { lathe } from './kit.js?v=2c04fa7';
 
 export const DEEP = 0.35;
 export const EAVE = 9.4; // горният ръб на корниза
@@ -17,7 +18,8 @@ export const TOP_STRIPE = 8.14;
 const STRIPE = 0.22;
 
 // Една ос на крилото: голям арковиден прозорец над каменна престилка.
-const WIN = 2.0, R = WIN / 2, GLASS = 4.12, SILL = 3.95, CROWN = 7.0, SPRING = CROWN - R;
+export const GLASS = 4.12, CROWN = 7.0;
+const WIN = 2.0, R = WIN / 2, SILL = 3.95, SPRING = CROWN - R;
 const COL = 1.38; // колонките под импостите, от средата на прозореца
 const FRAME = R + 0.18, VOLT = R + 0.42, MOULD = R + 0.6;
 
@@ -26,7 +28,7 @@ export const disc = new THREE.CylinderGeometry(1, 1, 1, 18); // оста е по
 const disc8 = new THREE.CylinderGeometry(1, 1, 1, 8);
 export const shaft = new THREE.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2); // оста е по z
 export const ball = new THREE.SphereGeometry(1, 10, 7);
-const petalGeom = new THREE.SphereGeometry(1, 6, 4);
+export const petal = new THREE.SphereGeometry(1, 6, 4);
 // Византийски капител: обърната пресечена пирамида със заоблени ръбове.
 export const capitalGeom = lathe([[0.55, 0], [0.62, 0.08], [0.78, 0.45], [0.98, 0.82], [1, 1]], 8);
 // Каменното „кълбо“ над фронтоните: ниска ваза върху кръгла основа.
@@ -94,34 +96,39 @@ export function rosette(f, u, o, z, r, mat = 'trim') {
   f.shape('stone', disc, u, o + 0.01, z, [r, 0.02, r]);
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4;
-    f.shape(mat, petalGeom, u + Math.cos(a) * r * 0.68, o + 0.03, z + Math.sin(a) * r * 0.68, [r * 0.24, 0.045, r * 0.24]);
+    f.shape(mat, petal, u + Math.cos(a) * r * 0.68, o + 0.03, z + Math.sin(a) * r * 0.68, [r * 0.24, 0.045, r * 0.24]);
   }
 }
 
 // Аркатурата под корниза: малки полукръгли арки с крачета, през 0,5 м.
-const ARCATURE = slab([[-0.21, 0], [-0.21, 0.14], ...arc(0, 0.14, 0.21, Math.PI, 0, 4),
-  [0.21, 0.14], [0.21, 0], [0.14, 0], [0.14, 0.14], ...arc(0, 0.14, 0.14, 0, Math.PI, 4), [-0.14, 0.14], [-0.14, 0]], 0, 0.05);
+const ARCATURE = slab([[-0.21, 0], ...arc(0, 0.14, 0.21, Math.PI, 0, 5), [0.21, 0], [0.14, 0],
+  ...arc(0, 0.14, 0.14, 0, Math.PI, 5), [-0.14, 0]], 0, 0.05);
 
-/** Фриз с аркатура на височина z (лента 0,42 м) от u0 до u1, на отстъп oo. */
+/** Фриз с аркатура на височина z (лента 0,43 м) от u0 до u1, на отстъп oo. */
 export function arcature(f, u0, u1, oo, z) {
   block(f, 'stone', u0, u1, oo - DEEP, oo + 0.05, z, z + 0.43);
   const n = Math.max(1, Math.round((u1 - u0) / 0.5));
   for (let i = 0; i < n; i++) {
     const u = u0 + (u1 - u0) * (i + 0.5) / n;
-    f.shape('trim', ARCATURE, u, oo + 0.05, z + 0.06);
-    f.shape('trim', disc8, u, oo + 0.06, z + 0.2, [0.055, 0.04, 0.055]);
+    f.shape('trim', ARCATURE, u, oo + 0.05, z + 0.04);
+    f.shape('trim', disc8, u, oo + 0.075, z + 0.2, [0.055, 0.05, 0.055]);
   }
 }
 
+/** Конзоли (модулони) под корниз: от u0 до u1 през около step. */
+export function modillions(f, u0, u1, o0, o1, z, h, step = 0.48, w = 0.13) {
+  const n = Math.max(1, Math.round((u1 - u0) / step));
+  for (let i = 0; i < n; i++) f.box('trim', u0 + (u1 - u0) * (i + 0.5) / n, (o0 + o1) / 2, z, w, o1 - o0, h);
+}
+
 /** Венецът на крилата: ивица, фриз с аркатура, архитрав, конзоли и корниз до EAVE. */
-export function crown(f, u0, u1, oo = 0, { stripe = true, top = EAVE } = {}) {
+export function crown(f, u0, u1, oo = 0, { stripe = true } = {}) {
   if (stripe) block(f, 'brick', u0, u1, oo - 0.02, oo + 0.012, TOP_STRIPE, TOP_STRIPE + STRIPE);
   arcature(f, u0, u1, oo, FRIEZE);
   block(f, 'trim', u0, u1, oo - DEEP, oo + 0.16, FRIEZE + 0.43, 9.0);
-  const n = Math.max(1, Math.round((u1 - u0) / 0.48));
-  for (let i = 0; i < n; i++) f.box('trim', u0 + (u1 - u0) * (i + 0.5) / n, oo + 0.32, 9.0, 0.13, 0.36, 0.16);
-  block(f, 'stone', u0, u1, oo - DEEP, oo + 0.5, 9.16, top - 0.09);
-  block(f, 'trim', u0, u1, oo - DEEP, oo + 0.57, top - 0.09, top);
+  modillions(f, u0, u1, oo + 0.14, oo + 0.5, 9.0, 0.16);
+  block(f, 'stone', u0, u1, oo - DEEP, oo + 0.5, 9.16, EAVE - 0.09);
+  block(f, 'trim', u0, u1, oo - DEEP, oo + 0.57, EAVE - 0.09, EAVE);
 }
 
 /** Цокълът на крилата: гранит, каменен пояс с профил и тухлена ивица до 1,95 м. */
@@ -135,6 +142,17 @@ export function base(f, u0, u1, oo = 0) {
 /** Тухлените ивици върху мазилката от u0 до u1, между z0 и z1. */
 export function stripes(f, u0, u1, z0, z1, oo = 0) {
   for (const z of STRIPES) if (z >= z0 - 1e-6 && z + STRIPE <= z1 + 1e-6) block(f, 'brick', u0, u1, oo, oo + 0.012, z, z + STRIPE);
+}
+
+/** Хоризонтални фуги на каменна стена: плитки редове от z0 до z1 през step. */
+export function courses(f, u0, u1, oo, z0, z1, step = 0.56, lip = 0.04) {
+  for (let z = z0; z < z1 - 0.1; z += step) block(f, 'stone', u0 + 0.01, u1 - 0.01, oo, oo + lip, z + 0.045, Math.min(z + step, z1));
+}
+
+/** Делби на прозорец: вертикали при us, хоризонтали при zs, до дъгата с център (u, spring) и радиус r. */
+export function muntins(f, u, spring, r, bottom, us, zs, o, mat = 'iron') {
+  for (const k of us) block(f, mat, u + k - 0.025, u + k + 0.025, o, o + 0.05, bottom, spring + Math.sqrt(Math.max(0, r * r - k * k)) - 0.02);
+  for (const z of zs) block(f, mat, u - r, u + r, o, o + 0.05, z - 0.025, z + 0.025);
 }
 
 function bayGeometry(B) {
@@ -167,12 +185,9 @@ export function bay(f, u0, u1) {
   block(f, 'trim', c - R - 0.3, c + R + 0.3, -DEEP, 0.2, SILL, GLASS);
   // прозорецът: вдлъбнато стъкло, делби, рамка, архиволта и профил
   f.shape('glass', g.glass, c, 0, 0);
-  for (const k of [-0.6, -0.2, 0.2, 0.6]) {
-    block(f, 'frame', c + k - 0.025, c + k + 0.025, -DEEP + 0.04, -DEEP + 0.09, GLASS, SPRING + Math.sqrt(R * R - k * k) - 0.02);
-  }
-  for (const z of [4.6, 5.08, 5.55, SPRING]) block(f, 'frame', c - R, c + R, -DEEP + 0.04, -DEEP + 0.09, z - 0.025, z + 0.025);
-  f.shape('frame', g.ring, c, 0, 0);
-  for (const a of [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) radial(f, 'frame', c, SPRING, 0.78, a, -DEEP + 0.065, 0.05, 0.05, 0.44);
+  muntins(f, c, SPRING, R, GLASS, [-0.6, -0.2, 0.2, 0.6], [4.6, 5.08, 5.55, SPRING], -DEEP + 0.04);
+  f.shape('iron', g.ring, c, 0, 0);
+  for (const a of [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) radial(f, 'iron', c, SPRING, 0.78, a, -DEEP + 0.065, 0.05, 0.05, 0.44);
   for (const k of [-1, 1]) block(f, 'trim', c + k * R - (k > 0 ? 0 : 0.18), c + k * R + (k > 0 ? 0.18 : 0), -DEEP, 0.06, GLASS, SPRING);
   f.shape('trim', g.frame, c, 0, 0);
   f.shape('trim', g.volt, c, 0, 0);
@@ -210,39 +225,57 @@ export function strip(f, u0, u1) {
 }
 
 /**
- * Лице на ъглов ризалит или на кула до главния портал: каменна стена с рустика, сляпа ниша,
- * рамкирано поле и арковиден фронтон с розета, зъбци и каменно кълбо отгоре (снимки 06, 009, 028).
- * oo е отстъпът на лицето пред стената, r е външният радиус на фронтона.
+ * Лице на ъглов ризалит или на кула до главния портал (2026 3, CentralMarketHall-Sofia001): каменна стена,
+ * при ъглите с рустика до 4 м, висока сляпа ниша с перваз, табла с розета пред корниза,
+ * конзоли с розетки отстрани и арковидна шапка с зъбци и каменно кълбо над корниза.
+ * oo е отстъпът на лицето пред стената.
  */
-export function pavilionFace(f, u0, u1, oo, r) {
-  const c = (u0 + u1) / 2;
+export function pavilionFace(f, u0, u1, oo, { rustic = false } = {}) {
+  const c = (u0 + u1) / 2, w = u1 - u0;
   block(f, 'granite', u0, u1, oo - DEEP, oo + 0.1, 0, 1.1);
-  block(f, 'stone', u0, u1, oo - DEEP, oo, 1.1, FRIEZE);
-  for (let z = 1.1; z < 3.9; z += 0.56) block(f, 'stone', u0, u1, oo, oo + 0.05, z + 0.05, Math.min(z + 0.56, 3.95));
+  block(f, 'stone', u0, u1, oo - DEEP, oo, 1.1, 8.9);
+  if (rustic) courses(f, u0, u1, oo, 1.1, 3.95, 0.57, 0.06);
+  else courses(f, u0, u1, oo, 1.1, 3.95, 0.95, 0.02);
   block(f, 'trim', u0, u1, oo - DEEP, oo + 0.13, 3.95, 4.12);
+  courses(f, u0, u1, oo, 4.12, 8.3, 0.7, 0.012);
   // сляпата ниша с перваз и конзола
-  const nw = 0.58, n0 = 5.0, n1 = 7.7;
-  f.panel('recess', archPts(c, n0, nw, n1), oo, 0.006);
+  const nw = 0.6, n0 = 5.15, n1 = 7.75;
+  f.panel('recess', archPts(c, n0, nw, n1), oo, 0.02);
   f.panel('trim', ringPts(c, n1 - nw / 2, nw / 2, nw / 2 + 0.1, 0, Math.PI, 10), oo, 0.08);
   for (const k of [-1, 1]) block(f, 'trim', c + k * (nw / 2 + 0.05) - 0.05, c + k * (nw / 2 + 0.05) + 0.05, oo, oo + 0.08, n0, n1 - nw / 2);
-  block(f, 'trim', c - 0.48, c + 0.48, oo, oo + 0.16, n0 - 0.14, n0);
+  block(f, 'trim', c - 0.46, c + 0.46, oo, oo + 0.16, n0 - 0.14, n0);
   block(f, 'trim', c - 0.22, c + 0.22, oo, oo + 0.12, n0 - 0.42, n0 - 0.14);
-  // рамкираното поле над нишата
-  for (const [a, b, z0, z1] of [[-0.42, 0.42, 7.92, 7.98], [-0.42, 0.42, 8.3, 8.36], [-0.42, -0.36, 7.92, 8.36], [0.36, 0.42, 7.92, 8.36]]) {
-    block(f, 'trim', c + a, c + b, oo, oo + 0.05, z0, z1);
+  // конзолите с розетки в ъглите под корниза
+  for (const k of [-1, 1]) {
+    const u = k < 0 ? u0 + 0.2 : u1 - 0.2;
+    block(f, 'trim', u - 0.17, u + 0.17, oo, oo + 0.3, 8.2, 8.88);
+    f.shape('trim', disc8, u, oo + 0.33, 8.6, [0.11, 0.06, 0.11]);
   }
-  pediment(f, c, oo, r);
+  // корнизът, обиколен около лицето
+  block(f, 'trim', u0 - 0.05, u1 + 0.05, oo - DEEP, oo + 0.32, 8.88, 9.0);
+  modillions(f, u0, u1, oo + 0.15, oo + 0.48, 9.0, 0.16, 0.42);
+  block(f, 'stone', u0 - 0.1, u1 + 0.1, oo - DEEP, oo + 0.52, 9.16, EAVE - 0.09);
+  block(f, 'trim', u0 - 0.13, u1 + 0.13, oo - DEEP, oo + 0.6, EAVE - 0.09, EAVE);
+  // таблата с розетата пред корниза
+  block(f, 'stone', c - 0.46, c + 0.46, oo, oo + 0.64, 8.35, EAVE + 0.06);
+  for (const [a, b, z0, z1] of [[-0.46, 0.46, 8.35, 8.43], [-0.46, 0.46, EAVE - 0.02, EAVE + 0.06], [-0.46, -0.38, 8.35, EAVE], [0.38, 0.46, 8.35, EAVE]]) {
+    block(f, 'trim', c + a, c + b, oo + 0.6, oo + 0.68, z0, z1);
+  }
+  rosette(f, c, oo + 0.64, 8.92, 0.3);
+  hood(f, c, oo, w / 2 - 0.42);
 }
 
-/** Арковиден фронтон над корниза: тимпан с розета, лента със зъбци, профил и кълбо. */
-export function pediment(f, c, oo, r) {
-  const zc = 8.95, front = oo + 0.62, rin = r * 0.7;
-  f.panel('stone', [[c - rin, zc], [c + rin, zc], ...arc(c, zc, rin, 0, Math.PI, 10)], oo - 0.2, front - 0.06 - oo + 0.2);
-  f.panel('stone', ringPts(c, zc, rin, r * 0.94, 0, Math.PI, 12), oo - 0.2, front - oo + 0.2);
-  f.panel('trim', ringPts(c, zc, r * 0.94, r * 1.04, 0, Math.PI, 12), oo - 0.2, front - oo + 0.26);
-  for (let i = 1; i < 10; i++) radial(f, 'trim', c, zc, rin - 0.05, i * Math.PI / 10, front - 0.1, 0.09, 0.12, 0.1);
-  rosette(f, c, front - 0.06, zc + rin * 0.48, rin * 0.42);
-  const top = zc + r * 1.04;
-  block(f, 'stone', c - 0.24, c + 0.24, oo - 0.1, oo + 0.4, top - 0.06, top + 0.2);
-  f.shape('stone', knobGeom, c, oo + 0.15, top + 0.2, [0.3, 0.3, 0.5]);
+/** Арковидна шапка над корниза: тимпан, лента със зъбци, профил и каменно кълбо отгоре. */
+export function hood(f, c, oo, rt) {
+  const zc = EAVE, front = oo + 0.5;
+  f.panel('stone', [[c - rt, zc], [c + rt, zc], ...arc(c, zc, rt, 0, Math.PI, 12).slice(1, -1)], oo - 0.3, front - 0.06 - oo + 0.3);
+  f.panel('stone', ringPts(c, zc, rt, rt + 0.2, 0, Math.PI, 14), oo - 0.3, front - oo + 0.3);
+  f.panel('trim', ringPts(c, zc, rt + 0.2, rt + 0.34, 0, Math.PI, 14), oo - 0.3, front - oo + 0.38);
+  const n = Math.round(rt * 9);
+  for (let i = 1; i < n; i++) radial(f, 'trim', c, zc, rt + 0.07, i * Math.PI / n, front + 0.04, 0.08, 0.1, 0.13);
+  block(f, 'trim', c - rt - 0.4, c - rt + 0.05, oo - 0.3, front + 0.1, zc, zc + 0.12);
+  block(f, 'trim', c + rt - 0.05, c + rt + 0.4, oo - 0.3, front + 0.1, zc, zc + 0.12);
+  const top = zc + rt + 0.34;
+  block(f, 'stone', c - 0.24, c + 0.24, oo - 0.2, oo + 0.3, top - 0.08, top + 0.14);
+  f.shape('stone', knobGeom, c, oo + 0.05, top + 0.14, [0.3, 0.3, 0.52]);
 }

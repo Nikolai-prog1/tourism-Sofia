@@ -1,5 +1,5 @@
 // Лозенски манастир „Св. Спас“ — бяла църква с три купола, чардак и входна арка.
-import { buildMonastery } from './monastery-kit.js?v=5d977e9';
+import { buildMonastery } from './monastery-kit.js?v=2c04fa7';
 
 const spec = {
   axis: 3.8,
