@@ -1,5 +1,5 @@
 // Земенски манастир „Св. Йоан Богослов“ — кубичният храм с три плитки арки и нисък купол.
-import { buildMonastery } from './monastery-kit.js?v=1ca6ec56';
+import { buildMonastery } from './monastery-kit.js?v=5d977e9';
 
 const spec = {
   axis: -19.5,

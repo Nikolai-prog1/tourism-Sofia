@@ -4,11 +4,13 @@
 //   const ray = screenRay(camera.projectionMatrix, point, { width, height });
 //   nearest(ray, [{ object, … }])     → най-близкият посочен запис от списъка с distance или null
 //   shell({ rings, at, height }, project) → обем по контура за сграда, която няма свой модел
+//   obstacles(сгради, project, heightAt)(ray) → обемите на обикновените сгради по пътя на лъча
 //   preferredKey(keys, { isOn, isAlways }) → кой от записите на едно място се отваря
 //
 // Тестовете са в tests/pick.test.mjs.
 import * as THREE from 'three';
-import { ringsAround } from './frame.js?v=1ca6ec56';
+import { ringsAround } from './frame.js?v=5d977e9';
+import { boundsOf } from './geom.js?v=5d977e9';
 
 /** Лъч в координатите на сцената през точка от екрана (пиксели от горния ляв ъгъл). */
 export function screenRay(matrix, { x, y }, { width, height }) {
@@ -46,6 +48,35 @@ export function shell({ rings, at, height }, project) {
   const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false }), shellMaterial);
   mesh.position.set(...project(at), 0);
   return mesh;
+}
+
+/**
+ * Обикновените сгради са хиляди и ги рисува MapLibre, затова обем се прави само за тези,
+ * чийто габарит пресича лъча. buildings: [{ rings, height }]; heightAt(x, y) е котата на земята.
+ */
+export function obstacles(buildings, project, heightAt) {
+  const blocks = buildings.map((building) => {
+    const [southWest, northEast] = boundsOf(building.rings[0]);
+    const box = new THREE.Box3(
+      new THREE.Vector3(...project(southWest), -Infinity), new THREE.Vector3(...project(northEast), Infinity));
+    return { building, box, object: null };
+  });
+  const solid = new THREE.Box3();
+  return (ray) => blocks.filter((block) => {
+    if (!ray.intersectsBox(block.box)) return false;
+    const { rings, height } = block.building;
+    const { min, max } = block.box;
+    const ground = heightAt((min.x + max.x) / 2, (min.y + max.y) / 2);
+    if (ground === null) return false;
+    solid.copy(block.box);
+    solid.min.z = ground;
+    solid.max.z = ground + height;
+    if (!ray.intersectsBox(solid)) return false;
+    block.object ??= shell({ rings, at: rings[0][0], height }, project);
+    block.object.position.z = ground;
+    block.object.updateMatrixWorld();
+    return true;
+  });
 }
 
 /**

@@ -2,7 +2,7 @@
 // колонадата гледа към пл. „Княз Александър I“ (+Y в собствената ос); часовниковата кула е на
 // северозападния ъгъл.
 import * as THREE from 'three';
-import { band, bays, building, inscription, outline, spread, window } from './kit.js?v=1ca6ec56';
+import { band, bays, building, inscription, outline, spread, window } from './kit.js?v=5d977e9';
 
 const AXIS = -38.4;
 export const view = { bearing: 218, pitch: 60, maxZoom: 18.7 };

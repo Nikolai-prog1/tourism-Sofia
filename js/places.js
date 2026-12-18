@@ -1,9 +1,9 @@
 // Приблизителни 3D модели на туристическите обекти. Размерите са в метри.
 import * as THREE from 'three';
-import { insideRing } from './geom.js?v=1ca6ec56';
-import { ringsAround } from './frame.js?v=1ca6ec56';
-import { isUnderground, placeOf } from './layers.js?v=1ca6ec56';
-import { buildNationalTheatre } from './theatre.js?v=1ca6ec56';
+import { insideRing } from './geom.js?v=5d977e9';
+import { ringsAround } from './frame.js?v=5d977e9';
+import { isUnderground, placeOf } from './layers.js?v=5d977e9';
+import { buildNationalTheatre } from './theatre.js?v=5d977e9';
 
 export const PLACES_ZOOM = 15.5;
 export const ENTRANCES_ZOOM = 16.5;
@@ -18,7 +18,7 @@ export const ALWAYS_KEYS = new Set([
   'arheologia:7', // Ротондата „Св. Георги“
 ]);
 // В тези слоеве останалите обекти са само точки с изскачащ прозорец.
-const POINTS_ONLY = new Set(['muzei', 'galerii', 'teatri', 'koncertni_zali']);
+const POINTS_ONLY = new Set(['muzei', 'galerii', 'teatri', 'koncertni_zali', 'varhove', 'hizhi']);
 const PHOTO_ONLY = new Set(['koncertni_zali:0', 'arheologia:1', 'arheologia:2', 'arheologia:3']);
 
 const designs = {

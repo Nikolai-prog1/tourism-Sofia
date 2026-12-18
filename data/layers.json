@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Каталог на тематичните слоеве. Схемата следва webgis-kit (groups[].layers[] с style, fields, popup, search). Цветовете са имена на CSS токени от css/tokens.css. Файловете в data/layers/ се генерират от scripts/build_layers.py.",
+  "about": "Каталог на тематичните слоеве. Схемата следва webgis-kit (groups[].layers[] с style, fields, popup, search). Цветовете са имена на CSS токени от css/tokens.css. Файловете в data/layers/ се генерират от scripts/build_layers.py, а на слоевете със source от посочения там скрипт.",
   "groups": [
     {
       "id": "culture",
@@ -160,6 +160,56 @@
           "visible": true
         }
       ]
+    },
+    {
+      "id": "vitosha",
+      "title": "Планина Витоша",
+      "color": "--layer-mountain",
+      "layers": [
+        {
+          "id": "varhove",
+          "title": "Върхове",
+          "one": "Връх",
+          "file": "varhove.geojson",
+          "source": "build_vitosha.py",
+          "geometry": "point",
+          "style": {
+            "icon": "peak",
+            "labelZoom": 10.5,
+            "elevation": true
+          },
+          "view": { "zoom": 13.6, "pitch": 68 },
+          "visible": true
+        },
+        {
+          "id": "hizhi",
+          "title": "Хижи",
+          "one": "Хижа",
+          "file": "hizhi.geojson",
+          "source": "build_vitosha.py",
+          "geometry": "point",
+          "style": {
+            "icon": "hut",
+            "labelZoom": 13
+          },
+          "view": { "zoom": 15.6, "pitch": 60 },
+          "visible": true
+        },
+        {
+          "id": "liftove",
+          "title": "Въжени линии",
+          "one": "Въжена линия",
+          "file": "liftove.geojson",
+          "source": "build_vitosha.py",
+          "geometry": "line",
+          "style": {
+            "icon": "lift",
+            "labelZoom": 12
+          },
+          "view": { "pitch": 38, "padding": 80 },
+          "visible": true
+        }
+      ]
     }
   ],
   "sites": [
@@ -204,6 +254,9 @@
     "website": "Сайт",
     "kind": "Вид",
     "area": "Площ",
-    "trees": "Дървесни масиви"
+    "trees": "Дървесни масиви",
+    "ele": "Надморска височина",
+    "status": "Състояние",
+    "length": "Дължина, прибл."
   }
 }

@@ -1,141 +1,149 @@
-// Софийска минерална баня, днес Регионален исторически музей (арх. Петко Момчилов и Фридрих
-// Грюнангер, 1906–1913). Главната фасада гледа на запад към пл. „Бански“ (−X в собствената ос):
-// входен павилион с голям портал и купол на висок барабан, две крила с жълти пана и керемиди,
-// крайни павилиони с арковидни фронтони и широки куполи. Стените са бели с тънки червени пояси.
-// Зад средата е високият комин. Тялото следва кадастралния контур. По снимки 01, 03, 04 и 05.
+// Централна минерална баня, днес Регионален исторически музей – София.
+// Кадастрален контур 68134.402.52.1. Котите и обемите са по разрез А–А,
+// разпределенията и въздушната снимка от заданието на Софияплан, с фасади по снимки.
 import * as THREE from 'three';
-import { band, bays, building, outline, window } from './kit.js?v=1ca6ec56';
+import { localPlan, outline, Parts } from './kit.js?v=5d977e9';
+import { clad, entrance, pavilionFace, smallerSide, stripedPlaster, wings } from './mineral-bath-facades.js?v=5d977e9';
+import { barrel, chimney, cupola, roof, skylight, turret, vent } from './mineral-bath-roofs.js?v=5d977e9';
 
 const AXIS = -12.2;
-export const view = { bearing: 80, pitch: 55, maxZoom: 18.3 };
+const EAVE = 10.04;
+const CENTRE = 7.85;
+const PAVILIONS = [39.28, -23.46];
+export const view = { bearing: 96, pitch: 61, maxZoom: 18.3 };
+
+// Дребните ламаринени фалцове и керамичните вложки стоят близо до основата.
+// Отместването по дълбочина пази линиите при перспективата на MapLibre.
+const depthOffset = { polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -3 };
 
 const palette = {
-  wall: '#f1ebdf', stripe: '#a5563f', ochre: '#d9a743', trim: '#f6f1e6', shade: '#ddd2bf',
-  tile: '#b9553a', dome: { color: '#6d4a45', metalness: 0.3, roughness: 0.55 }, chimney: '#c8a066',
-  opening: '#2f2b27', glass: { color: '#37444b', roughness: 0.35 },
+  plaster: '#e5ddd0', striped: '#e5ddd0', cream: '#eee4cf', stone: '#b2a898',
+  stoneDark: { color: '#817e71', ...depthOffset },
+  brick: { color: '#915046', ...depthOffset }, gold: '#c99335', goldShade: '#98703e', mosaic: '#745046',
+  teal: '#4d8c86', olive: '#718264', blue: '#254d69',
+  shadow: '#24272c', glass: { color: '#283b44', roughness: 0.58 },
+  slateGlass: { color: '#3e596b', roughness: 0.55 },
+  roofGlass: { color: '#a2b8ad', roughness: 0.40 },
+  wood: '#613e30', copper: { color: '#674043', roughness: 0.56, metalness: 0.28 },
+  copperEdge: { color: '#543337', ...depthOffset }, tile: '#aa5941',
+  tileDark: { color: '#8b4536', ...depthOffset }, sheet: '#847f75', chimneyBrick: '#8e785b',
 };
 
-const EAVE = 9.4; // крилата: два етажа
-const drum = new THREE.CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2);
-const round = new THREE.CylinderGeometry(1, 1, 1, 16).rotateX(Math.PI / 2);
-// полуцилиндричен свод с ос по X (горната половина), и същият с ос по Y
-const vaultX = new THREE.CylinderGeometry(1, 1, 1, 16, 1, false, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2);
-const vaultY = vaultX.clone().rotateZ(Math.PI / 2);
-
-/** Бяла стена с тънки червени пояси, цокъл и корниз. */
-function stripes(f, top, from = 0, to = f.length, o = 0) {
-  for (let z = 1.4; z < top - 0.6; z += 0.72) band(f, 'stripe', z, 0.16, o + 0.03, from, to);
-  band(f, 'shade', 0, 0.9, o + 0.06, from, to);
-  band(f, 'trim', top - 0.45, 0.45, o + 0.4, from, to);
-}
-
-/** Ос на крило: жълто пано, долу правоъгълен двоен прозорец, горе арковиден. */
-function bay(f, u, o = 0) {
-  f.box('ochre', u, o + 0.05, 1.0, 2.9, 0.06, 7.4);
-  window(f, u, 1.6, 1.9, 2.3, { top: 'cornice', o: o + 0.06 });
-  f.box('trim', u, o + 0.2, 1.6, 0.12, 0.05, 2.3);
-  window(f, u, 5.2, 1.9, 2.5, { top: 'arch', o: o + 0.06 });
-  f.box('trim', u, o + 0.2, 5.2, 0.12, 0.05, 2.0);
-}
-
-function dome(P, x, y, z, r, { drumH = 3.2, lantern = true, windows = 8 } = {}) {
-  P.at('wall', drum, x, y, z + drumH / 2, [r, r, drumH]);
-  P.at('ochre', drum, x, y, z + drumH * 0.55, [r + 0.05, r + 0.05, drumH * 0.4]);
-  P.at('trim', drum, x, y, z + drumH + 0.15, [r + 0.35, r + 0.35, 0.3]);
-  for (let i = 0; i < windows; i++) {
-    const a = (i + 0.5) * 2 * Math.PI / windows;
-    P.turned('glass', x + r * Math.cos(a), y + r * Math.sin(a), z + drumH * 0.3, 0.12, r * 0.28, drumH * 0.5, a);
+function simplify(points, tolerance) {
+  if (points.length <= 2) return points;
+  const [a, b] = [points[0], points.at(-1)];
+  const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+  let split = 0, farthest = tolerance;
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x, y] = points[i];
+    const distance = length ? Math.abs((x - a[0]) * dy - (y - a[1]) * dx) / length : Math.hypot(x - a[0], y - a[1]);
+    if (distance > farthest) [split, farthest] = [i, distance];
   }
-  P.dome('dome', x, y, z + drumH + 0.3, r + 0.25, r * 0.75, [[1, 0], [0.92, 0.35], [0.7, 0.72], [0.38, 0.95], [0, 1]], 16);
-  if (!lantern) return;
-  const top = z + drumH + 0.3 + r * 0.75;
-  P.at('wall', round, x, y, top + 0.45, [r * 0.22, r * 0.22, 0.9]);
-  P.dome('dome', x, y, top + 0.9, r * 0.26, r * 0.2, null, 12);
-  P.rod('dome', [x, y, top + 0.9 + r * 0.2], [x, y, top + 2.2 + r * 0.2], 0.05);
+  if (!split) return [a, b];
+  return [...simplify(points.slice(0, split + 1), tolerance).slice(0, -1), ...simplify(points.slice(split), tolerance)];
 }
 
-/** Павилион: кутия с ивици и голям арковиден фронтон на всяка страна. */
-function pavilion(P, x0, y0, x1, y1, h, gableW) {
-  const w = x1 - x0, d = y1 - y0;
-  P.box('wall', (x0 + x1) / 2, (y0 + y1) / 2, 0, w, d, h);
-  const faces = [];
-  for (const [a, b] of [[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x1, y1], [x0, y1]], [[x0, y1], [x0, y0]]]) {
-    const f = P.wall(a, b);
-    stripes(f, h);
-    const u = f.length / 2, gw = Math.min(gableW, f.length - 1.5);
-    // арковиден фронтон над корниза: каменна архиволта, жълт тимпан и голям арковиден прозорец
-    f.arch('trim', u, h - 1.2, gw + 0.6, gw / 2 + 1.5, 0, 0.5);
-    f.arch('ochre', u, 2.0, gw - 0.8, h - 2.0 + gw / 2 - 0.6, 0.02, 0.5);
-    f.arch('trim', u, h - 4.9, gw * 0.62, 4.0 + gw * 0.31 + 0.2, 0.52, 0.06);
-    f.arch('glass', u, h - 4.7, gw * 0.55, 3.8 + gw * 0.275, 0.56, 0.04);
-    f.box('trim', u, 0.62, h - 4.7, 0.14, 0.05, 3.8 + gw * 0.2);
-    f.box('trim', u, 0.62, h - 1.6, gw * 0.55, 0.05, 0.14);
-    window(f, u, 2.2, gw * 0.4, 2.6, { top: 'cornice', o: 0.52 });
-    for (const s of [-1, 1]) window(f, u + s * (gw * 0.33 + 0.35), 2.2, 0.7, 2.6, { top: 'arch', o: 0.52, sill: false });
-    faces.push(f);
-  }
-  // кръстосани сводове от ламарина зад фронтоните
-  const r = (gableW + 0.6) / 2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  P.box('wall', cx, cy, h, w - 0.4, d - 0.4, 0.2);
-  P.at('dome', vaultX, cx, cy, h, [w + 0.3, r, r]);
-  P.at('dome', vaultY, cx, cy, h, [r, d + 0.3, r]);
-  return faces;
+function wallPlan(ring) {
+  return simplify(ring.map(([x, y]) => {
+    // Западното стълбище е в кадастралния пръстен, пред лицето на портала.
+    if (y > 3.14 && y < 12.69 && x < -17.16) x = -17.24;
+    // Подравняваме плитките пиластри по двете страни на куполните павилиони.
+    if (x > -12.8 && x < -0.42 && y > 44.16 && y < 45.85) y = 45.35;
+    if (x > -12.82 && x < -0.74 && y > -29.90 && y < -28.82) y = -29.32;
+    return [x, y];
+  }), 0.145);
 }
 
-function draw(P, plan) {
-
-  // тялото по кадастралния контур: ивици и оси с жълти пана по всички стени
-  P.prism('wall', plan, 0, EAVE);
-  for (const f of outline(P, plan[0], 4)) {
-    stripes(f, EAVE);
-    for (const u of bays(f.length, 3.9, 2.2)) bay(f, u);
-  }
-  // керемиден покрив по контура и скатове над западните крила
-  P.prism('tile', plan, EAVE, 0.35);
-  for (const [y0, y1] of [[15, 33.9], [-18, 0.8]]) P.hip('tile', -7.5, (y0 + y1) / 2, EAVE + 0.35, 10.6, y1 - y0, 2.6, 4, y1 - y0 - 6);
-
-  // крайните павилиони с широки куполи и малки кули на ъглите към площада
-  for (const [y0, y1] of [[33.9, 44.7], [-28.9, -18]]) {
-    pavilion(P, -17.4, y0, -5.4, y1, 12.4, 8.2);
-    dome(P, -11.4, (y0 + y1) / 2, 12.6, 4.6);
-    for (const y of [y0 + 0.9, y1 - 0.9]) {
-      P.at('wall', round, -17.0, y, 13.2, [1.0, 1.0, 1.6]);
-      P.dome('dome', -17.0, y, 14.0, 1.15, 1.1, null, 12);
+function facades(P, ring) {
+  for (const f of outline(P, ring, 0.018)) {
+    const [x, y] = f.mid;
+    const west = f.n[0] < -0.97;
+    const outerSide = x < -2.7 && x > -11.2 && (y > 44.6 || y < -28.85) && Math.abs(f.t[0]) > 0.98;
+    if (west && x < -15.7 && Math.abs(y - CENTRE) < 0.5 && f.length > 8) {
+      const crest = { u: f.length / 2, w: 8.72, rise: 3.75 };
+      entrance(f, 9.12, crest);
+      barrel(P, f, 9.12, crest, 5.26);
+    } else if ((west && x < -17 && f.length > 6.35) || (outerSide && f.length > 8.9)) {
+      const crest = { u: f.length / 2, w: Math.min(f.length - 0.38, 6.95), rise: 2.92 };
+      pavilionFace(f, 8.67, crest, { side: outerSide });
+      barrel(P, f, 8.67, crest, outerSide ? 3.05 : 4.72);
+    } else if (west && x > -13.1 && x < -12.5 && f.length > 17) {
+      wings(f, EAVE);
+    } else if (x < -12.53) {
+      clad(f, 8.72, [], { ceramic: true });
+    } else {
+      const court = x > 10 && x < 29.6 && y > -2.2 && y < 18.25;
+      const sideEntry = x > 14 && x < 27 && (y > 48 || y < -33.7);
+      smallerSide(f, EAVE, { door: sideEntry, plain: court, ceramic: sideEntry || x < 12 && f.length > 8 });
     }
   }
-
-  // централният входен павилион: голям портал със стъпала, купол на висок барабан, кули
-  const [cx0, cx1, cy0, cy1] = [-15.9, -4.5, 0.8, 15];
-  const cy = (cy0 + cy1) / 2;
-  const sides = pavilion(P, cx0, cy0, cx1, cy1, 13.2, 9.6);
-  const front = sides[3]; // западната страна
-  const u = front.length / 2;
-  // входът: плитък преддверен портал с арка, колони и стъпала към площада
-  const D = 1.8;
-  front.box('wall', u, D / 2 + 0.5, 0, 7.4, D, 8.6);
-  front.box('trim', u, D + 0.6, 8.4, 7.9, 0.4, 0.5);
-  front.arch('trim', u, 0.9, 5.6, 7.0, D + 0.5, 0.12);
-  front.arch('shade', u, 0.9, 4.6, 6.5, D + 0.6, 0.06);
-  front.arch('glass', u, 4.8, 3.0, 2.4, D + 0.66, 0.04);
-  front.box('opening', u, D + 0.68, 0.9, 2.4, 0.05, 3.4);
-  for (const s of [-1, 1]) {
-    front.column('trim', u + s * 3.1, D + 0.9, 0.9, 0.3, 5.6);
-    front.box('trim', u + s * 3.1, D + 0.9, 6.5, 0.8, 0.8, 0.35);
-  }
-  for (let i = 0; i < 4; i++) front.box('shade', u, D + 0.5 + 0.4 * (4 - i), 0, 7.6, 0.4, 0.22 * (i + 1));
-  dome(P, (cx0 + cx1) / 2, cy, 13.4, 3.6, { drumH: 4.4 });
-  for (const y of [cy0 + 1.0, cy1 - 1.0]) {
-    P.at('wall', round, cx0 + 0.6, y, 14.2, [1.1, 1.1, 2.0]);
-    P.dome('dome', cx0 + 0.6, y, 15.2, 1.25, 1.2, null, 12);
-    P.rod('dome', [cx0 + 0.6, y, 16.4], [cx0 + 0.6, y, 17.2], 0.04);
-  }
-
-  // комин на котелното зад средата
-  P.box('chimney', 18, 8, 0, 2.4, 2.4, 31);
-  P.box('trim', 18, 8, 29.4, 2.9, 2.9, 0.5);
-  P.box('chimney', 18, 8, 30, 2.7, 2.7, 1.2);
-  for (let z = 14; z < 29; z += 3.5) P.box('stripe', 18, 8, z, 2.5, 2.5, 0.25);
-
 }
 
-export const build = building(AXIS, palette, draw);
+function roofs(P, ring) {
+  // Ниският покрив около сводовете минава зад извитите фасади. Отделните
+  // скатове над него оставят открити двете вдлъбнатини на източния контур.
+  P.prism('copper', [ring], 8.58, 0.095);
+  const ceiling = simplify(ring.map(([x, y]) => [Math.max(-12.42, x), y]), 0.04);
+  P.prism('tileDark', [ceiling], EAVE - 0.12, 0.12);
+  for (const [y0, y1] of [[14.70, 34.11], [-18.21, 1.00]]) {
+    roof(P, [-13.03, -1.02, y0, y1], EAVE, 2.72, { along: 'y', hip: 0.42 });
+    const mid = (y0 + y1) / 2;
+    for (const [dx, dy, h] of [[0, -5.9, 0.50], [-0.7, -2.3, 0.39], [0.24, 4.1, 0.71]]) {
+      vent(P, -8.97 + dx, mid + dy, 11.91 + dx * 0.46, h);
+    }
+    const south = mid < 0;
+    P.box('stone', 2.41, mid - 0.25, EAVE - 0.025, 6.78, 13.02, 0.19);
+    skylight(P, [0.11, 5.12, mid - 5.25, mid + 4.66], EAVE + 0.39, 0.72, 'y');
+    P.box('cream', 3.9, mid + (south ? -6.55 : 6.22), EAVE - 0.10, 2.14, 1.22, 1.12);
+  }
+
+  roof(P, [-12.73, 7.20, 1.12, 14.56], EAVE, 3.30, { hip: 0.68, material: 'tileDark' });
+  roof(P, [5.82, 29.82, 17.93, 35.67], EAVE, 4.03, { hip: 3.23 });
+  roof(P, [6.01, 29.02, -19.08, -2.27], EAVE, 3.93, { hip: 3.32, material: 'tileDark' });
+  for (const y of [26.62, -10.86]) {
+    const north = y > 0;
+    skylight(P, [north ? 17.35 : 17.94, north ? 27.01 : 26.49, y - 2.30, y + 2.30], 13.18, 1.18);
+    roof(P, [28.58, 33.37, y - 4.06, y + 4.19], EAVE, 2.72, { along: 'y', hip: 0.62, material: north ? 'sheet' : 'tileDark' });
+  }
+
+  roof(P, [4.67, 25.07, 3.57, 12.72], EAVE, 2.73, { hip: 2.65, material: 'sheet' });
+  roof(P, [22.45, 29.45, -2.06, 18.13], EAVE, 1.87, { along: 'y', hip: 1.14, material: 'sheet' });
+
+  roof(P, [-13.08, 28.88, 34.82, 44.83], EAVE, 2.94, { hip: 1.45, material: 'sheet' });
+  roof(P, [13.96, 29.95, 43.76, 49.98], EAVE, 2.15, { hip: 2.48, material: 'sheet' });
+  roof(P, [27.67, 37.56, 37.65, 48.04], EAVE, 2.43, { hip: 1.72, material: 'tileDark' });
+  roof(P, [35.34, 42.11, 36.87, 50.07], EAVE, 2.40, { along: 'y', hip: 1.19, material: 'sheet', angle: 0.37 });
+
+  roof(P, [-13.01, 27.19, -29.12, -18.03], EAVE, 3.71, { hip: 1.48 });
+  roof(P, [12.98, 27.19, -34.42, -26.32], EAVE, 2.89, { along: 'y', hip: 1.31 });
+  roof(P, [26.64, 46.14, -32.55, -21.54], EAVE, 3.13, { hip: 0.79 });
+  roof(P, [44.95, 55.68, -33.92, -20.48], EAVE, 2.78, { along: 'y', hip: 2.02 });
+  for (const [x, y, z] of [[8.9, -23.8, 13.21], [15.8, -24.9, 13.19], [31.4, -26.8, 12.99],
+    [40.0, -27.8, 12.82], [47.9, -27.33, 12.16], [18.1, 45.3, 11.04], [11.4, 25.5, 13.56]]) {
+    vent(P, x, y, z, 0.59);
+  }
+
+  for (const y of PAVILIONS) {
+    cupola(P, -7.09, y, { base: 9.58, lower: 13.31, top: 15.59, radius: 5.44, rise: 3.22, gold: true });
+    for (const s of [-1, 1]) turret(P, -15.36, y + s * 4.24, 8.79, 1.48);
+  }
+  cupola(P, -9.83, CENTRE, { base: 10.92, lower: 14.83, top: 17.12, radius: 4.30, rise: 4.12 });
+  for (const s of [-1, 1]) turret(P, -15.63, CENTRE + s * 5.07, 8.88, 1.53);
+}
+
+export function build(footprint) {
+  const model = new THREE.Group();
+  const plan = localPlan(footprint, AXIS);
+  if (!plan) return model;
+  const P = new Parts(palette);
+  stripedPlaster(P.materials.striped, P.materials.brick.color);
+  const ring = wallPlan(plan[0]);
+  roofs(P, ring);
+  facades(P, ring);
+  // Самостоятелният тухлен комин е в двора на изток (№19 в плана).
+  chimney(P, 39.05, -13.48, 42.6);
+  const body = P.build({ indexed: true });
+  body.rotation.z = THREE.MathUtils.degToRad(AXIS);
+  model.add(body);
+  return model;
+}

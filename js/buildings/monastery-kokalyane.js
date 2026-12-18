@@ -1,5 +1,5 @@
 // Кокаленски манастир „Св. Архангел Михаил“ — църква и арковидна порта с бяла ограда.
-import { buildMonastery } from './monastery-kit.js?v=1ca6ec56';
+import { buildMonastery } from './monastery-kit.js?v=5d977e9';
 
 const spec = {
   axis: 2.7,
