@@ -66,7 +66,7 @@ test('без слоя „3D модели“ нищо не се вижда, но 
 });
 
 test('сграда без контур не заема нищо', () => {
-  const r = run({ buildings: [{ key: 'manastiri:3', ref: undefined, entries: [entry('manastiri:3', { always: true })] }] });
-  assert.deepEqual([...r.shown], ['manastiri:3']);
+  const r = run({ buildings: [{ key: 'arhitektura:30', ref: undefined, entries: [entry('arhitektura:30', { always: true })] }] });
+  assert.deepEqual([...r.shown], ['arhitektura:30']);
   assert.equal(r.occupied.size, 0);
 });

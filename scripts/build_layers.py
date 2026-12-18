@@ -24,12 +24,7 @@ OUT = WEB / "data" / "layers"
 # атрибут в източника → име в сайта (останалите се изпускат)
 COMMON = {"name": "name", "address": "address", "description": "description", "historical_information": "history"}
 EXTRA = ["phone", "email", "website", "opening_hours", "price_range", "seating_capacity", "district", "public_transport"]
-POINT_CORRECTIONS = {
-    # Старият запис е на хълма североизточно от комплекса. Сверено с КАИС 00357.5248.3.38.
-    ("manastiri", "Курилски манастир Св. Иван Рилски"): [23.368413, 42.829022],
-    # Входът на комплекса е южно от жилищната зона, близо до двете църкви.
-    ("manastiri", "Кремиковки манастир Свети Георги"): [23.50703, 42.79721],
-}
+POINT_CORRECTIONS = {}
 ARCHITECTURE_EXCLUDED = {1, 3, 5, 25, 26, 29}
 PRINTING_HOUSE = {
     "name": "Бившата Държавна печатница · „Квадрат 500“",

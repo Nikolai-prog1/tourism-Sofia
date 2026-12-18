@@ -39,10 +39,3 @@ test('всички обекти са в обхвата на картата, на
   }
   assert.deepEqual(far, []);
 });
-
-test('Земенският манастир е в обхвата', () => {
-  const zemen = read('layers/manastiri.geojson').features.find((f) => f.properties.name.startsWith('Земенски'));
-  const [lon, lat] = zemen.geometry.coordinates;
-  const [[west, south], [east, north]] = REGION;
-  assert.ok(lon > west && lon < east && lat > south && lat < north);
-});

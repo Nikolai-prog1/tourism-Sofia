@@ -34,7 +34,6 @@ SCENARIOS = [
     ('nevski', None, 'Александър Невски'),
     ('ndk', 'НДК', 'arhitektura:19'),
     ('boyana', 'Боянска църква', 't:1311'),
-    ('zemen', 'Земенски', 'manastiri:15'),
     ('theatre', 'Народен театър', 'teatri:1'),
     ('nevski2', 'Невски', 't:2276'),
     ('palace', 'Двореца', 'galerii:6'),

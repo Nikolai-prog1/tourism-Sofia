@@ -326,8 +326,7 @@ for (const [key, load] of Object.entries(detailed)) {
     assert.ok(box.max.z > 2, `височина ${box.max.z}`);
 
     // Моделът трябва да стои върху контура си: при сбъркана ос или място части от него излизат.
-    // Манастирите са цял комплекс, а контурът им е само църквата.
-    if (!footprint.rings || key.startsWith('manastiri:')) return;
+    if (!footprint.rings) return;
     const share = shareOnFootprint(model, footprint.rings[0].map(metresFrom(footprint.at)));
     assert.ok(share > MIN_ON_FOOTPRINT, `само ${(share * 100).toFixed(0)} % от модела е върху контура`);
   });

@@ -27,7 +27,7 @@ from build_data import OUT, RELIGIOUS, address_match, height_of, largest_polygon
 
 
 MIN_ZOOM, MAX_ZOOM = 14, 15
-BUILDING_LAYERS = {"muzei", "galerii", "teatri", "arhitektura", "manastiri", "turisticheski_centrove"}
+BUILDING_LAYERS = {"muzei", "galerii", "teatri", "arhitektura", "turisticheski_centrove"}
 # Кадастърът включва подлеза при Източната порта и подземни обеми при „Сердика“ като сгради.
 UNDERGROUND_CADASTRE = {"68134.405.115.1", "68134.405.115.2", "68134.300.579.1", "68134.300.579.7"}
 
@@ -134,7 +134,7 @@ def site_refs(geoms, records, forward):
                     continue
                 if layer_id == "turisticheski_centrove" and ("читалнята" in name or "трамвай" in name):
                     continue
-                assign(f'{layer_id}:{f["id"]}', f["geometry"]["coordinates"], props.get("address", ""), layer_id == "manastiri")
+                assign(f'{layer_id}:{f["id"]}', f["geometry"]["coordinates"], props.get("address", ""))
     grouped = {}
     for site in catalog.get("sites", []):
         numbers = site.get("cadastre") or []

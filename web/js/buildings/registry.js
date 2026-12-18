@@ -4,11 +4,10 @@
 //   build(footprint, project) → THREE.Group, с начало в точката footprint.at (както theatre.js).
 //     footprint = { at: [lon, lat], rings: [[[lon, lat], ...], ...] | null, height }
 //     project([lon, lat]) → [x, y] в метри; +X е изток, +Y е север, +Z е нагоре.
-//     При манастирите извън кадастъра rings е null, а at е точката от слоя.
+//     Ако сградата е извън кадастъра, rings е null, а at е точката от слоя.
 //   view (по избор) = { bearing, pitch, maxZoom } за приближаването при избор на обекта.
 //
-// Повечето сгради са build = building(AXIS, palette, draw) от kit.js; манастирите са
-// buildMonastery(footprint, spec) от monastery-kit.js, а моделите по снимки са photoModel.
+// Повечето сгради са build = building(AXIS, palette, draw) от kit.js, а моделите по снимки са photoModel.
 // tests/buildings.test.mjs строи всеки модел и проверява, че стои върху контура си.
 //
 // Ключът е записът от тематичния слой. Моделът важи и за другите записи в същия кадастрален
@@ -27,22 +26,6 @@ export const detailed = {
   't:2321': () => import('./sveta-paraskeva.js'), // „Св. великомъченица Параскева“
   't:2757': () => import('./sedmochislenitsi.js'), // „Св. Седмочисленици“ (и 'arhitektura:10')
   't:2679': () => import('./banya-bashi.js'), // Джамия „Баня Баши“ (и 'arhitektura:0')
-  'manastiri:0': () => import('./monastery-bistritsa.js'),
-  'manastiri:1': () => import('./monastery-buhovo.js'),
-  'manastiri:2': () => import('./monastery-divotino.js'),
-  'manastiri:3': () => import('./monastery-dragalevtsi.js'),
-  'manastiri:4': () => import('./monastery-german.js'),
-  'manastiri:5': () => import('./monastery-gorna-banya.js'),
-  'manastiri:6': () => import('./monastery-gorni-bogrov.js'),
-  'manastiri:7': () => import('./monastery-kladnitsa.js'),
-  'manastiri:8': () => import('./monastery-kokalyane.js'),
-  'manastiri:9': () => import('./monastery-kremikovtsi.js'),
-  'manastiri:10': () => import('./monastery-kurilo.js'),
-  'manastiri:11': () => import('./monastery-lozen.js'),
-  'manastiri:12': () => import('./monastery-obradovtsi.js'),
-  'manastiri:13': () => import('./monastery-podgumer.js'),
-  'manastiri:14': () => import('./monastery-seslavtsi.js'),
-  'manastiri:15': () => import('./monastery-zemen.js'),
   'arhitektura:27': () => import('./synod-palace.js'),
   'arhitektura:18': () => import('./parliament.js'), // Народно събрание
   'arhitektura:12': () => import('./academy.js'), // БАН
