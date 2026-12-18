@@ -25,7 +25,7 @@ const finder = createFinder({
 
 test('храмовете на едно вероизповедание са по азбучен ред, с цвят и снимка', () => {
   const items = finder.temples(index, 'orthodox');
-  assert.ok(items.length >= 10);
+  assert.ok(items.length >= 9);
   const names = items.map((it) => it.text);
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'bg')));
   const nevski = items.find((it) => it.key === 't:2276');

@@ -155,17 +155,6 @@ const MODELS = {
     towers: [{ at: [-0.41, 0], w: 5, h: 21, top: { shape: 'hemi', color: 'lead', r: 2, drum: 2 } }],
     porticos: [{ at: [-0.47, 0.15], depth: 3, width: 8, h: 6, cols: 4, pediment: false }],
   },
-  // „Св. Николай Софийски“: неовизантийски, купол и камбанария
-  3128: {
-    wall: 'stripes', wallH: 10, capColor: 'tile',
-    blocks: [
-      { at: [0.05, 0], size: [0.8, 0.36], h: 13, roof: cross(3, 'tile') },
-      { at: [0.08, 0], size: [0.34, 0.9], h: 13, roof: cross(3, 'tile', 'v') },
-    ],
-    domes: [{ at: [0.08, 0], z: 14.5, r: 5, drum: 5, color: 'green' }],
-    towers: [{ at: [-0.4, 0], w: 6, h: 22, top: { shape: 'hemi', color: 'green', r: 2.3, drum: 2 } }],
-    apses: [{ at: [0.44, 0], r: 4.5, h: 9, color: 'tile' }],
-  },
   // Боянската църква: малка средновековна, тухла и камък, два обема
   1311: {
     wall: 'brick', wallH: 5.5, roof: { type: 'gable', h: 2.2, color: 'tile', inset: 0.92 },
