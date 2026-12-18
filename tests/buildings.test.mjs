@@ -132,6 +132,22 @@ test('Руската църква заема едно и също място в 
   assert.ok(onMap.userData.height > 30);
 });
 
+test('„Св. Петка Самарджийска“ има същия модел по центроида на храма и по началото на атласа', async () => {
+  const { footprint } = sites.place('t:2760', atlas);
+  const temple = read('data/hramove.json').features.find((entry) => entry.id === 2760);
+  const { buildTemple } = await import(new URL('js/temple.js', web));
+  const { build } = await detailed['t:2760']();
+  const { centroid, rings } = temple.building;
+  const project = metresFrom(footprint.at);
+  const onMap = buildTemple(rings[0].map(metresFrom(centroid)), temple);
+  onMap.position.set(...project(centroid), 0);
+  const mapBox = new THREE.Box3().setFromObject(onMap, true);
+  const atlasBox = new THREE.Box3().setFromObject(build(footprint), true);
+  assert.ok(mapBox.min.distanceTo(atlasBox.min) < 0.001);
+  assert.ok(mapBox.max.distanceTo(atlasBox.max) < 0.001);
+  assert.ok(Math.abs(onMap.userData.height - mapBox.max.z) < 0.001);
+});
+
 test('Катедралата „Св. Неделя“ заема едно и също място в слоя с храмовете и по началото на атласа', async () => {
   const { footprint } = sites.place('t:2678', atlas);
   const temple = read('data/hramove.json').features.find((entry) => entry.id === 2678);
@@ -239,6 +255,51 @@ test('Софийската синагога има една геометрия �
   assert.ok(templeBox.max.distanceTo(landmarkBox.max) < 0.001);
   assert.equal(templeBox.min.z, 0);
   assert.ok(Math.abs(templeBox.max.z - templeModel.userData.height) < 0.01);
+});
+
+test('Св. Йосиф запазва мястото и височината на камбанарията през двата входа', async () => {
+  const { footprint } = sites.place('t:1315', atlas);
+  const { build } = await detailed['t:1315']();
+  const { buildTemple } = await import(new URL('js/temple.js', web));
+  const temple = read('data/hramove.json').features.find((entry) => entry.id === 1315);
+  const { centroid, rings } = temple.building;
+  const project = metresFrom(footprint.at);
+  const templeModel = buildTemple(rings[0].map(metresFrom(centroid)), temple);
+  templeModel.position.set(...project(centroid), 0);
+
+  const preview = new THREE.Box3().setFromObject(build(footprint, project), true);
+  const onMap = new THREE.Box3().setFromObject(templeModel, true);
+  assert.ok(preview.min.distanceTo(onMap.min) < 0.001);
+  assert.ok(preview.max.distanceTo(onMap.max) < 0.001);
+  assert.equal(onMap.min.z, 0);
+  assert.ok(Math.abs(onMap.max.z - 33) < 0.001);
+  assert.equal(templeModel.userData.height, 33);
+});
+
+test('„Св. Параскева“ стъпва на същото място през слоя с храмовете и регистъра', async () => {
+  const place = sites.place('t:2321', atlas);
+  const temple = read('data/hramove.json').features.find((entry) => entry.id === 2321);
+  const { buildTemple } = await import(new URL('js/temple.js', web));
+  const { build } = await detailed['t:2321']();
+  const { centroid, rings } = temple.building;
+  const project = metresFrom(place.footprint.at);
+  const onMap = buildTemple(rings[0].map(metresFrom(centroid)), temple);
+  onMap.position.set(...project(centroid), 0);
+  const registered = build(place.footprint, project);
+  const mapBox = new THREE.Box3().setFromObject(onMap, true);
+  const registeredBox = new THREE.Box3().setFromObject(registered, true);
+  assert.ok(mapBox.min.distanceTo(registeredBox.min) < 0.02);
+  assert.ok(mapBox.max.distanceTo(registeredBox.max) < 0.02);
+  assert.equal(mapBox.min.z, 0);
+  assert.ok(Math.abs(mapBox.max.z - onMap.userData.height) < 0.01);
+  onMap.traverse(({ isMesh, geometry }) => {
+    if (!isMesh) return;
+    const { position, normal } = geometry.attributes;
+    assert.equal(position.count, normal.count);
+    assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite));
+    assert.equal(geometry.index.count % 3, 0);
+    assert.ok(geometry.index.array.every((i) => i < position.count));
+  });
 });
 
 for (const [key, load] of Object.entries(detailed)) {

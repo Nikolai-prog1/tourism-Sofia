@@ -16,12 +16,15 @@
 export const detailed = {
   'arhitektura:19': () => import('./ndk.js'), // Национален дворец на културата
   't:1311': () => import('./boyana.js'), // Боянска църква
+  't:1315': () => import('./saint-joseph.js'), // Католическа катедрала „Св. Йосиф“
   't:2276': () => import('./nevsky.js'), // Храм-паметник „Св. Александър Невски“
   't:2758': () => import('./russian-church.js'), // Руската църква „Св. Николай Чудотворец“
   't:2759': () => import('./rotunda.js'), // Ротонда „Св. Георги“
+  't:2760': () => import('./petka-samardzhiyska.js'), // „Св. Петка Самарджийска“
   't:1323': () => import('./saint-sofia.js'), // Базилика „Света София“
   't:1322': () => import('./synagogue.js'), // Софийска синагога (и 'arhitektura:22')
   't:2678': () => import('./sveta-nedelya.js'), // Катедрален храм „Св. Неделя“
+  't:2321': () => import('./sveta-paraskeva.js'), // „Св. великомъченица Параскева“
   't:2757': () => import('./sedmochislenitsi.js'), // „Св. Седмочисленици“ (и 'arhitektura:10')
   't:2679': () => import('./banya-bashi.js'), // Джамия „Баня Баши“ (и 'arhitektura:0')
   'manastiri:0': () => import('./monastery-bistritsa.js'),

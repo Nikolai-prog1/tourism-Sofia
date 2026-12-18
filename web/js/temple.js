@@ -4,14 +4,17 @@
 import * as THREE from 'three';
 import { specFor } from './models.js';
 import { build as buildBoyana } from './buildings/boyana.js';
+import { build as buildSaintJoseph } from './buildings/saint-joseph.js';
 import { build as buildNevsky } from './buildings/nevsky.js';
 import { build as buildSaintSofia } from './buildings/saint-sofia.js';
 import { build as buildSynagogue } from './buildings/synagogue.js';
 import { build as buildRussianChurch } from './buildings/russian-church.js';
 import { build as buildRotunda } from './buildings/rotunda.js';
 import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js';
+import { build as buildSvetaParaskeva } from './buildings/sveta-paraskeva.js';
 import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js';
 import { build as buildBanyaBashi } from './buildings/banya-bashi.js';
+import { build as buildPetkaSamardzhiyska } from './buildings/petka-samardzhiyska.js';
 
 export const COLORS = {
   cream: '#EEE4D0', white: '#F6F3EE', ochre: '#E6C99A', brick: '#BC6A4E', stonebrick: '#CFA586',
@@ -351,6 +354,9 @@ function obb(ring) {
  */
 export function buildTemple(ring, t) {
   if (t.id === 1311 && t.building?.centroid) return buildBoyana({ at: t.building.centroid });
+  if (t.id === 1315 && t.building?.centroid) {
+    return buildSaintJoseph({ at: t.building.centroid, rings: t.building.rings });
+  }
   if (t.id === 2276 && t.building?.centroid) return buildNevsky({ at: t.building.centroid });
   if (t.id === 1323 && t.building?.centroid) {
     return buildSaintSofia({ at: t.building.centroid, rings: t.building.rings });
@@ -362,8 +368,12 @@ export function buildTemple(ring, t) {
     return buildRussianChurch({ at: t.building.centroid, rings: t.building.rings });
   }
   if (t.id === 2759 && t.building?.centroid) return buildRotunda({ at: t.building.centroid });
+  if (t.id === 2760 && t.building?.centroid) return buildPetkaSamardzhiyska({ at: t.building.centroid });
   if (t.id === 2678 && t.building?.centroid) {
     return buildSvetaNedelya({ at: t.building.centroid, rings: t.building.rings });
+  }
+  if (t.id === 2321 && t.building?.centroid) {
+    return buildSvetaParaskeva({ at: t.building.centroid, rings: t.building.rings });
   }
   if (t.id === 2757 && t.building?.centroid) {
     return buildSedmochislenitsi({ at: t.building.centroid, rings: t.building.rings });
