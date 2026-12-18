@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { insideRing } from './geom.js?v=6d33dbd2';
-import { ringsAround } from './frame.js?v=6d33dbd2';
-import { buildTemple } from './temple.js?v=6d33dbd2';
-import { placeOf } from './layers.js?v=6d33dbd2';
-import { architecture, monuments } from './landmark-designs.js?v=6d33dbd2';
-import { templeViews } from './models.js?v=6d33dbd2';
-import { detailed } from './buildings/registry.js?v=6d33dbd2';
+import { insideRing } from './geom.js?v=8a515220';
+import { ringsAround } from './frame.js?v=8a515220';
+import { buildTemple } from './temple.js?v=8a515220';
+import { placeOf } from './layers.js?v=8a515220';
+import { architecture, monuments } from './landmark-designs.js?v=8a515220';
+import { templeViews } from './models.js?v=8a515220';
+import { detailed } from './buildings/registry.js?v=8a515220';
 
 const modules = Object.fromEntries(await Promise.all(Object.entries(detailed).map(async ([key, load]) => {
   try {

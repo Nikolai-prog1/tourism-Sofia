@@ -14,7 +14,7 @@
 //
 // На компютър не се ползва (scene.js, phone.js). Тестове: tests/lod.test.mjs.
 import * as THREE from 'three';
-import { makeVariant } from './lod-index.js?v=6d33dbd2';
+import { makeVariant } from './lod-index.js?v=8a515220';
 
 /** Страна на кубчето в метри по варианти; нулата е пълният модел. */
 export const CELLS = [0, 0.1, 0.2, 0.4, 0.8, 1.6];
@@ -106,7 +106,7 @@ function createRunner() {
   }
   if (typeof Worker === 'function') {
     try {
-      worker = new Worker(new URL('./lod-worker.js?v=6d33dbd2', import.meta.url), { type: 'module' });
+      worker = new Worker(new URL('./lod-worker.js?v=8a515220', import.meta.url), { type: 'module' });
       worker.onerror = fallBack;
       worker.onmessage = ({ data: { id, result, error } }) => {
         const request = pending.get(id);
