@@ -196,7 +196,7 @@
     { "features": ["t:1322", "arhitektura:22"], "footprint": "t:1322" },
     { "features": ["teatri:1", "arhitektura:4"], "model": "national-theatre", "footprint": "teatri:1", "marker": [23.326117, 42.694501] },
     { "features": ["arheologia:6", "muzei:25"], "underground": true, "website": "https://www.sofiahistorymuseum.bg/bg/obekti/kompleks-serdica" },
-    { "features": ["arheologia:0", "arheologia:4", "arheologia:5", "muzei:30"], "underground": true },
+    { "features": ["arheologia:4", "arheologia:5", "muzei:30"], "underground": true },
     { "features": ["t:2679", "arhitektura:0"] },
     { "features": ["t:2276", "arhitektura:8"] },
     { "features": ["t:2757", "arhitektura:10"] },

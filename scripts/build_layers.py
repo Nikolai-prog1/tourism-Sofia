@@ -26,6 +26,10 @@ COMMON = {"name": "name", "address": "address", "description": "description", "h
 EXTRA = ["phone", "email", "website", "opening_hours", "price_range", "seating_capacity", "district", "public_transport"]
 POINT_CORRECTIONS = {}
 ARCHITECTURE_EXCLUDED = {1, 3, 5, 25, 26, 29}
+# Махнати по желание на собственика (18.12.2026): Зала на славата „Христо Стоичков“,
+# антропологичният, църковният историко-археологически и земеделският музей;
+# северозападната крепостна стена на Сердика.
+EXCLUDED = {"muzei": {5, 13, 15, 28}, "arheologia": {0}}
 PRINTING_HOUSE = {
     "name": "Бившата Държавна печатница · „Квадрат 500“",
     "address": "ул. „19 февруари“ № 1",
@@ -133,6 +137,7 @@ def props_of(p, layer_id):
 
 
 def update_places(lid, features):
+    features = [f for f in features if f["id"] not in EXCLUDED.get(lid, ())]
     if lid == "arhitektura":
         features = [f for f in features if f["id"] not in ARCHITECTURE_EXCLUDED | ARCHITECTURE_ADDITIONS.keys()]
         for f in features:

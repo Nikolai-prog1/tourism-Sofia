@@ -4,9 +4,12 @@ import { readJSON } from './data.js';
 export async function loadPlacePhotos(temples) {
   const entries = await readJSON('data/place_photos.json').catch(() => []);
   const photos = new Map();
-  for (const { features, temple, file, hash, width, height, author, license, licenseUrl, local, note } of entries) {
+  for (const { features, temple, file, hash, width, height, author, license, licenseUrl, local, note, focus } of entries) {
     let photo = temples[temple]?.photo;
-    if (file) {
+    if (local && !file) {
+      // Своя снимка без източник в Commons: само файлът, без кредит.
+      photo = { width, height, author, license, licenseUrl, note, src: local, thumbnail: local, original: local };
+    } else if (file) {
       const name = encodeURIComponent(file.replaceAll(' ', '_'));
       const path = `${hash[0]}/${hash}/${name}`;
       const original = `https://upload.wikimedia.org/wikipedia/commons/${path}`;
@@ -19,6 +22,8 @@ export async function loadPlacePhotos(temples) {
         original,
       };
     }
+    // Коя част от кадъра остава при изрязване (object-position), напр. „50% 15%“ за главата на статуя.
+    if (photo && focus) photo = { ...photo, focus };
     if (photo) for (const key of features) {
       if (!photos.has(key)) photos.set(key, []);
       photos.get(key).push(photo);
@@ -29,6 +34,7 @@ export async function loadPlacePhotos(temples) {
 
 export function setPhotoSource(img, photo, thumbnail = false) {
   img.referrerPolicy = 'no-referrer';
+  img.style.objectPosition = photo.focus ?? '';
   img.decoding = 'async';
   const sources = [...new Set([thumbnail && photo.thumbnail, photo.src, photo.original].filter(Boolean))];
   const loadNext = () => {
@@ -63,12 +69,14 @@ export function showPhoto(figure, photo, name) {
   }
   img.addEventListener('load', () => { if (img.parentNode === figure) figure.hidden = false; }, { once: true });
   figure.prepend(img);
-  caption.append(tr('Снимка · '), creditLink(photo.page, photo.author || 'Wikimedia Commons'));
+  const parts = [];
+  if (photo.page || photo.author) parts.push(creditLink(photo.page, photo.author || 'Wikimedia Commons'));
   if (photo.license) {
     const label = photo.license === 'Public domain' ? tr('Обществено достояние') : photo.license;
-    caption.append(' · ', creditLink(photo.licenseUrl, label));
+    parts.push(creditLink(photo.licenseUrl, label));
   }
-  if (photo.note) caption.append(' · ', photo.note);
+  if (photo.note) parts.push(photo.note);
+  if (parts.length) caption.append(tr('Снимка · '), ...parts.flatMap((part, i) => (i ? [' · ', part] : [part])));
   setPhotoSource(img, photo);
 }
 
