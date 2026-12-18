@@ -46,6 +46,7 @@
 .switch__track::after { width: 15px; height: 15px; background: white; box-shadow: 0 1px 3px #26154b30; }
 .switch input:checked + .switch__track { background: var(--group); }
 .switch input:checked + .switch__track::after { transform: translateX(15px); }
+.switch input:disabled + .switch__track { opacity: .4; }
 .finder__more { min-height: 44px; margin-left: 6px; text-align: left; }
 .panel--detail { overflow-wrap: anywhere; }
 .detail__name { font-size: clamp(24px, 2vw, 32px); line-height: 1.22; }

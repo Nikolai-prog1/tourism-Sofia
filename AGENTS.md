@@ -41,7 +41,8 @@ python scripts/serve.py          # http://127.0.0.1:8765, без кеширан�
 | `web/js/landmarks.js` | Избира модела на забележителност: подробен от `buildings/`, иначе параметричен от `landmark-designs.js` |
 | `web/js/buildings/` | Подробните модели, по един файл на сграда; `kit.js` е общият инструментариум |
 | `web/js/models.js`, `temple.js`, `theatre.js` | Храмовете и Народният театър |
-| `web/js/facades.js` | Фасади по снимки на пет обикновени сгради. Заедно с `procedural-facades.js` и `web/data/city/procedural/` (вж. `FORMAT.md` там) не се ползва: кадастралните сгради са сиви и с един цвят на всички мащаби. Не връщай фасади, прозорци и покриви върху тях |
+| `web/js/city-look.js` | Градският изглед на кадастралните сгради (по подразбиране): шарка с прозорци и цвят по вида на сградата, покриви в слоя `context-roof`. Сивият вид остава избор в „Изглед на картата“. Само стил: не пипай камерата, геометрията и посочването. Видът и тонът са в плочките (`scripts/build_city_look.mjs`, пусни го след `build_city.py` и `build_procedural.py`). Тестове в `tests/` |
+| `web/js/facades.js` | Фасади по снимки на пет обикновени сгради. Заедно с `procedural-facades.js` не се ползва. Не връщай фасади и покриви от three.js върху кадастралните сгради: те се сменят при спиране на картата. Градският изглед е в `city-look.js` |
 | `web/data/city/manifest.json` | Кадастрален атлас: `refs` (запис → контур) и `footprints` (`at`, `rings`, `height`) |
 | `web/data/layers.json` | Тематичните слоеве; `sites` събира записите на едно място (вж. `GLOSSARY.md`) |
 | `object-photos/` | Проверени снимки по обекти (вж. `object-photos/README.md`); `_script/download_photos.py` тегли нови |

@@ -3,6 +3,7 @@ import { english, MAP_NAME, tr } from './i18n.js';
 import { makeProjector, cssVar, metres } from './geom.js';
 import * as TH from './layers.js';
 import { addCityLayer, loadCity } from './city.js';
+import { chooseCityLook, cityLookChosen, ROOF, showCityLook } from './city-look.js';
 import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
 import { createTerrain, REGION } from './terrain.js';
 import { createFlight } from './flight.js';
@@ -466,6 +467,9 @@ function applyLayerToggles() {
     else setVis(LAYER_IDS[key], el.checked);
   });
   setVis(state.baseBuildings, !checked('context') || !map.getLayer('context'));
+  // Градският изглед важи само за кадастралните сгради; изключен, те са сиви.
+  $('#city-look').disabled = !checked('context');
+  showCityLook(map, $('#city-look').checked);
   applyThemeVisibility();
 }
 
@@ -473,7 +477,7 @@ async function loadCityContext(input) {
   await getAtlas();
   if (input.checked && !map.getLayer('context')) {
     addCityLayer(map, atlas);
-    map.moveLayer('context', 'temple-hit');
+    for (const id of ['context', ROOF]) map.moveLayer(id, 'temple-hit');
   }
 }
 
@@ -529,6 +533,11 @@ document.querySelectorAll('[data-layer]').forEach((input) => input.addEventListe
   }
   applyLayerToggles();
 }));
+$('#city-look').checked = cityLookChosen();
+$('#city-look').addEventListener('change', (e) => {
+  chooseCityLook(e.target.checked);
+  showCityLook(map, e.target.checked);
+});
 document.querySelectorAll('[data-transit]').forEach((input) => input.addEventListener('change', async () => {
   dismissIntro();
   const toggle = (t) => input.dataset.transit === 'live' ? t.toggleLive(input) : t.toggleMode(input.dataset.transit, input);
