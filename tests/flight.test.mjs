@@ -90,6 +90,46 @@ test('полетът изчаква картата да се покаже и с�
   assert.equal(map.jumps.length, 3, 'след показването полетът тръгва веднага');
 });
 
+// Карта за истински полет: записва какво е поискано от flyTo и easeTo.
+function flyingMap({ context = { minzoom: 14 }, visibility = 'visible' } = {}) {
+  const map = fakeMap();
+  const at = [23.32, 42.69];
+  return Object.assign(map, {
+    calls: [],
+    getCenter: () => ({ lat: at[1], toArray: () => at }),
+    getZoom: () => 18,
+    getPitch: () => 55,
+    getBearing: () => 0,
+    getLayer: (id) => (id === 'context' && context) || undefined,
+    getLayoutProperty: () => visibility,
+    flyTo(options) { this.calls.push(['flyTo', options]); },
+    easeTo(options) { this.calls.push(['easeTo', options]); },
+  });
+}
+const toward = (km) => ({ center: [23.32 + km / 81.8, 42.69], zoom: 18, pitch: 55, bearing: 0 });
+
+test('дългият полет не се отдалечава под мащаба на градските сгради', () => {
+  for (const km of [5, 12, 25]) {
+    const map = flyingMap();
+    createFlight(map, { groundAt: () => new Promise(() => {}) }, { reduced: () => false }).to(toward(km));
+    const [[method, options]] = map.calls;
+    assert.equal(method, 'flyTo');
+    assert.ok(options.minZoom >= 14.3, `${km} км: ${options.minZoom}`);
+  }
+});
+
+test('полет, който и без това остава над градските сгради, е обикновен', () => {
+  const cases = [
+    [flyingMap(), 2.5],
+    [flyingMap({ context: null }), 12],
+    [flyingMap({ visibility: 'none' }), 12],
+  ];
+  for (const [map, km] of cases) {
+    createFlight(map, { groundAt: () => new Promise(() => {}) }, { reduced: () => false }).to(toward(km));
+    assert.equal(map.calls[0][1].minZoom, undefined, `${km} км`);
+  }
+});
+
 test('спрян полет не тръгва, когато картата се покаже', async () => {
   const map = fakeMap();
   let show;
