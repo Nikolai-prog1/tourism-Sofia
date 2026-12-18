@@ -1,105 +1,124 @@
-// Малки превозни средства по потока на ЦГМ. Една обща геометрия за всеки вид.
-// Локалната ос X сочи напред, Z е нагоре.
 import * as THREE from 'three';
-
-import { modes } from './vehicle-markers.js';
-
-function vehicleGeometry(mode) {
-  const xyz = [], colors = [];
-  const cube = new THREE.BoxGeometry().toNonIndexed();
-  const point = new THREE.Vector3();
-  const part = (x, y, z, length, width, height, tint, tilt = 0) => {
-    const color = new THREE.Color(tint);
-    for (let i = 0; i < cube.attributes.position.count; i++) {
-      point.fromBufferAttribute(cube.attributes.position, i);
-      xyz.push(x + point.x * length, y + point.y * width, z + point.z * height + point.x * tilt);
-      const shade = 0.79 + 0.19 * cube.attributes.normal.getZ(i) + 0.16 * cube.attributes.normal.getY(i);
-      colors.push(color.r * shade, color.g * shade, color.b * shade);
-    }
-  };
-  const tram = mode === 'tram';
-  const unit = tram ? 9 : 12;
-  const glass = '#1c2a39', body = modes[mode][1];
-  for (const x of tram ? [-4.75, 4.75] : [0]) {
-    part(x, 0, 0.55, unit - 0.7, 2.25, 0.72, '#3c3b42');
-    part(x, 0, 1.15, unit, 2.46, 1.32, body);
-    part(x, 0, 2.23, unit, 2.43, 1.25, glass);
-    for (let u = -unit / 2 + 0.16; u <= unit / 2; u += 1.55) {
-      part(x + u, 0, 2.23, 0.12, 2.45, 1.25, body);
-    }
-    part(x, 0, 2.92, unit, 2.48, 0.26, body);
-    part(x, 0, 1.57, unit + 0.02, 2.48, 0.15, '#fff5db');
-    part(x, 0, 3.1, unit - 0.28, 2.31, 0.22, body);
-    part(x - 1, 0, 3.29, 2.9, 1.6, 0.2, '#d6dfe2');
-    for (const side of [-1, 1]) {
-      part(x + unit / 2, side * 0.8, 1, 0.08, 0.46, 0.26, '#fffbdc');
-      part(x - unit / 2, side * 0.8, 1, 0.08, 0.32, 0.38, '#b42c2b');
-    }
-  }
-  if (tram) {
-    part(0, 0, 1.86, 0.6, 2.23, 2.4, glass);
-    for (const y of [-0.48, 0.48]) {
-      part(3, y, 3.83, 1.8, 0.17, 0.17, glass, -1.2);
-      part(3, y, 5.03, 1.8, 0.17, 0.17, glass, 1.2);
-    }
-    part(3.9, 0, 5.63, 0.18, 2, 0.19, glass);
-  } else if (mode === 'trolley') {
-    for (const y of [-0.58, 0.58]) {
-      part(-3.3, y, 4.55, 7.6, 0.17, 0.17, glass, -2.6);
-      part(-7.1, y, 5.85, 0.56, 0.24, 0.22, '#edb939');
-    }
-  }
-  cube.dispose();
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  return geometry;
-}
+import { phone } from './phone.js';
+import { pointAt, toGeo } from './vehicle-motion.js';
+import { destinationBoards, vehicleGeometry } from './vehicle-models.js';
 
 export function createVehicles(map, scene, project, terrain) {
   const meshes = new Map();
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const matrix = new THREE.Matrix4();
-  let current = [];
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
+  const matrix = new THREE.Matrix4(), local = new THREE.Matrix4(), board = new THREE.Matrix4();
+  let boards, source, opacity;
+  // Преливане чрез разреждане на пикселите. Останалите коли остават плътни
+  // и не зависят от реда на рисуване на прозрачните обекти в сцената.
+  function fade(material) {
+    const compile = material.onBeforeCompile;
+    material.onBeforeCompile = function (shader, renderer) {
+      compile.call(this, shader, renderer);
+      shader.vertexShader = 'attribute float visibilityFactor; varying float visibilityV;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n visibilityV = visibilityFactor;');
+      shader.fragmentShader = 'varying float visibilityV;\n' + shader.fragmentShader.replace('void main() {', `void main() {
+        if (visibilityV < 1.0 && visibilityV <= fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))))) discard;`);
+    };
+  }
+  fade(material);
 
-  function draw() {
-    const near = map.getZoom() >= 15.5;
-    const bounds = map.getBounds();
-    const visible = [...meshes.values()].some((mesh) => mesh.visible);
+  function register(kind, mesh) {
+    if (kind === 'boards') fade(mesh.material);
+    mesh.geometry.setAttribute('visibilityFactor', new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count), 1));
+    mesh.name = 'gtfs-' + kind;
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.castShadow = mesh.receiveShadow = !phone && kind !== 'boards';
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    meshes.set(kind, mesh);
+    scene.add(mesh);
+    return mesh;
+  }
+
+  function height(x, y) {
+    const x0 = Math.floor(x / 10) * 10, y0 = Math.floor(y / 10) * 10;
+    const row = py => {
+      const a = terrain.heightAt(x0, py), b = terrain.heightAt(x0 + 10, py);
+      return a == null || b == null ? null : a + (b - a) * (x - x0) / 10;
+    };
+    const a = row(y0), b = row(y0 + 10);
+    return a == null || b == null ? terrain.heightAt(x, y, true) : a + (b - a) * (y - y0) / 10;
+  }
+
+  function section(kind, a, b, line) {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const length = Math.hypot(dx, dy);
+    if (!length || a[2] == null || b[2] == null) return;
+    const angle = Math.atan2(dy, dx), slope = Math.atan2(b[2] - a[2], length);
+    matrix.makeRotationZ(angle).multiply(local.makeRotationY(-slope))
+      .setPosition((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 + 0.05);
+    if (!['front', 'middle', 'rear', 'joint'].includes(kind)) matrix.multiply(local.makeTranslation(-0.35, 0, 0));
+    const mesh = meshes.get(kind) ?? register(kind,
+      new THREE.InstancedMesh(vehicleGeometry(kind), material, kind === 'joint' ? 2048 : 1024));
+    if (mesh.count >= mesh.instanceMatrix.count) return;
+    mesh.geometry.attributes.visibilityFactor.setX(mesh.count, opacity);
+    mesh.setMatrixAt(mesh.count++, matrix);
+    if (!line) return;
+    if (!boards) {
+      boards = destinationBoards();
+      register('boards', boards.mesh);
+    }
+    const tram = kind === 'front';
+    // Нормалата на таблото сочи навън, горният ръб е по +Z.
+    for (const side of [-1, 0, 1]) {
+      local.makeRotationZ((side + 1) * Math.PI / 2).multiply(board.makeRotationX(Math.PI / 2));
+      local.setPosition(side ? (tram ? 2.58 : 3.28) : (tram ? 4 : 6.08),
+        side * (tram ? 1.22 : 1.3), 2.65);
+      boards.mesh.geometry.attributes.visibilityFactor.setX(boards.mesh.count, opacity);
+      boards.add(board.multiplyMatrices(matrix, local), line);
+    }
+  }
+
+  function draw(features) {
     for (const mesh of meshes.values()) mesh.count = 0;
-    for (const { properties: { mode, bearing }, geometry } of current) {
-      if (!near) break;
-      if (!modes[mode] || mode === 'metro' || !bounds.contains(geometry.coordinates)) continue;
+    if (map.getZoom() >= 15.5) for (const { properties, geometry, pose } of features) {
+      const { mode, bearing, line, id } = properties;
+      opacity = pose?.opacity ?? 1;
+      if (mode === 'metro') continue;
       const [x, y] = project(geometry.coordinates);
-      // Пробите са на мрежа през 10 м. Преминаваме плавно между тях.
-      const x0 = Math.floor(x / 10) * 10, y0 = Math.floor(y / 10) * 10;
-      const row = (py) => {
-        const a = terrain.heightAt(x0, py), b = terrain.heightAt(x0 + 10, py);
-        return a == null || b == null ? null : a + (b - a) * (x - x0) / 10;
-      };
-      const a = row(y0), b = row(y0 + 10);
-      const z = a == null || b == null ? terrain.heightAt(x, y, true) : a + (b - a) * (y - y0) / 10;
-      if (z == null) continue;
-      if (!meshes.has(mode)) {
-        const mesh = new THREE.InstancedMesh(vehicleGeometry(mode), material, 256);
-        mesh.name = 'gtfs-' + mode;
-        mesh.count = 0;
-        mesh.frustumCulled = false;
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        meshes.set(mode, mesh);
-        scene.add(mesh);
+      const angle = bearing * Math.PI / 180;
+      function axis(d) {
+        const s = pose?.s + d;
+        const [px, py] = pose?.track && s >= 0 && s <= pose.track.length
+          ? project(toGeo(pointAt(pose.track, s))) : [x + d * Math.sin(angle), y + d * Math.cos(angle)];
+        return [px, py, height(px, py)];
       }
-      const mesh = meshes.get(mode);
-      if (mesh.count === mesh.instanceMatrix.count) continue;
-      matrix.makeRotationZ((90 - bearing) * Math.PI / 180).setPosition(x, y, z + 0.12);
-      mesh.setMatrixAt(mesh.count++, matrix);
+      if (mode === 'tram') {
+        const [a, b, c, d] = [-12.45, -4.35, 4.35, 12.45].map(axis);
+        section('rear', a, b);
+        section('middle', b, c);
+        section('front', c, d, line);
+        for (const u of [-4.35, 4.35]) section('joint', axis(u - 0.55), axis(u + 0.55));
+      } else {
+        section(/^v:TB50\d\d$/.test(id) ? 'electric' : mode, axis(-2.6), axis(3.3), line);
+      }
     }
     for (const mesh of meshes.values()) {
       mesh.visible = mesh.count > 0;
-      if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.visible) {
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.geometry.attributes.visibilityFactor.needsUpdate = true;
+      }
     }
-    if (visible || [...meshes.values()].some((mesh) => mesh.visible)) map.triggerRepaint?.();
+    if (boards) boards.mesh.geometry.attributes.cell.needsUpdate = true;
   }
-  map.on('moveend', () => { if (current.length) draw(); });
-  return (features) => { current = features; draw(); };
+
+  // Обновяваме матриците преди избора на обекти и рисуването на сенките.
+  const prior = scene.onBeforeRender;
+  scene.onBeforeRender = function (...args) {
+    prior?.apply(this, args);
+    if (source) draw(source());
+  };
+  return getFrame => {
+    source = getFrame;
+    if (!source) {
+      draw([]);
+      map.triggerRepaint?.();
+    }
+  };
 }

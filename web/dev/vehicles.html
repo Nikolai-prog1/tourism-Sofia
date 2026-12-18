@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="bg">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>??????? ?? ?????????? ????????</title>
+<style>body { margin: 0 } canvas { display: block }</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<body>
+<script type="module">
+import * as THREE from 'three';
+
+import { createVehicles } from '../js/vehicles.js';
+import { makeTrack, toGeo, toXY } from '../js/vehicle-motion.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(devicePixelRatio);
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#dfe6ed');
+const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 200);
+camera.up.set(0, 0, 1);
+const params = new URLSearchParams(location.search);
+const kind = params.get('kind') || 'bus';
+const a = Number(params.get('az') || -55) * Math.PI / 180;
+const d = kind === 'tram' ? 26 : 15;
+camera.position.set(d * Math.cos(a), d * Math.sin(a), Number(params.get('z') || 6));
+camera.lookAt(0, 0, 1.8);
+const sun = new THREE.DirectionalLight(0xfff6e1, 2.4);
+sun.position.set(6, -5, 10);
+scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xc3cfde, 2));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.MeshStandardMaterial({ color: 0x89919b }));
+floor.receiveShadow = renderer.shadowMap.enabled = true;
+sun.shadow.camera.left = sun.shadow.camera.bottom = -18;
+sun.shadow.camera.right = sun.shadow.camera.top = 18;
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(floor);
+const draw = createVehicles({ getZoom: () => 18 }, scene, toXY, { heightAt: () => 0 });
+const curve = Array.from({ length: 41 }, (_, i) => [23 * Math.sin((i - 20) / 23), 23 * (1 - Math.cos((i - 20) / 23))]);
+const track = makeTrack(curve.map(toGeo));
+draw(() => [{ properties: { mode: kind, line: kind === 'tram' ? '18' : '204', bearing: 90 },
+  geometry: { coordinates: toGeo([0, 0]) }, pose: params.has('curve') ? { track, s: track.length / 2 } : null }]);
+function render() { renderer.render(scene, camera); }
+renderer.domElement.onpointermove = event => {
+  if (!event.buttons) return;
+  camera.position.applyAxisAngle(camera.up, -event.movementX / 150);
+  camera.position.z = Math.max(0.5, camera.position.z + event.movementY / 20);
+  camera.lookAt(0, 0, 1.8);
+  render();
+};
+render();
+window.ready = true;
+</script>
+</body></html>

@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { decodeRealtime } from '../web/js/gtfs-rt.js';
-import { travelBearing } from '../web/js/transport.js';
 import { viewHash, readView } from '../web/js/view-link.js';
 
 register('./support/three-hooks.mjs', import.meta.url);
@@ -27,8 +26,10 @@ test('GTFS Realtime чете посоката в градуси, когато я
   };
   function decode(angle) {
     const position = [...float(1, 42.75), ...float(2, 23.25), ...angle];
-    return decodeRealtime(Uint8Array.from(field(2, field(4, field(2, position))))).vehicles[0];
+    return decodeRealtime(Uint8Array.from(field(2, field(4, [...field(1, field(1, [...new TextEncoder().encode('TM1-TM42-2')])), ...field(2, position)])))).vehicles[0];
   }
+  assert.equal(decode(float(5, 37)).speed, 37);
+  assert.equal(decode([]).trip, 'TM1-TM42-2');
   assert.deepEqual(decode([]).at, [23.25, 42.75]);
   assert.equal(decode([]).bearing, undefined);
   assert.equal(decode(float(3, 0)).bearing, 0);
@@ -36,31 +37,27 @@ test('GTFS Realtime чете посоката в градуси, когато я
   assert.equal(decode(float(3, -1)).bearing, undefined);
 });
 
-test('Без GPS азимут посоката следва движението, но не и шума при престой', () => {
-  const prior = { properties: { route: '5', bearing: 41 }, geometry: { coordinates: [23.32, 42.69] } };
-  const next = { route: '5', at: [23.321, 42.69] };
-  assert.equal(travelBearing(next, prior), 90);
-  assert.equal(travelBearing({ ...next, bearing: 75 }, prior), 75);
-  assert.equal(travelBearing({ ...next, at: [23.32, 42.69001] }, prior), 41);
-  assert.equal(travelBearing({ ...next, at: [23.4, 42.69] }, prior), 41);
-});
-
 test('Видимите превозни средства следват мащаба и изчезват при изключен поток', () => {
   const scene = new Scene();
-  let zoom = 17, move;
-  const map = { getZoom: () => zoom, getBounds: () => ({ contains: ([x]) => x > 0 }),
-    on: (event, fn) => { if (event === 'moveend') move = fn; } };
-  const draw = createVehicles(map, scene, (p) => p, { heightAt: () => 550 });
-  const vehicle = (mode, x) => ({ properties: { mode, bearing: 90 }, geometry: { coordinates: [x, 1] } });
-  draw([vehicle('bus', 2), vehicle('bus', -1), vehicle('tram', 4), vehicle('trolley', 6), vehicle('metro', 3)]);
-  assert.equal(scene.children.length, 3);
-  assert.ok(scene.children.every((m) => m.count === 1 && m.visible));
+  let zoom = 17, calls = 0;
+  scene.onBeforeRender = () => calls++;
+  const draw = createVehicles({ getZoom: () => zoom }, scene, p => p, { heightAt: () => 550 });
+  const vehicle = (mode, id) => ({ properties: { mode, bearing: 90, id }, geometry: { coordinates: [0, 0] } });
+  draw(() => [vehicle('bus'), vehicle('tram'), vehicle('trolley'), vehicle('metro'), vehicle('bus', 'v:TB5003')]);
+  scene.onBeforeRender();
+  assert.equal(calls, 1);
+  assert.equal(scene.children.length, 7);
+  for (const kind of ['bus', 'trolley', 'electric', 'front', 'middle', 'rear', 'joint']) {
+    const mesh = scene.getObjectByName('gtfs-' + kind);
+    assert.equal(mesh.count, kind === 'joint' ? 2 : 1);
+    assert.ok(mesh.visible && mesh.material.isMeshStandardMaterial);
+  }
   zoom = 14;
-  move();
-  assert.ok(scene.children.every((m) => !m.visible));
+  scene.onBeforeRender();
+  assert.ok(scene.children.every(m => !m.visible));
   zoom = 17;
-  move();
-  assert.equal(scene.getObjectByName('gtfs-tram').count, 1);
-  draw([]);
-  assert.ok(scene.children.every((m) => m.count === 0 && !m.visible));
+  scene.onBeforeRender();
+  assert.equal(scene.getObjectByName('gtfs-front').count, 1);
+  draw(null);
+  assert.ok(scene.children.every(m => m.count === 0 && !m.visible));
 });

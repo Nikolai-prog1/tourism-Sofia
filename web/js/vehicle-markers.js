@@ -20,7 +20,8 @@ export function vehicleMarkers(map) {
   const ctx = canvas.getContext('2d');
   const hits = [];
 
-  function draw(features) {
+  let retained = new Set();
+  function draw(features, selected) {
     hits.length = 0;
     canvas.hidden = !features.length;
     if (canvas.hidden) return;
@@ -37,10 +38,15 @@ export function vehicleMarkers(map) {
     ctx.strokeStyle = '#fff';
     const zoom = map.getZoom();
     const labels = [];
-    for (const f of features) {
+    const priority = id => id === selected ? 0 : retained.has(id) ? 1 : 2;
+    const ordered = [...features].sort(({ properties: a }, { properties: b }) =>
+      priority(a.id) - priority(b.id) || a.id.localeCompare(b.id));
+    for (const f of ordered) {
+      const gap = retained.has(f.properties.id) ? 1 : 5;
       const { mode, label } = f.properties;
       const { x, y } = map.project(f.geometry.coordinates);
       if (x < -32 || x > width + 32 || y < -12 || y > height + 80) continue;
+      ctx.globalAlpha = f.pose?.opacity ?? 1;
       const color = modes[mode][1];
       const model = zoom >= 15.5 && mode !== 'metro';
       const r = zoom < 12 ? 4 : zoom < 13.5 ? 8 : 10;
@@ -48,7 +54,7 @@ export function vehicleMarkers(map) {
       const half = text ? Math.max(r, Math.ceil(ctx.measureText(text).width / 2) + 6) : r;
       const cy = model ? y - Math.min(78, 24 + 5 * 2 ** (zoom - 16)) : y;
       hits.push({ x, y, half: 9, r: 9, f });
-      if (text && !labels.some((b) => Math.abs(x - b.x) < half + b.half + 3 && Math.abs(cy - b.y) < r * 2 + 3)) {
+      if (text && !labels.some((b) => Math.abs(x - b.x) < half + b.half + gap && Math.abs(cy - b.y) < r * 2 + gap)) {
         labels.push({ x, y: cy, half, r, f, text, color, mode });
         if (model) {
           ctx.beginPath();
@@ -70,7 +76,8 @@ export function vehicleMarkers(map) {
       }
     }
     // Надписите са над всички точки, включително в зоните с много линии.
-    for (const { x, y, r, half, color, text, mode } of labels) {
+    for (const { x, y, r, half, color, text, mode, f } of labels) {
+      ctx.globalAlpha = f.pose?.opacity ?? 1;
       ctx.beginPath();
       ctx.roundRect(x - half, y - r, 2 * half, 2 * r, mode === 'bus' ? r : mode === 'tram' ? 2 : 6);
       ctx.fillStyle = color;
@@ -79,6 +86,7 @@ export function vehicleMarkers(map) {
       ctx.fillStyle = '#fff';
       ctx.fillText(text, x, y + 0.5);
     }
+    retained = new Set(labels.map(({ f }) => f.properties.id));
     hits.push(...labels);
   }
   function hitAt({ x, y }) {
