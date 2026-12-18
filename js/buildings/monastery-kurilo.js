@@ -1,5 +1,5 @@
 // Курилски манастир „Св. Иван Рилски“ — храм с полукръгла апсида и два притвора.
-import { buildMonastery } from './monastery-kit.js?v=2c04fa7';
+import { buildMonastery } from './monastery-kit.js?v=53e925bc';
 
 const spec = {
   axis: -14,

@@ -1,5 +1,5 @@
 // Германски манастир „Св. Иван Рилски“ — каменна църква, бял притвор и дървена камбанария.
-import { buildMonastery } from './monastery-kit.js?v=2c04fa7';
+import { buildMonastery } from './monastery-kit.js?v=53e925bc';
 
 const spec = {
   axis: -6.2,

@@ -1,5 +1,5 @@
 // Кладнишки манастир „Св. Николай“ — ниски каменни обеми и дървен чардак.
-import { buildMonastery } from './monastery-kit.js?v=2c04fa7';
+import { buildMonastery } from './monastery-kit.js?v=53e925bc';
 
 const spec = {
   axis: 20.4,

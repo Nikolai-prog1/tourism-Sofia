@@ -1,6 +1,6 @@
 // Разстояние по трасето в метри. Всяка посока и всеки вариант на курса
 // остават отделни, включително когато минават през едно и също кръстовище.
-import { metres } from './geom.js?v=2c04fa7';
+import { metres } from './geom.js?v=53e925bc';
 
 const mix = (a, b, t) => a + (b - a) * t;
 const between = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];

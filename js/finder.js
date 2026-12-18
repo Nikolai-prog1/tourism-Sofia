@@ -8,9 +8,9 @@
 //
 // Обект = { key, text, subtitle, icon, color, photo, pick }. index е data/search.json,
 // needle е заявката, вече минала през norm.
-import { lang, tr } from './i18n.js?v=2c04fa7';
-import { FAITH } from './details.js?v=2c04fa7';
-import { iconOf, isUnderground, norm } from './layers.js?v=2c04fa7';
+import { lang, tr } from './i18n.js?v=53e925bc';
+import { FAITH } from './details.js?v=53e925bc';
+import { colorOf, iconOf, isClosed, isUnderground, norm } from './layers.js?v=53e925bc';
 
 const words = { temple: tr('храм'), scan: tr('3d сканиране') }; // думи, по които се търси освен името
 const byName = (a, b) => a.name.localeCompare(b.name, lang);
@@ -36,11 +36,12 @@ export function createFinder({ themes, colors, photoOf, open }) {
   function poi(l, f) {
     const p = f.properties;
     const key = `${l.id}:${f.id}`;
-    const location = p.address || p.district || p.kind || (p.ele && `${p.approx ? '≈ ' : ''}${tr('{n} м', { n: p.ele })}`);
+    const place = p.address || p.district || p.kind || (p.ele && `${p.approx ? '≈ ' : ''}${tr('{n} м', { n: p.ele })}`);
+    const location = isClosed(f) && p.status ? [p.status, place].filter(Boolean).join(' · ') : place;
     const route = p.route_name && `${tr('Спирка {n}', p)} · ${p.route_name}`;
     return {
       key, text: p.name || tr('Спирка {n}', p), subtitle: isUnderground(l, f) ? tr('Подземен обект') : route || location,
-      icon: iconOf(l, f), color: l.group.hex, photo: photoOf(key), pick: () => open.poi(l, f),
+      icon: iconOf(l, f), color: colorOf(l, f), photo: photoOf(key), pick: () => open.poi(l, f),
     };
   }
 

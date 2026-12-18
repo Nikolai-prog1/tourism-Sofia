@@ -1,7 +1,7 @@
 // Българска академия на науките (арх. Никола Лазаров, 1892). Главната фасада гледа към
 // пл. „Народно събрание“ (−Y в собствената ос); ротондата с купола е на ъгъла с ул. „Московска“.
 import * as THREE from 'three';
-import { band, bays, building, outline, window } from './kit.js?v=2c04fa7';
+import { band, bays, building, outline, window } from './kit.js?v=53e925bc';
 
 const AXIS = -27.5;
 export const view = { bearing: 20, pitch: 62, maxZoom: 18.9 };

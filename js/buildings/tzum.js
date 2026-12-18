@@ -1,7 +1,7 @@
 // ЦУМ (арх. Коста Николов и колектив, 1956). Блок 45 × 101 м между бул. „Княгиня Мария Луиза“
 // (запад, главната дълга фасада) и Ларгото. Гранитен рустикован цокъл с дълбоки арки, четири етажа
 // с пиластри между прозорците, горен етаж с арковидни прозорци и тежък корниз. По снимките 01–05.
-import { band, bays, building, outline, window } from './kit.js?v=2c04fa7';
+import { band, bays, building, outline, window } from './kit.js?v=53e925bc';
 
 const AXIS = -12.7;
 export const view = { bearing: 60, pitch: 55, maxZoom: 18 };

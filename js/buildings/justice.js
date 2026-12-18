@@ -1,6 +1,6 @@
 // Съдебна палата (арх. Никола Лазаров и Пенчо Койчев, 1929–1940). Главната фасада с колонадата
 // и двата бронзови лъва гледа към бул. „Витоша“ (+X в собствената ос). Осем вътрешни двора.
-import { band, bays, building, inscription, outline, spread, window } from './kit.js?v=2c04fa7';
+import { band, bays, building, inscription, outline, spread, window } from './kit.js?v=53e925bc';
 
 const AXIS = -11.4;
 export const view = { bearing: 258, pitch: 60, maxZoom: 18.4 };

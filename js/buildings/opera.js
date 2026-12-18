@@ -4,7 +4,7 @@
 // Издатините на кадастралния контур по северния ръб са колоните (стъпка ~3,9 м). Зад залата е
 // сценичната кула, а останалата част от контура са служебни крила с обикновени прозорци.
 // По снимки 01, 03, 04 и 05.
-import { band, bays, building, outline, window } from './kit.js?v=2c04fa7';
+import { band, bays, building, outline, window } from './kit.js?v=53e925bc';
 
 const AXIS = 8.0;
 export const view = { bearing: 170, pitch: 55, maxZoom: 18.3 };

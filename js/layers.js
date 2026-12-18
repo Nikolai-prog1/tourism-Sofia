@@ -1,10 +1,10 @@
 // Тематичните слоеве (музеи, галерии, маршрути, паркове…) от каталога data/layers.json.
 // Каталогът следва схемата на webgis-kit: групи → слоеве със style, minZoom, search, filter.
-import { lang, tr } from './i18n.js?v=2c04fa7';
-import { boundsOf as coordinateBounds, cssVar, metres } from './geom.js?v=2c04fa7';
-import { legendIcon, registerIcon } from './icons.js?v=2c04fa7';
-import { once, readJSON } from './data.js?v=2c04fa7';
-import { createSites } from './sites.js?v=2c04fa7';
+import { lang, tr } from './i18n.js?v=53e925bc';
+import { boundsOf as coordinateBounds, cssVar, metres } from './geom.js?v=53e925bc';
+import { legendIcon, registerIcon } from './icons.js?v=53e925bc';
+import { once, readJSON } from './data.js?v=53e925bc';
+import { createSites } from './sites.js?v=53e925bc';
 
 // Кой запис към кое място сочи, решава sites.js (по `sites` в data/layers.json).
 let sites;
@@ -39,6 +39,9 @@ export const placeOf = (atlas, l, f) => sites.place(`${l.id}:${f.id}`, atlas);
 export const isUnderground = (l, f) => siteOf(l, f)?.underground === true;
 export const iconOf = (l, f) => isUnderground(l, f) ? 'underground' : l.style?.icon;
 export const iconId = (l, f) => `poi-${l.id}${isUnderground(l, f) ? '-underground' : ''}`;
+/** Затворен обект (хижа, спрян лифт): знакът му е червен. */
+export const isClosed = (f) => f?.properties.closed === true;
+export const colorOf = (l, f) => isClosed(f) ? cssVar('--layer-closed') : l.group.hex;
 export const footprintRef = (atlas, l, f) => placeOf(atlas, l, f).ref;
 export const footprintOf = (atlas, l, f) => placeOf(atlas, l, f).footprint;
 export const markerAt = (atlas, l, f) => placeOf(atlas, l, f).marker;
@@ -46,9 +49,15 @@ export const markerAt = (atlas, l, f) => placeOf(atlas, l, f).marker;
 export function registerThemeIcons(map, l) {
   const icon = iconId(l);
   const underground = l.hasUnderground === true;
+  const closed = l.data?.features.some(isClosed) === true;
   registerIcon(map, icon, l.style?.icon, l.group.hex);
   if (underground) registerIcon(map, `${icon}-underground`, 'underground', l.group.hex);
-  return underground ? ['case', ['==', ['get', 'underground'], true], `${icon}-underground`, icon] : icon;
+  if (closed) registerIcon(map, `${icon}-closed`, l.style?.icon, cssVar('--layer-closed'));
+  const cases = [
+    ...(underground ? [['==', ['get', 'underground'], true], `${icon}-underground`] : []),
+    ...(closed ? [['==', ['get', 'closed'], true], `${icon}-closed`] : []),
+  ];
+  return cases.length ? ['case', ...cases, icon] : icon;
 }
 
 /** Площите и линиите отиват под 3D сградите. */
@@ -177,7 +186,7 @@ function switchEl(text, attrs, key) {
   return { label, input };
 }
 export function keyEl(l, f) {
-  return legendIcon(iconOf(l, f), l.group.hex);
+  return legendIcon(iconOf(l, f), colorOf(l, f));
 }
 
 export function buildPanel(root, T, toggle, decorate, onFilter) {
