@@ -3,8 +3,8 @@
 // Фасадните части са в рамката на стената от kit.js: u по стената, o навън, z нагоре, метри.
 // Покривите и комините са в оста на сградата.
 import * as THREE from 'three';
-import { lathe } from './kit.js?v=fc886b8c';
-import { stroke } from '../theatre-sculpture.js?v=fc886b8c';
+import { lathe } from './kit.js?v=78e0b4f0';
+import { stroke } from '../theatre-sculpture.js?v=78e0b4f0';
 
 const sides = [-1, 1];
 const ball = new THREE.SphereGeometry(1, 10, 7);

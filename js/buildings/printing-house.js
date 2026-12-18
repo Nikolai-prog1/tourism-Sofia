@@ -2,10 +2,10 @@
 // бившият МЕИ към бул. „Васил Левски“ и съществуващата сграда откъм „Оборище“.
 // Мерките са в метри от началото на кадастралния контур на печатницата.
 import * as THREE from 'three';
-import { Parts, band, lathe, outline, spread } from './kit.js?v=fc886b8c';
-import { hip, scales } from '../theatre-roofs.js?v=fc886b8c';
-import { capital, cartouche, stroke } from '../theatre-sculpture.js?v=fc886b8c';
-import { metresFrom } from '../frame.js?v=fc886b8c';
+import { Parts, band, lathe, outline, spread } from './kit.js?v=78e0b4f0';
+import { hip, scales } from '../theatre-roofs.js?v=78e0b4f0';
+import { capital, cartouche, stroke } from '../theatre-sculpture.js?v=78e0b4f0';
+import { metresFrom } from '../frame.js?v=78e0b4f0';
 
 const AXIS = -10;
 const ANCHOR = [23.3342026, 42.6961903];

@@ -1,4 +1,4 @@
-import { DEM_TILE_SIZE, intersectsCity, mercX, mercY, sampleTerrarium, smoothUrbanTile } from './terrain-smooth.js?v=fc886b8c';
+import { DEM_TILE_SIZE, intersectsCity, mercX, mercY, sampleTerrarium, smoothUrbanTile } from './terrain-smooth.js?v=78e0b4f0';
 
 export const DEM_MAX_ZOOM = 12;
 export const EXAGGERATION = 1.25;

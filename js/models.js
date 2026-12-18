@@ -1,9 +1,9 @@
 // Архитектурно описание на всеки храм за стилизирания модел (temple.js).
-import { view as boyanaView } from './buildings/boyana.js?v=fc886b8c';
-import { view as rotundaView } from './buildings/rotunda.js?v=fc886b8c';
-import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=fc886b8c';
-import { view as synagogueView } from './buildings/synagogue.js?v=fc886b8c';
-import { view as banyaBashiView } from './buildings/banya-bashi.js?v=fc886b8c';
+import { view as boyanaView } from './buildings/boyana.js?v=78e0b4f0';
+import { view as rotundaView } from './buildings/rotunda.js?v=78e0b4f0';
+import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=78e0b4f0';
+import { view as synagogueView } from './buildings/synagogue.js?v=78e0b4f0';
+import { view as banyaBashiView } from './buildings/banya-bashi.js?v=78e0b4f0';
 
 // По-висок изглед към Ротондата, за да се вижда през двора на Президентството.
 export const templeViews = {

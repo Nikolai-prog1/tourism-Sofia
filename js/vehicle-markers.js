@@ -1,5 +1,5 @@
 // Един и същ знак в легендата, при спирките и върху движещата се кола.
-import { latin, tr } from './i18n.js?v=fc886b8c';
+import { latin, tr } from './i18n.js?v=78e0b4f0';
 
 export const modes = {
   bus: [tr('Автобус'), '#1d6e65', tr('А')], trolley: [tr('Тролей'), '#784e9c', tr('ТБ')],

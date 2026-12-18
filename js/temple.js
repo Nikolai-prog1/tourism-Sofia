@@ -2,16 +2,16 @@
 // барабаните, камбанариите и минаретата идват от описанието в models.js.
 // Единици: метри, z нагоре, (0,0) = центроидът на сградата.
 import * as THREE from 'three';
-import { specFor } from './models.js?v=fc886b8c';
-import { build as buildBoyana } from './buildings/boyana.js?v=fc886b8c';
-import { build as buildNevsky } from './buildings/nevsky.js?v=fc886b8c';
-import { build as buildSaintSofia } from './buildings/saint-sofia.js?v=fc886b8c';
-import { build as buildSynagogue } from './buildings/synagogue.js?v=fc886b8c';
-import { build as buildRussianChurch } from './buildings/russian-church.js?v=fc886b8c';
-import { build as buildRotunda } from './buildings/rotunda.js?v=fc886b8c';
-import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js?v=fc886b8c';
-import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js?v=fc886b8c';
-import { build as buildBanyaBashi } from './buildings/banya-bashi.js?v=fc886b8c';
+import { specFor } from './models.js?v=78e0b4f0';
+import { build as buildBoyana } from './buildings/boyana.js?v=78e0b4f0';
+import { build as buildNevsky } from './buildings/nevsky.js?v=78e0b4f0';
+import { build as buildSaintSofia } from './buildings/saint-sofia.js?v=78e0b4f0';
+import { build as buildSynagogue } from './buildings/synagogue.js?v=78e0b4f0';
+import { build as buildRussianChurch } from './buildings/russian-church.js?v=78e0b4f0';
+import { build as buildRotunda } from './buildings/rotunda.js?v=78e0b4f0';
+import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js?v=78e0b4f0';
+import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js?v=78e0b4f0';
+import { build as buildBanyaBashi } from './buildings/banya-bashi.js?v=78e0b4f0';
 
 export const COLORS = {
   cream: '#EEE4D0', white: '#F6F3EE', ochre: '#E6C99A', brick: '#BC6A4E', stonebrick: '#CFA586',

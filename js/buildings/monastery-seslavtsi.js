@@ -1,5 +1,5 @@
 // Сеславски манастир „Св. Николай Мирликийски“ — еднокорабна църква с измазани фронтони.
-import { buildMonastery } from './monastery-kit.js?v=fc886b8c';
+import { buildMonastery } from './monastery-kit.js?v=78e0b4f0';
 
 const spec = {
   axis: -14.2,
