@@ -1,29 +1,29 @@
 // София Туризъм: кадастрални плочки, тематични слоеве и 3D модели.
-import { english, MAP_NAME, tr } from './i18n.js?v=8a515220';
-import { makeProjector, cssVar, metres } from './geom.js?v=8a515220';
-import * as TH from './layers.js?v=8a515220';
-import { addCityLayer, loadCity } from './city.js?v=8a515220';
-import { chooseCityLook, cityLookChosen, ROOF, showCityLook } from './city-look.js?v=8a515220';
-import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=8a515220';
-import { createTerrain, REGION } from './terrain.js?v=8a515220';
-import { createFlight } from './flight.js?v=8a515220';
-import { legendIcon, paintIcon, registerIcon } from './icons.js?v=8a515220';
-import { loadScan } from './scan.js?v=8a515220';
-import { THEATRE_VIEW } from './theatre.js?v=8a515220';
-import { templeViews } from './models.js?v=8a515220';
-import { photoGallery, showPhoto } from './photos.js?v=8a515220';
-import { getThemes, getPhotos, loadIndex, photoOf, placePhotos, searchData, wiki } from './catalog.js?v=8a515220';
-import { createScene } from './scene.js?v=8a515220';
-import { createHover } from './hover.js?v=8a515220';
-import { preferredKey } from './pick.js?v=8a515220';
-import { once, readJSON } from './data.js?v=8a515220';
-import { createFinder } from './finder.js?v=8a515220';
-import { createObjLists } from './objlist.js?v=8a515220';
-import { addOverview } from './overview.js?v=8a515220';
-import { bindViewLink, readView } from './view-link.js?v=8a515220';
-import { phone, phoneView, restAfterTouch, tunePhoneMap } from './phone.js?v=8a515220';
-import { createVehicles } from './vehicles.js?v=8a515220';
-import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js?v=8a515220';
+import { english, MAP_NAME, tr } from './i18n.js?v=a2d7bf8f';
+import { makeProjector, cssVar, metres } from './geom.js?v=a2d7bf8f';
+import * as TH from './layers.js?v=a2d7bf8f';
+import { addCityLayer, loadCity } from './city.js?v=a2d7bf8f';
+import { chooseCityLook, cityLookChosen, ROOF, showCityLook } from './city-look.js?v=a2d7bf8f';
+import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=a2d7bf8f';
+import { createTerrain, REGION } from './terrain.js?v=a2d7bf8f';
+import { createFlight } from './flight.js?v=a2d7bf8f';
+import { legendIcon, paintIcon, registerIcon } from './icons.js?v=a2d7bf8f';
+import { loadScan } from './scan.js?v=a2d7bf8f';
+import { THEATRE_VIEW } from './theatre.js?v=a2d7bf8f';
+import { templeViews } from './models.js?v=a2d7bf8f';
+import { photoGallery, showPhoto } from './photos.js?v=a2d7bf8f';
+import { getThemes, getPhotos, loadIndex, photoOf, placePhotos, searchData, wiki } from './catalog.js?v=a2d7bf8f';
+import { createScene } from './scene.js?v=a2d7bf8f';
+import { createHover } from './hover.js?v=a2d7bf8f';
+import { preferredKey } from './pick.js?v=a2d7bf8f';
+import { once, readJSON } from './data.js?v=a2d7bf8f';
+import { createFinder } from './finder.js?v=a2d7bf8f';
+import { createObjLists } from './objlist.js?v=a2d7bf8f';
+import { addOverview } from './overview.js?v=a2d7bf8f';
+import { bindViewLink, readView } from './view-link.js?v=a2d7bf8f';
+import { phone, phoneView, restAfterTouch, tunePhoneMap } from './phone.js?v=a2d7bf8f';
+import { createVehicles } from './vehicles.js?v=a2d7bf8f';
+import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js?v=a2d7bf8f';
 
 const maplibregl = window.maplibregl;
 if (location.hash.startsWith('#hram-')) history.scrollRestoration = 'manual';
@@ -56,7 +56,7 @@ const getAtlas = once(async () => {
 });
 const getScans = once(async () => (await readJSON('data/scans.json')).scans);
 let landmarks;
-const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=8a515220')));
+const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=a2d7bf8f')));
 const temples = new Map(start.temples.map((t) => [t.id, t]));
 const featuredTemples = new Set(temples.keys());
 const featuredKey = 'teatri:1';
@@ -69,7 +69,7 @@ const templeData = Object.fromEntries(Object.keys(FAITH).map((faith) => [faith, 
 })]));
 const photoOfTemple = (t) => photoOf(`t:${t.id}`);
 let transport;
-const transportModule = once(() => import('./transport.js?v=8a515220'));
+const transportModule = once(() => import('./transport.js?v=a2d7bf8f'));
 const getTransport = once(async () => {
   const [{ createTransport }] = await Promise.all([transportModule(), mapReady]);
   return (transport = createTransport(map, {
@@ -538,8 +538,7 @@ $('#city-look').addEventListener('change', (e) => {
   chooseCityLook(e.target.checked);
   showCityLook(map, e.target.checked);
 });
-document.querySelectorAll('[data-transit]').forEach((input) => input.addEventListener('change', async () => {
-  dismissIntro();
+async function applyTransit(input) {
   const toggle = (t) => input.dataset.transit === 'live' ? t.toggleLive(input) : t.toggleMode(input.dataset.transit, input);
   if (!input.checked) {
     message($('#transit-load'));
@@ -547,6 +546,11 @@ document.querySelectorAll('[data-transit]').forEach((input) => input.addEventLis
     return;
   }
   await loadToggle(input, async () => toggle(await getTransport()), $('#transit-load'));
+}
+/* Видовете транспорт и живите позиции са включени по подразбиране; зареждат се при първото отваряне на картата. */
+document.querySelectorAll('[data-transit]').forEach((input) => input.addEventListener('change', () => {
+  dismissIntro();
+  applyTransit(input);
 }));
 
 /* ---------- взаимодействие с картата ---------- */
@@ -735,17 +739,6 @@ $('#map-home').addEventListener('click', async () => {
   transport?.hidePopup();
   if (compact.matches) togglePanel(false);
   homeView();
-});
-$('#terrain-preview').addEventListener('click', async () => {
-  selection++;
-  await mapReady;
-  if (state.poi) closePoi();
-  if (state.selected >= 0) closeDetail();
-  transport?.hidePopup();
-  if (compact.matches) togglePanel(false);
-  const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
-  flight.to({ center: [23.33, 42.69], zoom: 9.7, bearing: 0, pitch: 55 },
-    { padding: { left, top: 85, right: 30, bottom: 30 } });
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || $('#stage').inert) return;
@@ -1061,7 +1054,8 @@ export async function openMap(hash, returning) {
   await mapReady;
   if (request !== selection || $('#stage').inert) return;
   const live = $('[data-transit="live"]');
-  if (live.checked) transport?.toggleLive(live);
+  if (transport) { if (live.checked) transport.toggleLive(live); }
+  else document.querySelectorAll('[data-transit]:checked').forEach(applyTransit);
   if (returning && hash === '#stage') homeView();
   const view = readView(hash, REGION);
   if (view) {

@@ -10,9 +10,9 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link href="vendor/fonts/fonts.css" rel="stylesheet">
   <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet">
-  <link href="css/app.css?v=8a515220" rel="stylesheet">
-  <link href="css/home.css?v=8a515220" rel="stylesheet">
-  <link href="css/panels.css?v=8a515220" rel="stylesheet">
+  <link href="css/app.css?v=a2d7bf8f" rel="stylesheet">
+  <link href="css/home.css?v=a2d7bf8f" rel="stylesheet">
+  <link href="css/panels.css?v=a2d7bf8f" rel="stylesheet">
   <script type="importmap">
     { "imports": {
         "three": "./vendor/three/three.module.js",
@@ -134,11 +134,11 @@
           <details class="group" id="grp-transport" data-topic="transport">
             <summary class="group__summary">Public transport</summary>
             <div class="group__body group__body--plain">
-              <label class="switch transit-switch--bus"><input type="checkbox" data-transit="bus"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">A</span><span>Buses</span></label>
-              <label class="switch transit-switch--trolley"><input type="checkbox" data-transit="trolley"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">TB</span><span>Trolleybuses</span></label>
-              <label class="switch transit-switch--tram"><input type="checkbox" data-transit="tram"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">TM</span><span>Trams</span></label>
-              <label class="switch transit-switch--metro"><input type="checkbox" data-transit="metro"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">M</span><span>Metro</span></label>
-              <label class="switch"><input type="checkbox" data-transit="live"><span class="switch__track" aria-hidden="true"></span><span class="transit-key transit-key--live" aria-hidden="true"></span><span>Live vehicles</span></label>
+              <label class="switch transit-switch--bus"><input type="checkbox" data-transit="bus" checked><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">A</span><span>Buses</span></label>
+              <label class="switch transit-switch--trolley"><input type="checkbox" data-transit="trolley" checked><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">TB</span><span>Trolleybuses</span></label>
+              <label class="switch transit-switch--tram"><input type="checkbox" data-transit="tram" checked><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">TM</span><span>Trams</span></label>
+              <label class="switch transit-switch--metro"><input type="checkbox" data-transit="metro" checked><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">M</span><span>Metro</span></label>
+              <label class="switch"><input type="checkbox" data-transit="live" checked><span class="switch__track" aria-hidden="true"></span><span class="transit-key transit-key--live" aria-hidden="true"></span><span>Live vehicles</span></label>
               <p class="transit-status" id="transit-status" role="status" hidden></p>
               <p class="transit-status" id="transit-load" role="status" hidden></p>
             </div>
@@ -157,7 +157,6 @@
               <label class="switch"><input type="checkbox" data-layer="temples-outline" checked><span class="switch__track" aria-hidden="true"></span><span>Building outline</span></label>
               <label class="switch"><input type="checkbox" data-layer="context" checked><span class="switch__track" aria-hidden="true"></span><span>Cadastral buildings</span></label>
               <label class="switch"><input type="checkbox" id="city-look" checked><span class="switch__track" aria-hidden="true"></span><span>City view: coloured facades and roofs</span></label>
-              <button type="button" class="finder__more" id="terrain-preview">Mountains around Sofia</button>
               <label class="switch"><input type="checkbox" data-layer="basemap-labels" checked><span class="switch__track" aria-hidden="true"></span><span>Streets and districts</span></label>
               <label class="switch"><input type="checkbox" data-layer="basemap-poi" checked><span class="switch__track" aria-hidden="true"></span><span>Places and shops</span></label>
             </div>
@@ -304,6 +303,6 @@
   </dialog>
   <noscript>Search and the interactive map need JavaScript.</noscript>
 
-  <script type="module" src="js/intro.js?v=8a515220"></script>
+  <script type="module" src="js/intro.js?v=a2d7bf8f"></script>
 </body>
 </html>

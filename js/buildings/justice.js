@@ -1,6 +1,6 @@
 // Съдебна палата. +X гледа към бул. „Витоша“, +Y към ул. „Позитано“.
 import * as THREE from 'three';
-import { Parts, band, bays, inscription, lathe, localPlan, outline, spread } from './kit.js?v=8a515220';
+import { Parts, band, bays, inscription, lathe, localPlan, outline, spread } from './kit.js?v=a2d7bf8f';
 
 const AXIS = -11.4;
 const PODIUM = 2.75;

@@ -10,9 +10,9 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link href="vendor/fonts/fonts.css" rel="stylesheet">
   <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet">
-  <link href="css/app.css?v=8a515220" rel="stylesheet">
-  <link href="css/home.css?v=8a515220" rel="stylesheet">
-  <link href="css/panels.css?v=8a515220" rel="stylesheet">
+  <link href="css/app.css?v=a2d7bf8f" rel="stylesheet">
+  <link href="css/home.css?v=a2d7bf8f" rel="stylesheet">
+  <link href="css/panels.css?v=a2d7bf8f" rel="stylesheet">
   <script type="importmap">
     { "imports": {
         "three": "./vendor/three/three.module.js",
@@ -134,11 +134,11 @@
           <details class="group" id="grp-transport" data-topic="transport">
             <summary class="group__summary">Градски транспорт</summary>
             <div class="group__body group__body--plain">
-              <label class="switch transit-switch--bus"><input type="checkbox" data-transit="bus"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">А</span><span>Автобуси</span></label>
-              <label class="switch transit-switch--trolley"><input type="checkbox" data-transit="trolley"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">ТБ</span><span>Тролеи</span></label>
-              <label class="switch transit-switch--tram"><input type="checkbox" data-transit="tram"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">ТМ</span><span>Трамваи</span></label>
-              <label class="switch transit-switch--metro"><input type="checkbox" data-transit="metro"><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">М</span><span>Метро</span></label>
-              <label class="switch"><input type="checkbox" data-transit="live"><span class="switch__track" aria-hidden="true"></span><span class="transit-key transit-key--live" aria-hidden="true"></span><span>Превозни средства на живо</span></label>
+              <label class="switch transit-switch--bus"><input type="checkbox" data-transit="bus" checked><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">А</span><span>Автобуси</span></label>
+              <label class="switch transit-switch--trolley"><input type="checkbox" data-transit="trolley" checked><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">ТБ</span><span>Тролеи</span></label>
+              <label class="switch transit-switch--tram"><input type="checkbox" data-transit="tram" checked><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">ТМ</span><span>Трамваи</span></label>
+              <label class="switch transit-switch--metro"><input type="checkbox" data-transit="metro" checked><span class="switch__track" aria-hidden="true"></span><span class="transit-key" aria-hidden="true">М</span><span>Метро</span></label>
+              <label class="switch"><input type="checkbox" data-transit="live" checked><span class="switch__track" aria-hidden="true"></span><span class="transit-key transit-key--live" aria-hidden="true"></span><span>Превозни средства на живо</span></label>
               <p class="transit-status" id="transit-status" role="status" hidden></p>
               <p class="transit-status" id="transit-load" role="status" hidden></p>
             </div>
@@ -157,7 +157,6 @@
               <label class="switch"><input type="checkbox" data-layer="temples-outline" checked><span class="switch__track" aria-hidden="true"></span><span>Очертание на сградата</span></label>
               <label class="switch"><input type="checkbox" data-layer="context" checked><span class="switch__track" aria-hidden="true"></span><span>Кадастрални сгради</span></label>
               <label class="switch"><input type="checkbox" id="city-look" checked><span class="switch__track" aria-hidden="true"></span><span>Градски изглед: цветни фасади и покриви</span></label>
-              <button type="button" class="finder__more" id="terrain-preview">Планините около София</button>
               <label class="switch"><input type="checkbox" data-layer="basemap-labels" checked><span class="switch__track" aria-hidden="true"></span><span>Улици и квартали</span></label>
               <label class="switch"><input type="checkbox" data-layer="basemap-poi" checked><span class="switch__track" aria-hidden="true"></span><span>Обекти и търговски точки</span></label>
             </div>
@@ -304,6 +303,6 @@
   </dialog>
   <noscript>За търсенето и интерактивната карта е нужен JavaScript.</noscript>
 
-  <script type="module" src="js/intro.js?v=8a515220"></script>
+  <script type="module" src="js/intro.js?v=a2d7bf8f"></script>
 </body>
 </html>
