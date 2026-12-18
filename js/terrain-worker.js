@@ -1,4 +1,4 @@
-import { createTerrainTiles } from './terrain-tiles.js?v=78e0b4f0';
+import { createTerrainTiles } from './terrain-tiles.js?v=7dd4908c';
 
 const tiles = createTerrainTiles((size) => new OffscreenCanvas(size, size), { transfer: true });
 const pending = new Set();

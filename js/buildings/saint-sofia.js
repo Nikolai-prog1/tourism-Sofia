@@ -3,10 +3,10 @@
 // са по В. Динчев, „Св. София“ и Сердика, 2014, резюме в НАИМ.
 // Покривните детайли и фасадите са сверени по съвременни снимки от четири посоки.
 import * as THREE from 'three';
-import { Parts, outline, spread } from './kit.js?v=78e0b4f0';
-import { metresFrom, ringsAround } from '../frame.js?v=78e0b4f0';
-import { arched, brickSurface, dress, oculus, segmentLight, wall } from './saint-sofia-masonry.js?v=78e0b4f0';
-import { aisleRoof, drain, finial, ringRoof, twoSlopes } from './saint-sofia-roof.js?v=78e0b4f0';
+import { Parts, outline, spread } from './kit.js?v=7dd4908c';
+import { metresFrom, ringsAround } from '../frame.js?v=7dd4908c';
+import { arched, brickSurface, dress, oculus, segmentLight, wall } from './saint-sofia-masonry.js?v=7dd4908c';
+import { aisleRoof, drain, finial, ringRoof, twoSlopes } from './saint-sofia-roof.js?v=7dd4908c';
 
 const AXIS = -10.7;
 const ANCHOR = [23.3313957,42.6965783]; // началото на плана от dev/plan.mjs

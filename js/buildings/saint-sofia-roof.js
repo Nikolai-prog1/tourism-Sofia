@@ -1,6 +1,6 @@
 // Медни скатове с отделни листове, капаци на билата и улуци.
 import * as THREE from 'three';
-import { spread } from './kit.js?v=78e0b4f0';
+import { spread } from './kit.js?v=7dd4908c';
 
 const ribBox = new THREE.BoxGeometry(1,1,1);
 const cap = new THREE.SphereGeometry(1,12,8);

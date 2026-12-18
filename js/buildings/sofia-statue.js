@@ -1,7 +1,7 @@
 // Статуята „София“ на Георги Чапкънов и Станислав Константинов.
 // Мерки в метри. +Y сочи към Ларгото, +X към дясната ръка на фигурата.
 import * as THREE from 'three';
-import { Parts, lathe } from './kit.js?v=78e0b4f0';
+import { Parts, lathe } from './kit.js?v=7dd4908c';
 
 const FACE = 89;
 const CAP = 16;

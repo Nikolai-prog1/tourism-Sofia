@@ -5,7 +5,7 @@
 // тухлени арки, среден ризалит с извит фронтон, окулус, голяма тухлена арка и каменен портал.
 // По снимки 01–05 на сградата и на музея (всички са на входната фасада).
 import * as THREE from 'three';
-import { band, bays, building, outline, window } from './kit.js?v=78e0b4f0';
+import { band, bays, building, outline, window } from './kit.js?v=7dd4908c';
 
 const AXIS = 21.3;
 export const view = { bearing: 160, pitch: 55, maxZoom: 18.8 };

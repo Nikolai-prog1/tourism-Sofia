@@ -2,16 +2,19 @@
 // барабаните, камбанариите и минаретата идват от описанието в models.js.
 // Единици: метри, z нагоре, (0,0) = центроидът на сградата.
 import * as THREE from 'three';
-import { specFor } from './models.js?v=78e0b4f0';
-import { build as buildBoyana } from './buildings/boyana.js?v=78e0b4f0';
-import { build as buildNevsky } from './buildings/nevsky.js?v=78e0b4f0';
-import { build as buildSaintSofia } from './buildings/saint-sofia.js?v=78e0b4f0';
-import { build as buildSynagogue } from './buildings/synagogue.js?v=78e0b4f0';
-import { build as buildRussianChurch } from './buildings/russian-church.js?v=78e0b4f0';
-import { build as buildRotunda } from './buildings/rotunda.js?v=78e0b4f0';
-import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js?v=78e0b4f0';
-import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js?v=78e0b4f0';
-import { build as buildBanyaBashi } from './buildings/banya-bashi.js?v=78e0b4f0';
+import { specFor } from './models.js?v=7dd4908c';
+import { build as buildBoyana } from './buildings/boyana.js?v=7dd4908c';
+import { build as buildSaintJoseph } from './buildings/saint-joseph.js?v=7dd4908c';
+import { build as buildNevsky } from './buildings/nevsky.js?v=7dd4908c';
+import { build as buildSaintSofia } from './buildings/saint-sofia.js?v=7dd4908c';
+import { build as buildSynagogue } from './buildings/synagogue.js?v=7dd4908c';
+import { build as buildRussianChurch } from './buildings/russian-church.js?v=7dd4908c';
+import { build as buildRotunda } from './buildings/rotunda.js?v=7dd4908c';
+import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js?v=7dd4908c';
+import { build as buildSvetaParaskeva } from './buildings/sveta-paraskeva.js?v=7dd4908c';
+import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js?v=7dd4908c';
+import { build as buildBanyaBashi } from './buildings/banya-bashi.js?v=7dd4908c';
+import { build as buildPetkaSamardzhiyska } from './buildings/petka-samardzhiyska.js?v=7dd4908c';
 
 export const COLORS = {
   cream: '#EEE4D0', white: '#F6F3EE', ochre: '#E6C99A', brick: '#BC6A4E', stonebrick: '#CFA586',
@@ -351,6 +354,9 @@ function obb(ring) {
  */
 export function buildTemple(ring, t) {
   if (t.id === 1311 && t.building?.centroid) return buildBoyana({ at: t.building.centroid });
+  if (t.id === 1315 && t.building?.centroid) {
+    return buildSaintJoseph({ at: t.building.centroid, rings: t.building.rings });
+  }
   if (t.id === 2276 && t.building?.centroid) return buildNevsky({ at: t.building.centroid });
   if (t.id === 1323 && t.building?.centroid) {
     return buildSaintSofia({ at: t.building.centroid, rings: t.building.rings });
@@ -362,8 +368,12 @@ export function buildTemple(ring, t) {
     return buildRussianChurch({ at: t.building.centroid, rings: t.building.rings });
   }
   if (t.id === 2759 && t.building?.centroid) return buildRotunda({ at: t.building.centroid });
+  if (t.id === 2760 && t.building?.centroid) return buildPetkaSamardzhiyska({ at: t.building.centroid });
   if (t.id === 2678 && t.building?.centroid) {
     return buildSvetaNedelya({ at: t.building.centroid, rings: t.building.rings });
+  }
+  if (t.id === 2321 && t.building?.centroid) {
+    return buildSvetaParaskeva({ at: t.building.centroid, rings: t.building.rings });
   }
   if (t.id === 2757 && t.building?.centroid) {
     return buildSedmochislenitsi({ at: t.building.centroid, rings: t.building.rings });

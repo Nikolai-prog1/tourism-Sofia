@@ -1,5 +1,5 @@
 // Обрадовски манастир „Св. Мина“ — наос, съседен параклис и камбанария с ниско кубе.
-import { buildMonastery } from './monastery-kit.js?v=78e0b4f0';
+import { buildMonastery } from './monastery-kit.js?v=7dd4908c';
 
 const spec = {
   axis: -16.5,

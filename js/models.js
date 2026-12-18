@@ -1,17 +1,23 @@
 // Архитектурно описание на всеки храм за стилизирания модел (temple.js).
-import { view as boyanaView } from './buildings/boyana.js?v=78e0b4f0';
-import { view as rotundaView } from './buildings/rotunda.js?v=78e0b4f0';
-import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=78e0b4f0';
-import { view as synagogueView } from './buildings/synagogue.js?v=78e0b4f0';
-import { view as banyaBashiView } from './buildings/banya-bashi.js?v=78e0b4f0';
+import { view as boyanaView } from './buildings/boyana.js?v=7dd4908c';
+import { view as saintJosephView } from './buildings/saint-joseph.js?v=7dd4908c';
+import { view as rotundaView } from './buildings/rotunda.js?v=7dd4908c';
+import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=7dd4908c';
+import { view as synagogueView } from './buildings/synagogue.js?v=7dd4908c';
+import { view as banyaBashiView } from './buildings/banya-bashi.js?v=7dd4908c';
+import { view as petkaSamardzhiyskaView } from './buildings/petka-samardzhiyska.js?v=7dd4908c';
+import { view as svetaParaskevaView } from './buildings/sveta-paraskeva.js?v=7dd4908c';
 
 // По-висок изглед към Ротондата, за да се вижда през двора на Президентството.
 export const templeViews = {
   1311: boyanaView,
+  1315: saintJosephView,
   1322: synagogueView,
+  2321: svetaParaskevaView,
   2679: banyaBashiView,
   2757: sedmochislenitsiView,
   2759: rotundaView,
+  2760: petkaSamardzhiyskaView,
 };
 // Контурът винаги е от кадастъра. Тук са само белезите, които го правят разпознаваем:
 // куполи, барабани, камбанарии, минарета, материали. Мерките са приблизителни (м).
@@ -167,10 +173,9 @@ const MODELS = {
     domes: [{ at: [0.22, 0], z: 6.5, r: 1.7, drum: 2.8, shape: 'helmet', color: 'tile', sides: 8, wall: 'brick' }],
     apses: [{ at: [0.46, 0], r: 1.8, h: 4.5, color: 'tile' }],
   },
-  // „Св. Петка Самарджийска“: малка, полувкопана в подлеза
+  // Резервно описание на „Св. Петка Самарджийска“ без кадастрален центроид.
   2760: {
     wall: 'stonebrick', wallH: 3, roof: { type: 'gable', h: 1.5, color: 'tile', inset: 0.95 },
-    domes: [{ at: [0.15, 0], z: 3.6, r: 1.5, drum: 1.2, shape: 'helmet', color: 'tile', sides: 8, wall: 'brick' }],
   },
 };
 

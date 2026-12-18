@@ -1,5 +1,5 @@
 // Кремиковски манастир „Св. Георги“ — старият каменен храм и новата църква с куполи.
-import { buildMonastery } from './monastery-kit.js?v=78e0b4f0';
+import { buildMonastery } from './monastery-kit.js?v=7dd4908c';
 
 const spec = {
   axis: 5.6,
