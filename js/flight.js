@@ -1,5 +1,5 @@
-import { fitView } from './details.js?v=45353e3a';
-import { metres } from './geom.js?v=45353e3a';
+import { fitView } from './details.js?v=6d33dbd2';
+import { metres } from './geom.js?v=6d33dbd2';
 
 const radians = Math.PI / 180;
 const ease = (t) => (1 - Math.cos(Math.PI * t)) / 2;
@@ -96,6 +96,23 @@ export function createFlight(map, terrain, { reduced, shown }) {
     };
   }
 
+  // Под мащаба на кадастъра (слоят 'context') градските сгради не се рисуват. Полетът по
+  // кривата на MapLibre (1.42) се отдалечава под него и сградите изчезват по пътя.
+  // MapLibre превръща minZoom в крива: rho² = 2·w0 / (2^(minZoom − z0) · u1), u1 е пътят в пиксели
+  // при началния мащаб. Обратното дава minZoom на обикновения полет. Ако той е под кадастъра,
+  // го вдигаме; иначе полетът остава обикновен. Запасът 0.3 покрива разликата между minZoom
+  // и истинския връх на кривата: така върхът остава над 14.1.
+  function flightMinZoom(km) {
+    const layer = map.getLayer?.('context');
+    if (!layer || map.getLayoutProperty('context', 'visibility') === 'none' || !(km > 0)) return undefined;
+    const { clientWidth: width, clientHeight: height } = map.getContainer();
+    const zoom = map.getZoom();
+    const metresPerPixel = 40075016.686 * Math.cos(map.getCenter().lat * radians) / (512 * 2 ** zoom);
+    const natural = zoom + Math.log2(2 * Math.max(width, height) / (1.42 ** 2 * km * 1000 / metresPerPixel));
+    const floor = (layer.minzoom ?? 0) + 0.3;
+    return natural < floor ? floor : undefined;
+  }
+
   function clampAtGround() {
     const height = mapGround(map.getCenter());
     if (height != null && Math.abs(map.getCenterElevation() - height) <= 1) map.setCenterClampedToGround(true);
@@ -163,6 +180,7 @@ export function createFlight(map, terrain, { reduced, shown }) {
     const duration = short ? 900 + 400 * Math.max(km / 1.5, zoomChange / 1.5)
       : Math.max(1400, Math.min(4200, 1100 + 700 * Math.log2(1 + km)));
     const dip = km > 10 ? Math.max(0, (map.getPitch() + view.pitch) / 2 - 35) : 0;
+    if (!short) view.minZoom = flightMinZoom(km);
     const retarget = animate(short ? 'easeTo' : 'flyTo', view, duration, estimate, dip, () => arrive(id, exact));
     exact.then(retarget);
   }

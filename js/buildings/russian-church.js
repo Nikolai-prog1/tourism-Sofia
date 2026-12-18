@@ -8,9 +8,9 @@
 // Детайлите са четени при 3–4× увеличение: високи луковици с ромбова мрежа, кръстове с полумесец,
 // златни корнизи с ажурни ресни, аркатурни фризове с майолика, два реда кокошници около барабана
 // (долният със зелени фронтончета), конзолен корниз и висящи арки по барабана, наличници.
-import { metresFrom } from '../frame.js?v=45353e3a';
-import { building, lathe, outline, spread, window } from './kit.js?v=45353e3a';
-import { around, arcBand, archPoints, cross, place, ring } from './nevsky-domes.js?v=45353e3a';
+import { metresFrom } from '../frame.js?v=6d33dbd2';
+import { building, lathe, outline, spread, window } from './kit.js?v=6d33dbd2';
+import { around, arcBand, archPoints, cross, place, ring } from './nevsky-domes.js?v=6d33dbd2';
 
 const AXIS = 62.5;
 const ANCHOR = [23.3289276, 42.695672]; // началото на контура в атласа (plan.mjs t:2758)

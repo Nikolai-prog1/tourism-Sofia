@@ -1,12 +1,12 @@
 // Архитектурно описание на всеки храм за стилизирания модел (temple.js).
-import { view as boyanaView } from './buildings/boyana.js?v=45353e3a';
-import { view as saintJosephView } from './buildings/saint-joseph.js?v=45353e3a';
-import { view as rotundaView } from './buildings/rotunda.js?v=45353e3a';
-import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=45353e3a';
-import { view as synagogueView } from './buildings/synagogue.js?v=45353e3a';
-import { view as banyaBashiView } from './buildings/banya-bashi.js?v=45353e3a';
-import { view as petkaSamardzhiyskaView } from './buildings/petka-samardzhiyska.js?v=45353e3a';
-import { view as svetaParaskevaView } from './buildings/sveta-paraskeva.js?v=45353e3a';
+import { view as boyanaView } from './buildings/boyana.js?v=6d33dbd2';
+import { view as saintJosephView } from './buildings/saint-joseph.js?v=6d33dbd2';
+import { view as rotundaView } from './buildings/rotunda.js?v=6d33dbd2';
+import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=6d33dbd2';
+import { view as synagogueView } from './buildings/synagogue.js?v=6d33dbd2';
+import { view as banyaBashiView } from './buildings/banya-bashi.js?v=6d33dbd2';
+import { view as petkaSamardzhiyskaView } from './buildings/petka-samardzhiyska.js?v=6d33dbd2';
+import { view as svetaParaskevaView } from './buildings/sveta-paraskeva.js?v=6d33dbd2';
 
 // По-висок изглед към Ротондата, за да се вижда през двора на Президентството.
 export const templeViews = {
@@ -154,17 +154,6 @@ const MODELS = {
     domes: [{ at: [0.1, 0], z: 11, r: 8.5, drum: 2.5, shape: 'ottoman', color: 'lead', sides: 8 }],
     towers: [{ at: [-0.41, 0], w: 5, h: 21, top: { shape: 'hemi', color: 'lead', r: 2, drum: 2 } }],
     porticos: [{ at: [-0.47, 0.15], depth: 3, width: 8, h: 6, cols: 4, pediment: false }],
-  },
-  // „Св. Николай Софийски“: неовизантийски, купол и камбанария
-  3128: {
-    wall: 'stripes', wallH: 10, capColor: 'tile',
-    blocks: [
-      { at: [0.05, 0], size: [0.8, 0.36], h: 13, roof: cross(3, 'tile') },
-      { at: [0.08, 0], size: [0.34, 0.9], h: 13, roof: cross(3, 'tile', 'v') },
-    ],
-    domes: [{ at: [0.08, 0], z: 14.5, r: 5, drum: 5, color: 'green' }],
-    towers: [{ at: [-0.4, 0], w: 6, h: 22, top: { shape: 'hemi', color: 'green', r: 2.3, drum: 2 } }],
-    apses: [{ at: [0.44, 0], r: 4.5, h: 9, color: 'tile' }],
   },
   // Боянската църква: малка средновековна, тухла и камък, два обема
   1311: {

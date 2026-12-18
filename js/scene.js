@@ -13,16 +13,16 @@
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
-import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=45353e3a';
-import { ringsAround } from './frame.js?v=45353e3a';
-import { createHighlight } from './highlight.js?v=45353e3a';
-import { createLod } from './lod.js?v=45353e3a';
-import { phone } from './phone.js?v=45353e3a';
-import { nearest, obstacles, screenRay, shell } from './pick.js?v=45353e3a';
-import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=45353e3a';
-import { createSun } from './sun.js?v=45353e3a';
-import { addLights, buildTemple } from './temple.js?v=45353e3a';
-import { visibleModels } from './visibility.js?v=45353e3a';
+import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=6d33dbd2';
+import { ringsAround } from './frame.js?v=6d33dbd2';
+import { createHighlight } from './highlight.js?v=6d33dbd2';
+import { createLod } from './lod.js?v=6d33dbd2';
+import { phone } from './phone.js?v=6d33dbd2';
+import { nearest, obstacles, screenRay, shell } from './pick.js?v=6d33dbd2';
+import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=6d33dbd2';
+import { createSun } from './sun.js?v=6d33dbd2';
+import { addLights, buildTemple } from './temple.js?v=6d33dbd2';
+import { visibleModels } from './visibility.js?v=6d33dbd2';
 
 export function createScene({ map, origin, project, terrain, places, hoverColor }) {
   const mScale = origin.meterInMercatorCoordinateUnits();
