@@ -736,17 +736,6 @@ $('#map-home').addEventListener('click', async () => {
   if (compact.matches) togglePanel(false);
   homeView();
 });
-$('#terrain-preview').addEventListener('click', async () => {
-  selection++;
-  await mapReady;
-  if (state.poi) closePoi();
-  if (state.selected >= 0) closeDetail();
-  transport?.hidePopup();
-  if (compact.matches) togglePanel(false);
-  const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
-  flight.to({ center: [23.33, 42.69], zoom: 9.7, bearing: 0, pitch: 55 },
-    { padding: { left, top: 85, right: 30, bottom: 30 } });
-});
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || $('#stage').inert) return;
   selection++;

@@ -58,7 +58,6 @@ export default {
   'Очертание на сградата': 'Building outline',
   'Кадастрални сгради': 'Cadastral buildings',
   'Градски изглед: цветни фасади и покриви': 'City view: coloured facades and roofs',
-  'Планините около София': 'Mountains around Sofia',
   'Улици и квартали': 'Streets and districts',
   'Обекти и търговски точки': 'Places and shops',
   'Сподели центъра, мащаба и посоката на картата': 'Share the map centre, zoom and direction',
