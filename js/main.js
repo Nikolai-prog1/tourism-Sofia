@@ -1,29 +1,29 @@
 // София Туризъм: кадастрални плочки, тематични слоеве и 3D модели.
-import { english, MAP_NAME, tr } from './i18n.js?v=b7dd7b00';
-import { makeProjector, cssVar, metres } from './geom.js?v=b7dd7b00';
-import * as TH from './layers.js?v=b7dd7b00';
-import { addCityLayer, loadCity } from './city.js?v=b7dd7b00';
-import { chooseCityLook, cityLookChosen, ROOF, showCityLook } from './city-look.js?v=b7dd7b00';
-import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=b7dd7b00';
-import { createTerrain, REGION } from './terrain.js?v=b7dd7b00';
-import { createFlight } from './flight.js?v=b7dd7b00';
-import { legendIcon, paintIcon, registerIcon } from './icons.js?v=b7dd7b00';
-import { loadScan } from './scan.js?v=b7dd7b00';
-import { THEATRE_VIEW } from './theatre.js?v=b7dd7b00';
-import { templeViews } from './models.js?v=b7dd7b00';
-import { photoGallery, showPhoto } from './photos.js?v=b7dd7b00';
-import { getThemes, getPhotos, loadIndex, photoOf, placePhotos, searchData, wiki } from './catalog.js?v=b7dd7b00';
-import { createScene } from './scene.js?v=b7dd7b00';
-import { createHover } from './hover.js?v=b7dd7b00';
-import { preferredKey } from './pick.js?v=b7dd7b00';
-import { once, readJSON } from './data.js?v=b7dd7b00';
-import { createFinder } from './finder.js?v=b7dd7b00';
-import { createObjLists } from './objlist.js?v=b7dd7b00';
-import { addOverview } from './overview.js?v=b7dd7b00';
-import { bindViewLink, readView } from './view-link.js?v=b7dd7b00';
-import { phone, phoneView, restAfterTouch, tunePhoneMap } from './phone.js?v=b7dd7b00';
-import { createVehicles } from './vehicles.js?v=b7dd7b00';
-import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js?v=b7dd7b00';
+import { english, MAP_NAME, tr } from './i18n.js?v=45353e3a';
+import { makeProjector, cssVar, metres } from './geom.js?v=45353e3a';
+import * as TH from './layers.js?v=45353e3a';
+import { addCityLayer, loadCity } from './city.js?v=45353e3a';
+import { chooseCityLook, cityLookChosen, ROOF, showCityLook } from './city-look.js?v=45353e3a';
+import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=45353e3a';
+import { createTerrain, REGION } from './terrain.js?v=45353e3a';
+import { createFlight } from './flight.js?v=45353e3a';
+import { legendIcon, paintIcon, registerIcon } from './icons.js?v=45353e3a';
+import { loadScan } from './scan.js?v=45353e3a';
+import { THEATRE_VIEW } from './theatre.js?v=45353e3a';
+import { templeViews } from './models.js?v=45353e3a';
+import { photoGallery, showPhoto } from './photos.js?v=45353e3a';
+import { getThemes, getPhotos, loadIndex, photoOf, placePhotos, searchData, wiki } from './catalog.js?v=45353e3a';
+import { createScene } from './scene.js?v=45353e3a';
+import { createHover } from './hover.js?v=45353e3a';
+import { preferredKey } from './pick.js?v=45353e3a';
+import { once, readJSON } from './data.js?v=45353e3a';
+import { createFinder } from './finder.js?v=45353e3a';
+import { createObjLists } from './objlist.js?v=45353e3a';
+import { addOverview } from './overview.js?v=45353e3a';
+import { bindViewLink, readView } from './view-link.js?v=45353e3a';
+import { phone, phoneView, restAfterTouch, tunePhoneMap } from './phone.js?v=45353e3a';
+import { createVehicles } from './vehicles.js?v=45353e3a';
+import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js?v=45353e3a';
 
 const maplibregl = window.maplibregl;
 if (location.hash.startsWith('#hram-')) history.scrollRestoration = 'manual';
@@ -56,7 +56,7 @@ const getAtlas = once(async () => {
 });
 const getScans = once(async () => (await readJSON('data/scans.json')).scans);
 let landmarks;
-const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=b7dd7b00')));
+const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=45353e3a')));
 const temples = new Map(start.temples.map((t) => [t.id, t]));
 const featuredTemples = new Set(temples.keys());
 const featuredKey = 'teatri:1';
@@ -69,7 +69,7 @@ const templeData = Object.fromEntries(Object.keys(FAITH).map((faith) => [faith, 
 })]));
 const photoOfTemple = (t) => photoOf(`t:${t.id}`);
 let transport;
-const transportModule = once(() => import('./transport.js?v=b7dd7b00'));
+const transportModule = once(() => import('./transport.js?v=45353e3a'));
 const getTransport = once(async () => {
   const [{ createTransport }] = await Promise.all([transportModule(), mapReady]);
   return (transport = createTransport(map, {

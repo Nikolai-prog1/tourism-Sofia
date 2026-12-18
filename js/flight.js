@@ -1,5 +1,5 @@
-import { fitView } from './details.js?v=b7dd7b00';
-import { metres } from './geom.js?v=b7dd7b00';
+import { fitView } from './details.js?v=45353e3a';
+import { metres } from './geom.js?v=45353e3a';
 
 const radians = Math.PI / 180;
 const ease = (t) => (1 - Math.cos(Math.PI * t)) / 2;

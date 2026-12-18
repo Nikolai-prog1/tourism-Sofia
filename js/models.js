@@ -1,12 +1,12 @@
 // Архитектурно описание на всеки храм за стилизирания модел (temple.js).
-import { view as boyanaView } from './buildings/boyana.js?v=b7dd7b00';
-import { view as saintJosephView } from './buildings/saint-joseph.js?v=b7dd7b00';
-import { view as rotundaView } from './buildings/rotunda.js?v=b7dd7b00';
-import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=b7dd7b00';
-import { view as synagogueView } from './buildings/synagogue.js?v=b7dd7b00';
-import { view as banyaBashiView } from './buildings/banya-bashi.js?v=b7dd7b00';
-import { view as petkaSamardzhiyskaView } from './buildings/petka-samardzhiyska.js?v=b7dd7b00';
-import { view as svetaParaskevaView } from './buildings/sveta-paraskeva.js?v=b7dd7b00';
+import { view as boyanaView } from './buildings/boyana.js?v=45353e3a';
+import { view as saintJosephView } from './buildings/saint-joseph.js?v=45353e3a';
+import { view as rotundaView } from './buildings/rotunda.js?v=45353e3a';
+import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=45353e3a';
+import { view as synagogueView } from './buildings/synagogue.js?v=45353e3a';
+import { view as banyaBashiView } from './buildings/banya-bashi.js?v=45353e3a';
+import { view as petkaSamardzhiyskaView } from './buildings/petka-samardzhiyska.js?v=45353e3a';
+import { view as svetaParaskevaView } from './buildings/sveta-paraskeva.js?v=45353e3a';
 
 // По-висок изглед към Ротондата, за да се вижда през двора на Президентството.
 export const templeViews = {
