@@ -7,7 +7,8 @@ import { Parts, band, lathe, spread } from './kit.js';
 const ANCHOR = [23.3287979, 42.7012328];
 const AXIS = 8.4;
 const CENTRE = [2.91, -0.37];
-const HEIGHT = 30;
+const HEIGHT = 29.6;
+const DOME_TOP = HEIGHT - 2.15;
 const TAU = 2 * Math.PI;
 const E = 0, N = Math.PI / 2, W = Math.PI, S = -Math.PI / 2;
 const grilleRing = new THREE.TorusGeometry(1, 0.055, 3, 10).rotateX(Math.PI / 2);
@@ -15,17 +16,20 @@ const grilleRing = new THREE.TorusGeometry(1, 0.055, 3, 10).rotateX(Math.PI / 2)
 export const view = { bearing: 76, pitch: 58, maxZoom: 18.5 };
 
 const palette = {
-  brick: '#9b8e7e', soldier: '#a59581', stone: '#b59f89', plinth: '#8c8177',
-  trim: '#766c60', shade: '#62584d', soffit: '#a59887',
+  brick: { color: '#8c6e51', roughness: 0.91, envMapIntensity: 0.14 },
+  header: { color: '#8b6a4e', roughness: 0.90, envMapIntensity: 0.14 },
+  soldier: '#a38261', stone: '#ae9171', granite: '#8b887c', plinth: '#817465',
+  trim: '#695647', shade: '#5b4840', soffit: '#9e896f',
   recess: '#332e2b', glass: { color: '#363a35', roughness: 0.67, envMapIntensity: 0.23 },
   iron: '#49473d', wood: '#754d34', carving: '#9a6e48',
-  zinc: { color: '#a2a3a0', metalness: 0.19, roughness: 0.66 },
-  patina: { color: '#78988d', metalness: 0.19, roughness: 0.68 },
-  seam: { color: '#565953', metalness: 0.22, roughness: 0.64 },
-  cross: { color: '#647a6d', metalness: 0.28, roughness: 0.61 },
+  zinc: { color: '#747875', metalness: 0.25, roughness: 0.62, envMapIntensity: 0.56 },
+  crown: { color: '#6a756e', metalness: 0.26, roughness: 0.59, envMapIntensity: 0.53 },
+  patina: { color: '#658575', metalness: 0.24, roughness: 0.64, envMapIntensity: 0.55 },
+  seam: { color: '#474841', metalness: 0.24, roughness: 0.66, envMapIntensity: 0.52 },
+  cross: { color: '#56695a', metalness: 0.28, roughness: 0.65 },
 };
 
-function finishMaterials({ brick, zinc }) {
+function finishMaterials({ brick, header, zinc, crown, patina }) {
   const modify = (material, name, code) => {
     const before = material.onBeforeCompile, key = material.customProgramCacheKey();
     material.onBeforeCompile = function (shader, renderer) {
@@ -35,28 +39,61 @@ function finishMaterials({ brick, zinc }) {
     };
     material.customProgramCacheKey = () => `${key}/paraskeva/${name}`;
   };
-  modify(brick, 'brick', /* glsl */`
+  // Редовете са в метри по лицето на зида. При отдалечаване фугата и релефът се усредняват.
+  const masonry = (upright) => /* glsl */`
     {
       vec3 p = vSurface;
-      vec3 face = abs(cross(dFdx(p), dFdy(p)));
-      float u = mix(p.x, p.y, step(face.y, face.x));
-      float row = p.z / 0.087;
-      float brickCell = u / 0.26 + 0.5 * floor(row);
-      vec2 cell = vec2(brickCell, row);
-      vec2 footprint = vec2(fwidth(u) / 0.26, fwidth(row));
-      float visible = 1.0 - smoothstep(0.25, 0.95, max(footprint.x, footprint.y));
-      vec2 edge = abs(fract(cell + 0.5) - 0.5);
-      vec2 joint = 1.0 - smoothstep(vec2(0.015, 0.038), vec2(0.034, 0.084) + footprint * 0.5, edge);
-      float variation = wHash(vec3(floor(cell), 4.0));
-      diffuseColor.rgb *= mix(1.0, mix(0.89, 1.11, variation), visible);
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.68, max(joint.x, joint.y) * visible);
-    }`);
-  modify(zinc, 'zinc', /* glsl */`
+      vec3 face = cross(dFdx(p), dFdy(p));
+      float vertical = length(face.xy) / max(length(face), 1e-8);
+      vec2 tangent = vec2(face.y, -face.x) / max(length(face.xy), 1e-8);
+      float u = dot(p.xy, tangent);
+      vec2 grid = vec2(u, p.z) / ${upright ? 'vec2(0.084, 0.31)' : 'vec2(0.245, 0.087)'};
+      vec2 pixel = fwidth(grid);
+      float detail = (1.0 - smoothstep(0.23, 0.92, max(pixel.x, pixel.y))) * smoothstep(0.15, 0.84, vertical);
+      grid.y += 0.031 * (wNoise(vec3(u * 1.8, p.z * 0.77, 0.4)) - 0.5);
+      grid.x += ${upright ? '0.0' : '0.50'} * floor(grid.y);
+      vec2 id = floor(grid);
+      vec2 cell = fract(grid);
+      vec2 distanceToJoint = min(cell, 1.0 - cell);
+      vec2 edge = max(vec2(0.006), pixel * 0.49);
+      vec2 jointWidth = ${upright ? 'vec2(0.055, 0.015)' : 'vec2(0.017, 0.047)'};
+      vec2 joint = 1.0 - smoothstep(jointWidth - edge, jointWidth + edge, distanceToJoint);
+      float brickColour = wHash(vec3(id, 3.8));
+      float firing = wHash(vec3(id, 8.3));
+      vec3 fired = mix(vec3(0.82, 0.74, 0.65), vec3(1.16, 1.17, 1.22), brickColour);
+      fired *= mix(vec3(1.055, 0.95, 0.91), vec3(0.965, 1.035, 1.065), firing);
+      float firedGrain = wNoise(p * vec3(17.0, 17.0, 26.0));
+      fired *= mix(0.91, 1.08, firedGrain);
+      float bevel = smoothstep(0.04, 0.095, cell.y) * (1.0 - smoothstep(0.10, 0.17, cell.y));
+      vec3 base = diffuseColor.rgb;
+      vec3 clay = base * fired * (1.0 - 0.20 * bevel);
+      vec3 mortar = base * vec3(0.78, 0.83, 0.84);
+      diffuseColor.rgb = mix(base, mix(clay, mortar, max(joint.x, joint.y) * 0.83), detail);
+      float damp = wNoise(p * vec3(0.38, 0.38, 0.22));
+      float run = wNoise(p * vec3(2.2, 2.2, 0.25)) * damp;
+      diffuseColor.rgb *= mix(1.10, 0.77, smoothstep(0.16, 0.63, damp * 0.7 + run * 0.3));
+    }`;
+  modify(brick, 'brick', masonry(false));
+  modify(header, 'header', masonry(true));
+  const sheetWeather = (central, copper) => /* glsl */`
     {
       vec3 p = vSurface;
-      float stain = wNoise(p * vec3(1.6, 1.6, 0.38)) * wNoise(p * vec3(0.22, 0.22, 0.48));
-      diffuseColor.rgb *= mix(vec3(1.04, 1.045, 1.05), vec3(0.73, 0.55, 0.45), smoothstep(0.18, 0.72, stain));
-    }`);
+      vec2 axis = p.xy - vec2(${CENTRE.join(', ')});
+      float a = atan(axis.y, axis.x);
+      float along = length(axis);
+      float panel = floor(fract((a + 0.19634954) / 6.2831853) * 64.0 + 0.5);
+      float sheetTint = ${central ? 'wHash(vec3(mod(panel, 64.0), 9.2, 4.6))' : 'wNoise(p * vec3(0.9, 0.9, 0.64))'};
+      float runoff = ${central ? 'wNoise(vec3(cos(a) * 40.0, sin(a) * 40.0, along * 0.37))' : 'wNoise(p * vec3(2.7, 2.7, 0.47))'};
+      float age = wNoise(p * vec3(0.41, 0.41, 0.52));
+      float scale = 1.0 - smoothstep(0.17, 0.87, length(fwidth(p)));
+      float streak = smoothstep(0.28, 0.70, runoff * (0.50 + age * 0.50));
+      vec3 oxidation = ${copper ? 'vec3(0.67, 0.79, 0.76)' : 'vec3(0.79, 0.68, 0.57)'};
+      diffuseColor.rgb *= mix(vec3(1.0 + (sheetTint - 0.5) * 0.28 * scale), oxidation, streak * 0.73);
+      diffuseColor.rgb *= mix(0.89, 1.10, age);
+    }`;
+  modify(zinc, 'zinc', sheetWeather(false, false));
+  modify(crown, 'crown', sheetWeather(true, false));
+  modify(patina, 'patina', sheetWeather(false, true));
 }
 
 const point = ([x, y], r, a) => [x + r * Math.cos(a), y + r * Math.sin(a)];
@@ -92,35 +129,58 @@ function shell(P, name, columns, rows, vertex, closed = false, reverse = false) 
   P.own(name, g, new THREE.Matrix4());
 }
 
-// Профилът се движи по апсидата или барабана, с фалцове по меридианите на ламарината.
+const roofProfile = (points) => new THREE.SplineCurve(points.map(([r, z]) => new THREE.Vector2(r, z)));
+const profiles = {
+  crown: roofProfile([[1, 0], [1.001, 0.09], [0.975, 0.27], [0.905, 0.49],
+    [0.78, 0.69], [0.581, 0.854], [0.345, 0.963], [0.10, 1]]),
+  chapel: roofProfile([[1, 0], [0.995, 0.12], [0.947, 0.32], [0.856, 0.54],
+    [0.725, 0.726], [0.537, 0.866], [0.30, 0.967], [0.009, 1]]),
+  east: roofProfile([[1, 0], [1.002, 0.125], [0.96, 0.34], [0.887, 0.56],
+    [0.75, 0.746], [0.544, 0.896], [0.30, 0.975], [0.009, 1]]),
+  apron: roofProfile([[1, 0], [0.985, 0.17], [0.960, 0.43], [0.912, 0.70],
+    [0.850, 0.90], [0.774, 1]]),
+};
+
+// Вълната тръгва от дървения корниз под метала. Фалцовете и напречните сгъвки са част от ламарината.
 function metalDome(P, { centre, facing = E, half = false, radius, base, rise, bays = 0,
-  wave = 0, seams, elliptic = 1, polygonal = false, copper = false, openTop = 0.007 }) {
+  wave = 0, seams, polygonal = false, cover = 'zinc', profile = profiles.chapel }) {
   const sweep = half ? Math.PI : TAU;
   const start = facing - sweep / 2;
-  const joins = [0, 0.40, 0.50, 0.60];
+  const joins = [0, 0.468, 0.49, 0.514, 0.54];
+  const folds = [0, 0, 1, 0.72, 0];
   const columns = seams * joins.length;
   const sample = (i) => (Math.floor(i / joins.length) + joins[i % joins.length]) / seams;
   const phaseAt = (u) => 0.5 - 0.5 * Math.cos(TAU * bays * u);
   const rim = (u) => polygonal ? Math.cos(sweep / (2 * bays)) / Math.cos(sweep * (u * bays % 1 - 0.5) / bays) : 1;
   function vertexAt(u, t, offset = 0, zOffset = 0) {
     const a = start + sweep * u;
-    const circular = Math.max(openTop, Math.cos(t * Math.PI / 2));
-    const r = (radius + offset) * circular * (1 + (rim(u) - 1) * Math.pow(1 - t, 3));
-    const z = base + Math.sin(t * Math.PI / 2) * rise + wave * phaseAt(u) * Math.pow(1 - t, 3);
-    return [centre[0] + r * Math.cos(a), centre[1] + r * Math.sin(a) * elliptic, z + zOffset];
+    const { x: ring, y: lift } = profile.getPoint(t);
+    const lower = (1 - lift) ** 2.4;
+    const waveAt = phaseAt(u) * lower;
+    const r = radius * ring * (1 + (rim(u) - 1) * lower) + waveAt * (wave * 0.095) + offset;
+    return [centre[0] + r * Math.cos(a), centre[1] + r * Math.sin(a), base + lift * rise + waveAt * wave + zOffset];
   }
-  const flashingEnd = wave ? 0.092 : 0.045;
-  const levels = radius > 5 ? 15 : 9;
-  const profile = [[-0.09, -0.25], [0.02, -0.24], [0.09, -0.17], [0.13, -0.10], [0.07, -0.03], [0, 0.01]];
-  function sheet(i, t) {
-    const fold = i % joins.length === 2 ? Math.min(0.038, radius * 0.016) * (1 - 0.62 * t) : 0;
-    return vertexAt(sample(i), t, fold, fold * 0.48);
+  const flashingEnd = (u) => wave ? 0.033 + 0.077 * phaseAt(u) : 0.033;
+  const drip = [[-0.11, -0.29], [0.005, -0.27], [0.067, -0.19],
+    [0.105, -0.132], [0.068, -0.051], [0, 0]];
+  const rows = radius > 5 ? [0, 0.095, 0.21, 0.315, 0.365, 0.38, 0.398, 0.49, 0.575, 0.667,
+    0.692, 0.710, 0.79, 0.87, 0.94, 1] : [0, 0.12, 0.24, 0.37, 0.49, 0.51, 0.53, 0.68, 0.83, 0.93, 1];
+  function sheet(i, t, lap = 0) {
+    const fold = folds[i % joins.length] * Math.min(0.030, radius * 0.014) * (1 - t);
+    return vertexAt(sample(i), t, fold + lap * 0.48, fold * 0.46 + lap);
   }
-  shell(P, 'seam', columns, profile.length,
-    (i, j) => vertexAt(sample(i), 0, ...profile[j]), !half);
-  shell(P, copper ? 'patina' : 'zinc', columns, levels, (i, j) =>
-    sheet(i, flashingEnd + (1 - flashingEnd) * j / (levels - 1)), !half);
-  shell(P, 'patina', columns, 4, (i, j) => sheet(i, flashingEnd * j / 3), !half);
+  shell(P, 'trim', columns, 3, (i, j) => vertexAt(sample(i), 0, ...drip[j]), !half);
+  shell(P, 'seam', columns, drip.length - 2, (i, j) => vertexAt(sample(i), 0, ...drip[j + 2]), !half);
+  shell(P, cover, columns, rows.length, (i, j) => {
+    const u = sample(i), f = flashingEnd(u), level = rows[j];
+    const lap = [0.38, 0.710, 0.51].includes(level) ? Math.min(0.019, radius * 0.009) : 0;
+    return sheet(i, f + (1 - f) * level, lap);
+  }, !half);
+  shell(P, 'patina', columns, 4, (i, j) => sheet(i, flashingEnd(sample(i)) * j / 3), !half);
+  if (profile.getPoint(1).x < 0.012) {
+    const lip = new THREE.CircleGeometry(radius * profile.getPoint(1).x, columns, start, sweep);
+    P.own(cover, lip, new THREE.Matrix4().makeTranslation(...centre, base + rise));
+  }
 }
 
 function moulding(f, z, scale = 1) {
@@ -128,6 +188,12 @@ function moulding(f, z, scale = 1) {
     [0.27, 0.065, 0.31], [0.335, 0.045, 0.37]]) {
     band(f, 'trim', z + bottom * scale, h * scale, out * scale, -0.06, f.length + 0.06);
   }
+}
+
+function brickCourse(f, z, height = 0.18, depth = 0.044, from = 0, to = f.length) {
+  band(f, 'header', z, height, depth, from, to);
+  band(f, 'soldier', z - 0.035, 0.035, depth * 1.1, from, to);
+  band(f, 'soldier', z + height, 0.026, depth, from, to);
 }
 
 function glazing(f, u, z, w, h, depth, { rise = w / 2, lattice = true } = {}) {
@@ -179,12 +245,12 @@ function oculus(f, u, z, r, { lobes = 0, blind = false, recess = 0.23, rim = 0.1
   return surround;
 }
 
-function column(f, u, o, z, r, h) {
+function column(f, u, o, z, r, h, material = 'stone') {
   const profile = [[1.32, 0], [1.32, 0.13], [1.14, 0.16], [1.17, 0.24], [1, 0.30], [0.94, 0.36],
     [0.83, h - 0.33], [0.96, h - 0.29], [1, h - 0.21], [1.19, h - 0.14], [1.28, h - 0.055], [1.28, h]];
   const g = lathe(profile.map(([k, y]) => [k * r, y]), 18);
-  f.parts.own('stone', g, f.matrix(u, o, z));
-  f.box('stone', u, o, z + h - 0.045, r * 2.55, r * 2.55, 0.08);
+  f.parts.own(material, g, f.matrix(u, o, z));
+  f.box(material, u, o, z + h - 0.045, r * 2.55, r * 2.55, 0.08);
 }
 
 function radialBays(P, centre, radius, facing, count, half, draw) {
@@ -240,30 +306,31 @@ function arcadeDrum(P, { centre, radius, facing = E, half = false, count, floor,
 
 function cross(P, centre) {
   const [x, y] = centre;
-  P.dome('cross', x, y, 28.19, 0.29, 0.83, [[0.59, 0], [1, 0.23], [0.92, 0.40], [0.48, 0.69], [0.36, 1]], 22);
-  P.box('cross', x, y, 28.81, 0.11, 0.11, HEIGHT - 28.81);
-  P.box('cross', x, y, 29.53, 0.10, 0.82, 0.095);
-  for (const d of [-0.39, 0.39]) P.world.sphere('cross', x, y + d, 29.58, 0.114, 0.107, 0.107);
-  P.world.sphere('cross', x, y, 29.85, 0.11, 0.11, 0.102);
+  P.dome('cross', x, y, DOME_TOP + 0.40, 0.29, 0.83,
+    [[0.59, 0], [1, 0.23], [0.92, 0.40], [0.48, 0.69], [0.36, 1]], 22);
+  P.box('cross', x, y, DOME_TOP + 1.02, 0.11, 0.11, 1.13);
+  P.box('cross', x, y, HEIGHT - 0.47, 0.10, 0.82, 0.095);
+  for (const d of [-0.39, 0.39]) P.world.sphere('cross', x, y + d, HEIGHT - 0.42, 0.114, 0.107, 0.107);
+  P.world.sphere('cross', x, y, HEIGHT - 0.15, 0.11, 0.11, 0.102);
 }
 
 function upperCupola(P) {
-  const radius = 11.43, base = 20.86, wave = 0.77, count = 16;
+  const radius = 11.43, base = 20.86, wave = 0.98, count = 16;
   const phase = W - Math.PI / count;
   arcadeDrum(P, { centre: CENTRE, radius, facing: phase, count, floor: 17.30,
     eave: base, wave, sill: 17.67, windowWidth: 1.64, windowHeight: 2.43, recess: 0.44,
     shafts: true, slits: true, bellBay: 8 });
-  metalDome(P, { centre: CENTRE, radius: radius + 0.16, facing: phase, base, rise: 6.93, bays: count,
-    wave, seams: 64, polygonal: true, openTop: 0.1 });
-  arcadeDrum(P, { centre: CENTRE, radius: 1.19, count: 8, floor: 27.64, eave: 28.08,
-    wave: 0.19, sill: 27.88, windowWidth: 0.23, recess: 0.19, round: true, roundRim: 0.075 });
-  metalDome(P, { centre: CENTRE, radius: 1.26, base: 28.08, rise: 0.30, bays: 8,
-    wave: 0.18, seams: 16, polygonal: true, copper: true });
+  metalDome(P, { centre: CENTRE, radius: radius + 0.16, facing: phase, base, rise: DOME_TOP - base, bays: count,
+    wave, seams: 64, polygonal: true, profile: profiles.crown, cover: 'crown' });
+  arcadeDrum(P, { centre: CENTRE, radius: 1.19, count: 8, floor: DOME_TOP - 0.15, eave: DOME_TOP + 0.29,
+    wave: 0.19, sill: DOME_TOP + 0.09, windowWidth: 0.23, recess: 0.19, round: true, roundRim: 0.075 });
+  metalDome(P, { centre: CENTRE, radius: 1.26, base: DOME_TOP + 0.29, rise: 0.30, bays: 8,
+    wave: 0.18, seams: 16, polygonal: true, cover: 'patina' });
   const hatchCentre = point(CENTRE, 7.07, 0.25);
   const hatch = P.wall(point(hatchCentre, 0.62, 0.25 - N), point(hatchCentre, 0.62, 0.25 + N));
   const u = hatch.length / 2;
-  hatch.segment('recess', u, 26.12, 1.16, 0.62, 0.49, 0.052, 0.079);
-  const hood = [...arc(u, 26.25, 0.66, 0.55), ...arc(u, 26.25, 0.57, 0.47).reverse()];
+  hatch.segment('recess', u, 25.82, 1.16, 0.62, 0.49, 0.052, 0.079);
+  const hood = [...arc(u, 25.95, 0.66, 0.55), ...arc(u, 25.95, 0.57, 0.47).reverse()];
   hatch.panel('zinc', hood, -0.21, 0.38);
   cross(P, CENTRE);
 }
@@ -318,7 +385,8 @@ function mainBody(P) {
       }
     }
     f.panel('brick', rect(u, 0.23, f.length, eave - 0.23), -0.61, 0.61, 0, holes);
-    band(f, 'soldier', 12.2, 0.13, 0.027);
+    brickCourse(f, 12.2, 0.19, 0.04);
+    brickCourse(f, 14.43, 0.15, 0.035);
     blindArcade(f, 15.67);
     moulding(f, 16.71, 1.55);
   });
@@ -335,6 +403,8 @@ function projectingChapel(P, centre, facing, radius, { floor, eave, width, heigh
     }
     eyebrow(f, u, floor - 0.43, f.length * 0.83, 0.25, 0.26);
     f.panel('brick', rect(u, wallBase, f.length, floor - wallBase + 0.05), -0.48, 0.48, 0, holes);
+    brickCourse(f, floor - 1.83, 0.17, 0.061);
+    brickCourse(f, floor - 0.56, 0.13, 0.053);
   });
   arcadeDrum(P, { centre, facing, half, radius, count, floor, eave, wave,
     sill, windowWidth: width, windowHeight: height, recess: 0.27, shafts, skipInterior: !half });
@@ -371,12 +441,12 @@ function downpipe(P, points) {
 function eastEnd(P) {
   const centre = [14.94, -0.38];
   apsidalWalls(P, centre, 5.87, 0.19, 3.52, 7, { windows: [1, 3, 5], sill: 1.04, rectangular: true });
-  metalDome(P, { centre, radius: 5.98, base: 3.52, rise: 2.12, seams: 38 });
+  metalDome(P, { centre, radius: 5.98, base: 3.52, rise: 1.16, seams: 38, profile: profiles.apron });
   apsidalWalls(P, centre, 4.70, 4.23, 8.00, 14, { windows: [1, 2, 3, 4, 5], sill: 4.74, half: false });
   arcadeDrum(P, { centre, radius: 4.70, facing: N, count: 14, floor: 8.00, eave: 8.66,
-    wave: 0.44, sill: 8.34, windowWidth: 0.48, recess: 0.23, round: true, roundRim: 0.07 });
+    wave: 0.52, sill: 8.34, windowWidth: 0.48, recess: 0.23, round: true, roundRim: 0.07 });
   metalDome(P, { centre, radius: 4.85, facing: N, base: 8.66, rise: 3.26, seams: 56,
-    bays: 14, wave: 0.44, polygonal: true });
+    bays: 14, wave: 0.52, polygonal: true, profile: profiles.east });
   for (const s of [-1, 1]) {
     const apse = [14.65, -0.37 + s * 7.72];
     apsidalWalls(P, apse, 3.19, 0.20, 6.26, 8, { windows: [2, 5], sill: 3.22 });
@@ -393,7 +463,7 @@ function eastEnd(P) {
   back.box('brick', back.length / 2, -0.38, 0.23, back.length, 0.86, 6.07);
   for (const s of [-1, 1]) {
     const u = back.length / 2 + s * 10.1;
-    band(back, 'soldier', 3.06, 0.13, 0.18, u - 1.35, u + 1.35);
+    brickCourse(back, 3.06, 0.13, 0.18, u - 1.35, u + 1.35);
   }
 }
 
@@ -425,20 +495,30 @@ function porch(P, f, bays, deck, depth, width) {
       return [...f.point(u + rad * Math.cos(a), out - length * j), spring + bend * Math.sin(a)];
     }, false, reverse);
     barrel('soffit', 0.015, depth + 0.15, span / 2, rise);
-    barrel('patina', 0.34, depth + 0.39, span / 2 + 0.22, rise + 0.25, true);
+    const coverLength = depth + 0.39;
+    const sheets = Math.ceil(span / 0.44), segments = sheets * 5;
+    const folds = [0, 0.42, 0.49, 0.54, 0.63];
+    const roofRows = [0, 0.25, 0.276, 0.30, 0.53, 0.556, 0.58, 0.80, 0.826, 0.85, 1];
+    shell(P, 'patina', segments, roofRows.length, (i, j) => {
+      const step = i % folds.length;
+      const a = Math.PI * (Math.floor(i / folds.length) + folds[step]) / sheets;
+      const folded = [0, 0, 0.031, 0.025, 0][step];
+      const lap = j % 3 === 2 ? 0.018 : 0;
+      const r = span / 2 + 0.23 + folded + lap;
+      const h = rise + 0.25 + folded + lap;
+      return [...f.point(u + r * Math.cos(a), 0.34 - coverLength * roofRows[j]), spring + h * Math.sin(a)];
+    }, false, true);
     for (let i = 0; i < 2; i++) {
       const lower = arc(u, spring, span / 2 + i * 0.095, rise + i * 0.105);
       const upper = arc(u, spring, span / 2 + 0.095 + i * 0.095, rise + 0.105 + i * 0.105).reverse();
       f.panel(i ? 'trim' : 'stone', [...lower, ...upper], 0.015 + i * 0.06, 0.23);
     }
-    for (const a of spread(0.13, Math.PI - 0.13, Math.ceil(span / 0.42))) {
-      const x = u + (span / 2 + 0.225) * Math.cos(a), h = spring + (rise + 0.26) * Math.sin(a);
-      P.rod('seam', [...f.point(x, 0.34), h], [...f.point(x, -depth - 0.05), h], 0.019);
-    }
   }
   for (const [x, { spring, span }] of supports) {
-    column(f, x, -0.17, deck, span > 3.6 ? 0.34 : 0.25, spring - deck);
-    f.box('plinth', x, -0.17, deck, 0.62, 0.61, 0.12);
+    const radius = span > 3.6 ? 0.29 : 0.22;
+    column(f, x, -0.17, deck, radius, spring - deck, 'granite');
+    f.box('granite', x, -0.17, deck, radius * 2.65, radius * 2.65, 0.12);
+    f.box('trim', x, -0.17, spring - 0.16, radius * 2.12, radius * 2.12, 0.044);
   }
 }
 
@@ -482,6 +562,7 @@ function westEntrance(P) {
   for (const dx of [-0.48, 0, 0.48]) back.sphere('trim', mid + dx, 0.03, 3.92 - Math.abs(dx) * 0.23, 0.073);
   eyebrow(back, mid, 8.14, 4.87, 0.48, 0.59, 0.20);
   back.panel('brick', rect(mid, 0.20, back.length, 8.98), -0.50, 0.50, 0, holes);
+  brickCourse(back, 8.04, 0.17, 0.035);
   for (const side of [-1, 1]) {
     const stages = [[x, y + side * 2.70], [-12.77, y + side * 5.18],
       [-11.31, y + side * 7.50], [-8.28, y + side * 7.50]];
@@ -494,6 +575,7 @@ function westEntrance(P) {
       if (i < 3) {
         windows.push(oculus(f, m, 6.07, 0.32, { lobes: 4 }));
         eyebrow(f, m, 6.92, 3.24, 0.40, 0.39);
+        brickCourse(f, 6.78, 0.17, 0.05);
       }
       f.panel('brick', [[0, 0.20], [f.length, 0.20], [f.length, z1], [0, z0]], -0.51, 0.51, 0, windows);
       shell(P, 'zinc', 4, 2, (k, j) => {
@@ -503,7 +585,7 @@ function westEntrance(P) {
     }
   }
   projectingChapel(P, [-8.32, CENTRE[1]], W, 5.22, {
-    floor: 11.63, eave: 15.16, width: 1.02, height: 2.25, count: 8, rise: 2.52, wave: 0.52,
+    floor: 11.63, eave: 15.16, width: 1.02, height: 2.25, count: 8, rise: 2.32, wave: 0.63,
     wallBase: 8.87, shafts: true,
   });
 }
@@ -530,7 +612,7 @@ function sideWing(P, side) {
     }
     f.panel('brick', rect(u, 0.20, f.length, 5.40), -0.41, 0.41, 0, holes);
     band(f, 'plinth', 0.22, 0.55, 0.12);
-    band(f, 'soldier', 2.20, 0.18, 0.09);
+    brickCourse(f, 2.20, 0.18, 0.061);
     moulding(f, 5.34, 0.68);
   }
   // В плитките централни рамена скатът е между контура и стената на ротондата.
@@ -544,7 +626,7 @@ function sideWing(P, side) {
   for (const east of [-1, 1]) {
     const centre = [east > 0 ? 10.53 : -4.43, middle + side * 10.48];
     projectingChapel(P, centre, facing + east * (side > 0 ? -0.54 : 0.54), 3.13, {
-      floor: 8.30, eave: 11.40, width: 0.63, height: 1.97, count: 12, rise: 1.74, wave: 0.42, half: false,
+      floor: 8.30, eave: 11.40, width: 0.63, height: 1.97, count: 12, rise: 1.54, wave: 0.49, half: false,
     });
   }
   const lateral = point([x, middle], 17.57, facing);
