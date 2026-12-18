@@ -1,15 +1,15 @@
 // Приблизителни 3D модели на туристическите обекти. Размерите са в метри.
 import * as THREE from 'three';
-import { insideRing } from './geom.js?v=8611d0f';
-import { ringsAround } from './frame.js?v=8611d0f';
-import { isUnderground, placeOf } from './layers.js?v=8611d0f';
-import { buildNationalTheatre } from './theatre.js?v=8611d0f';
+import { insideRing } from './geom.js?v=6a18c995';
+import { ringsAround } from './frame.js?v=6a18c995';
+import { isUnderground, placeOf } from './layers.js?v=6a18c995';
+import { buildNationalTheatre } from './theatre.js?v=6a18c995';
 
 export const PLACES_ZOOM = 15.5;
 export const ENTRANCES_ZOOM = 16.5;
 
 // Тези обекти са с 3D модел винаги, независимо от слоевете и мащаба.
-export const ALWAYS_LAYERS = new Set(['arhitektura', 'manastiri']);
+export const ALWAYS_LAYERS = new Set(['arhitektura']);
 export const ALWAYS_KEYS = new Set([
   'teatri:1', // Народен театър „Иван Вазов“
   'galerii:5', 'galerii:6', // „Квадрат 500“ и „Двореца“
@@ -26,7 +26,6 @@ const designs = {
   theatre: { size: [12, 8, 8], wall: '#e7ccb8', roof: '#9a4f49' },
   concert: { size: [14, 10, 7], wall: '#dad5dc', roof: '#786780' },
   landmark: { size: [10, 7, 7], wall: '#e3ceb0', roof: '#876958' },
-  monastery: { size: [10, 6, 5], wall: '#e6d6bb', roof: '#a3604a' },
   info: { size: [4, 3, 2.7], wall: '#dae1db', roof: '#427a7a' },
 };
 
@@ -87,22 +86,13 @@ function buildingModel(kind, footprint, project) {
     roofSpan = Math.min(20, 1.65 * distanceToEdge(localRings));
   } else {
     piece(group, box, design.wall, [0, 0, height / 2], [width, depth, height]);
-    if (kind === 'monastery') {
-      piece(group, post, design.wall, [width / 2 - 0.6, 0, height * 0.35], [3.8, depth * 0.7, height * 0.7]);
-      piece(group, post, design.roof, [width / 2 - 0.6, 0, height * 0.72], [3.9, depth * 0.72, 0.3]);
-    }
   }
   if (roofSpan < 1.5) return group;
 
   const capHeight = Math.min(2.4, Math.max(0.5, roofSpan * 0.17));
-  const pitched = ['museum', 'theatre', 'monastery', 'landmark'].includes(kind);
+  const pitched = ['museum', 'theatre', 'landmark'].includes(kind);
   piece(group, pitched ? canopy : box, design.roof,
     [0, 0, height + capHeight / 2], footprint ? [roofSpan, roofSpan * 0.7, capHeight] : [width * 1.04, depth * 1.04, capHeight]);
-  if (kind === 'monastery') {
-    const top = height + capHeight;
-    piece(group, box, '#d7b76c', [0, 0, top + 0.45], [0.14, 0.14, 0.9]);
-    piece(group, box, '#d7b76c', [0, 0, top + 0.64], [0.65, 0.14, 0.14]);
-  }
   return group;
 }
 

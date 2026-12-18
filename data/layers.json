@@ -83,25 +83,6 @@
       ]
     },
     {
-      "id": "faith",
-      "title": "Манастири",
-      "color": "--layer-faith",
-      "host": "temples-sub",
-      "layers": [
-        {
-          "id": "manastiri",
-          "title": "Манастири около София",
-          "one": "Манастир",
-          "file": "manastiri.geojson",
-          "geometry": "point",
-          "style": {
-            "icon": "monastery"
-          },
-          "visible": true
-        }
-      ]
-    },
-    {
       "id": "nature",
       "title": "Паркове и градини",
       "color": "--layer-nature",

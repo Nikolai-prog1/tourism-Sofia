@@ -23,7 +23,6 @@ export const architecture = {
     stone: '#d2c4ac', baseCourses: true, flags: true },
   'arhitektura:21': { ...classical, face: 352, h: 19, floors: 4, stone: '#dbbda7', trim: '#e9d8c0',
     central: true, portico: 6, pediment: true, form: 'opera', baseCourses: true },
-  'arhitektura:23': { ...revival, face: 248, h: 9, floors: 2, stone: '#d9be98', gable: true, central: true },
   'arhitektura:24': { ...classical, face: 256, h: 14.5, floors: 3, portico: 4, central: true, pediment: true, stone: '#dacdb7' },
   'arhitektura:27': { ...revival, face: 101, h: 12.5, floors: 2, stone: '#d9b880', trim: '#e8d3a4', cover: '#617b6b', gable: true, cupola: true, tileTrim: true },
   'arhitektura:28': { ...revival, face: 218, h: 14.6, floors: 3, stone: '#e6c796', trim: '#f0d8aa', cover: '#4d5a5d',

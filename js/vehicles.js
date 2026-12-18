@@ -2,7 +2,7 @@
 // Локалната ос X сочи напред, Z е нагоре.
 import * as THREE from 'three';
 
-import { modes } from './vehicle-markers.js?v=8611d0f';
+import { modes } from './vehicle-markers.js?v=6a18c995';
 
 function vehicleGeometry(mode) {
   const xyz = [], colors = [];

@@ -314,19 +314,6 @@
   },
   {
     "features": [
-      "manastiri:15"
-    ],
-    "file": "ZemenskiManastir-church-outside.JPG",
-    "width": 5184,
-    "height": 3456,
-    "author": "Bollweevil",
-    "license": "CC0 1.0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "hash": "15"
-  },
-  {
-    "features": [
-      "manastiri:3",
       "marshruti:1"
     ],
     "file": "Dragalevtsi Monastery TB (5).jpg",
@@ -447,7 +434,6 @@
   },
   {
     "features": [
-      "manastiri:9",
       "poklonnicheski_marshruti:13"
     ],
     "file": "Kremikovski-monastery-1.jpg",
@@ -460,7 +446,6 @@
   },
   {
     "features": [
-      "manastiri:11",
       "poklonnicheski_marshruti:16"
     ],
     "file": "Lozen-monastery-1.JPG",
@@ -470,18 +455,6 @@
     "license": "Public domain",
     "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
     "hash": "d6"
-  },
-  {
-    "features": [
-      "manastiri:12"
-    ],
-    "file": "Obradovo Monastery E3.jpg",
-    "width": 2048,
-    "height": 1536,
-    "author": "Elena Chochkova",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "hash": "66"
   },
   {
     "features": [
@@ -799,7 +772,6 @@
   },
   {
     "features": [
-      "arhitektura:23",
       "galerii:0"
     ],
     "file": "Sofia-National-art-academy.jpg",
