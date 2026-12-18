@@ -37,7 +37,6 @@ export const architecture = {
   'muzei:19': { ...revival, face: 283, h: 8.8, floors: 2, stone: '#d9c6a8', central: true, gable: true },
   'muzei:26': { ...revival, face: 253, h: 10.5, floors: 2, stone: '#a75d49', trim: '#d9b88c', form: 'foundry' },
   'galerii:8': { ...classical, face: 308, h: 10, floors: 2, stone: '#e0cfb7', central: true, gable: true, porch: true },
-  'teatri:2': { ...classical, face: 83, h: 15, floors: 3, form: 'mansard', central: true, portico: 4, stone: '#ead5ae' },
   'teatri:7': { ...civic, face: 278, h: 13, floors: 2, stone: '#ad8d71', canopy: true, size: [41, 28] },
   'marshruti:59': { ...civic, face: 345, h: 24, floors: 5, portico: 4, stone: '#d3c4ac' },
 };
