@@ -2,7 +2,7 @@
 // Планът е от КАИС, пропорциите на северната фасада са по две съвременни
 // снимки, южният вход — по кадър 102, покривите — по ортоизображение.
 import * as THREE from 'three';
-import { building, inscription, spread } from './kit.js?v=7dd4908c';
+import { building, inscription, spread } from './kit.js?v=8611d0f';
 
 const AXIS = -11.8;
 const WEST = -27.6, EAST = 27.6, SOUTH = -30.25, NORTH = 30.25;

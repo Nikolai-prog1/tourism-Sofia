@@ -206,6 +206,7 @@
     { "features": ["arhitektura:6", "muzei:24"], "cadastre": "68134.402.52.1", "marker": [23.3234, 42.69939] },
     { "features": ["arhitektura:30"], "cadastre": "68134.100.6.1", "marker": [23.322154, 42.697034] },
     { "features": ["arhitektura:31"], "cadastre": ["68134.402.181.1", "68134.402.181.2"], "marker": [23.323788, 42.697936] },
+    { "features": ["arhitektura:32"], "cadastre": "68134.100.344.1", "marker": [23.32402, 42.69685] },
     { "features": ["arhitektura:13"], "cadastre": "68134.100.43.1" },
     { "features": ["arhitektura:20"], "cadastre": "68134.405.3.4" },
     { "features": ["arhitektura:24", "galerii:5"], "cadastre": ["68134.405.109.2", "68134.405.109.12", "68134.405.109.13", "68134.405.109.14", "68134.405.109.7", "68134.405.109.5"], "marker": [23.3342026, 42.6961903] },

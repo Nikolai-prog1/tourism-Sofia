@@ -1,5 +1,5 @@
 // Буховски манастир „Св. Мария Магдалина“ — ниска измазана църква и навес до разкопките.
-import { buildMonastery } from './monastery-kit.js?v=7dd4908c';
+import { buildMonastery } from './monastery-kit.js?v=8611d0f';
 
 const spec = {
   axis: -13,

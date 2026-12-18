@@ -1257,5 +1257,18 @@
     "license": "CC BY 3.0 pl",
     "licenseUrl": "https://creativecommons.org/licenses/by/3.0/pl/",
     "hash": "78"
+  },
+  {
+    "features": [
+      "arhitektura:32"
+    ],
+    "file": "Sofia Pr?sidentensitz stitched 1.jpg",
+    "width": 920,
+    "height": 387,
+    "local": "data/photos/places/presidency.jpg",
+    "author": "Apostoloff",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "hash": "f9"
   }
 ]

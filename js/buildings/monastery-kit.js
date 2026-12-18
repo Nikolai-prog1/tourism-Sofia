@@ -1,7 +1,7 @@
 // Части на манастирски комплекси. Размерите са в метри, по местните оси на модела.
 import * as THREE from 'three';
-import { Parts, bays, outline, placed } from './kit.js?v=7dd4908c';
-import { metresFrom } from '../frame.js?v=7dd4908c';
+import { Parts, bays, outline, placed } from './kit.js?v=8611d0f';
+import { metresFrom } from '../frame.js?v=8611d0f';
 
 const colors = {
   wall: '#eee4d0', stone: '#ad9e89', trim: '#d3bca3', roof: '#a65338',

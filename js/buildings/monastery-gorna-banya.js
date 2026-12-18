@@ -1,5 +1,5 @@
 // Горнобански манастир „Св. св. Кирил и Методий“ — каменен храм и нисък входен навес.
-import { buildMonastery } from './monastery-kit.js?v=7dd4908c';
+import { buildMonastery } from './monastery-kit.js?v=8611d0f';
 
 const spec = {
   axis: -49,
