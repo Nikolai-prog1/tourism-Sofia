@@ -111,7 +111,9 @@ def check(browser, width, height, mobile):
     if find('#layers').is_hidden():
         click('#show-layers')
     click('#grp-transport summary')
-    click('#grp-transport .switch:has([data-transit="tram"])')
+    # Транспортът е включен по подразбиране; включва се само ако е изключен.
+    if not find('#grp-transport [data-transit="tram"]').is_checked():
+        click('#grp-transport .switch:has([data-transit="tram"])')
     page.wait_for_selector('#transit-load[hidden]', state='attached')
     snapshot('transport')
     if mobile:
