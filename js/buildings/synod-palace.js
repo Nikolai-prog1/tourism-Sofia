@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { lathe, localPlan, outline, Parts, spread } from './kit.js?v=64bef31e';
-import { arcBand, archPoints } from './nevsky-domes.js?v=64bef31e';
-import { ceramics } from './synod-ceramics.js?v=64bef31e';
-import { roof } from './synod-roof.js?v=64bef31e';
+import { lathe, localPlan, outline, Parts, spread } from './kit.js?v=57413ae8';
+import { arcBand, archPoints } from './nevsky-domes.js?v=57413ae8';
+import { ceramics } from './synod-ceramics.js?v=57413ae8';
+import { roof } from './synod-roof.js?v=57413ae8';
 
 // Портикът гледа към градината на ул. „Оборище“.
 export const view = { bearing: 207, pitch: 66, maxZoom: 18.9 };

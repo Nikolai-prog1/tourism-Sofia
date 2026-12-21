@@ -2,7 +2,7 @@
 // План от кадастралния контур 31. Фасадните оси са по чертежа в „Архитектура“ (1954)
 // и снимките на построената сграда. Покривът е сверен по въздушни и сателитни кадри.
 import * as THREE from 'three';
-import { Parts, band, bays, inscription, outline, spread, window } from './kit.js?v=64bef31e';
+import { Parts, band, bays, inscription, outline, spread, window } from './kit.js?v=57413ae8';
 
 const AXIS = -12.7;
 export const view = { bearing: 49, pitch: 59, maxZoom: 18.1 };

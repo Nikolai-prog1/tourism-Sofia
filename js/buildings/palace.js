@@ -8,14 +8,14 @@
 // Мерките са от кадастралния контур, сателитна снимка и снимки от Wikimedia Commons; височините са
 // приблизителни (вж. отчета от 18.12).
 import * as THREE from 'three';
-import { bays, building, outline } from './kit.js?v=64bef31e';
-import { hip as seamed, octagon } from '../theatre-roofs.js?v=64bef31e';
-import { capital as volutes, stroke } from '../theatre-sculpture.js?v=64bef31e';
+import { bays, building, outline } from './kit.js?v=57413ae8';
+import { hip as seamed, octagon } from '../theatre-roofs.js?v=57413ae8';
+import { capital as volutes, stroke } from '../theatre-sculpture.js?v=57413ae8';
 import {
   arms, ball, balustrade, beam, bell, bracket, cartouche, chimney, cornice, cresting, cut, figure, griffin,
   ironColumn, ironRail, ledge, lucarne, mansard, mask, oeil, opening, pilaster, quoins, ring, rustic, spire,
   trophy, urn, wreath,
-} from './palace-parts.js?v=64bef31e';
+} from './palace-parts.js?v=57413ae8';
 
 const AXIS = -37.8;
 export const view = { bearing: 38, pitch: 60, maxZoom: 18.5 };

@@ -1,5 +1,5 @@
-import { tr } from './i18n.js?v=64bef31e';
-import { readJSON } from './data.js?v=64bef31e';
+import { tr } from './i18n.js?v=57413ae8';
+import { readJSON } from './data.js?v=57413ae8';
 // Снимките са подбрани по обект. Вариантите на един и същ обект споделят снимката.
 export async function loadPlacePhotos(temples) {
   const entries = await readJSON('data/place_photos.json').catch(() => []);

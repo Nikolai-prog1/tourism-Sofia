@@ -13,16 +13,16 @@
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
-import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=64bef31e';
-import { ringsAround } from './frame.js?v=64bef31e';
-import { createHighlight } from './highlight.js?v=64bef31e';
-import { createLod } from './lod.js?v=64bef31e';
-import { phone } from './phone.js?v=64bef31e';
-import { nearest, obstacles, screenRay, shell } from './pick.js?v=64bef31e';
-import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=64bef31e';
-import { createSun } from './sun.js?v=64bef31e';
-import { addLights, buildTemple } from './temple.js?v=64bef31e';
-import { visibleModels } from './visibility.js?v=64bef31e';
+import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=57413ae8';
+import { ringsAround } from './frame.js?v=57413ae8';
+import { createHighlight } from './highlight.js?v=57413ae8';
+import { createLod } from './lod.js?v=57413ae8';
+import { phone } from './phone.js?v=57413ae8';
+import { nearest, obstacles, screenRay, shell } from './pick.js?v=57413ae8';
+import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=57413ae8';
+import { createSun } from './sun.js?v=57413ae8';
+import { addLights, buildTemple, refreshEnvironment } from './temple.js?v=57413ae8';
+import { visibleModels } from './visibility.js?v=57413ae8';
 
 export function createScene({ map, origin, project, terrain, places, hoverColor }) {
   const mScale = origin.meterInMercatorCoordinateUnits();
@@ -44,6 +44,13 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   const layer = {
     id: 'models-3d', type: 'custom', renderingMode: '3d',
     onAdd(m, gl) {
+      // three.js възстановява сам renderer-а. Запазваме сцената, колите и моделите.
+      if (this.renderer) {
+        this.sun.refresh();
+        this.lightsReady = refreshEnvironment(this.scene, this.renderer);
+        this.lightsReady.then(() => m.triggerRepaint());
+        return;
+      }
       this.camera = new THREE.Camera();
       this.scene = new THREE.Scene();
       this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
@@ -56,6 +63,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       this.lightsReady.then(() => m.triggerRepaint());
     },
     render(gl, args) {
+      if (restoring || gl.isContextLost()) return;
       const raw = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
       const m = new THREE.Matrix4().fromArray(raw);
       const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(mScale, -mScale, mScale));
@@ -83,10 +91,49 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     if (group === templeGroup || group === places.group) lod?.add(child);
   });
 
+  // MapLibre 5 изключва custom слоевете от запазения стил. Вземаме реда
+  // в capture фазата, преди обработчикът на MapLibre да унищожи стила.
+  let restoring = false;
+  map.getCanvas().addEventListener('webglcontextlost', () => {
+    if (restoring || !layer.renderer) return;
+    restoring = true;
+    // Откачаме старите GPU буфери преди three.js да получи нов контекст.
+    // Данните остават на CPU и се качват отново при първото рисуване.
+    layer.scene.traverse(object => {
+      object.geometry?.dispose();
+      if (object.isInstancedMesh) object.dispose();
+      if (Array.isArray(object.material)) object.material.forEach(m => m.dispose());
+      else object.material?.dispose();
+    });
+    layer.scene.environment?.dispose();
+    layer.scene.environment = null;
+    // При възстановяване MapLibre създава нов painter със стандартните
+    // размери. Запазваме настройките от tunePhoneMap без нови слушатели.
+    const tileSize = map.painter?.renderToTexture?.pool?._tileSize;
+    const meshSize = map.terrain?.meshSize;
+    const order = map.getLayersOrder();
+    const custom = order.map(id => map.getLayer(id)).filter(l => l.type === 'custom');
+    map.once('style.load', () => {
+      for (const { id, implementation } of custom.reverse()) {
+        const before = order.slice(order.indexOf(id) + 1).find(key => map.getLayer(key));
+        if (!map.getLayer(id)) map.addLayer(implementation, before);
+      }
+      restoring = false;
+      if (phone) {
+        if (meshSize && map.terrain) map.terrain.meshSize = meshSize;
+        const pool = map.painter?.renderToTexture?.pool;
+        if (tileSize && pool && !pool._objects.length) pool._tileSize = tileSize;
+      }
+      cityFilter = '';
+      updateFilter();
+    });
+  }, true);
+
   map.on('moveend', () => { plain = null; });
   map.on('sourcedata', ({ sourceId, tile }) => { if (tile && sourceId === 'kais-buildings') plain = null; });
 
   function compile(object) {
+    if (restoring || layer.renderer.getContext().isContextLost()) return;
     layer.renderer.resetState();
     return layer.renderer.compileAsync(object, layer.camera, layer.scene);
   }
@@ -138,16 +185,20 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       ...places.buildings().map(({ model, ref, entries }) => ({ object: model, keys: entries.map((e) => e.key), ref })),
       ...scans.filter((s) => loadedScans.has(s.id)).map((s) => ({ object: loadedScans.get(s.id), keys: [`s:${s.id}`], ref: refs[`s:${s.id}`] })),
     ].filter(({ object }) => object.visible);
-    const ids = [...occupied].sort((a, b) => a - b);
+    if (!restoring) updateFilter();
+    plain = null;
+    layer.sun?.refresh();
+    map.triggerRepaint();
+  }
+
+  function updateFilter() {
+    const ids = [...occupiedRefs].sort((a, b) => a - b);
     const locations = modeledPartPoints(map, ids);
     const next = JSON.stringify([ids, locations]);
     if (cityFilter !== next) {
       omitModeledBuildings(map, ids, locations);
       if (map.getLayer('context')) cityFilter = next;
     }
-    plain = null;
-    layer.sun?.refresh();
-    map.triggerRepaint();
   }
 
   /** Обемите на записите без видим модел, стъпили на земята. */
