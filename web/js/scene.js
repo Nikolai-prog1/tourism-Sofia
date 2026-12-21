@@ -21,7 +21,7 @@ import { phone } from './phone.js';
 import { nearest, obstacles, screenRay, shell } from './pick.js';
 import { addTerrainFoundation, PLACES_ZOOM } from './places.js';
 import { createSun } from './sun.js';
-import { addLights, buildTemple } from './temple.js';
+import { addLights, buildTemple, refreshEnvironment } from './temple.js';
 import { visibleModels } from './visibility.js';
 
 export function createScene({ map, origin, project, terrain, places, hoverColor }) {
@@ -44,6 +44,13 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   const layer = {
     id: 'models-3d', type: 'custom', renderingMode: '3d',
     onAdd(m, gl) {
+      // three.js възстановява сам renderer-а. Запазваме сцената, колите и моделите.
+      if (this.renderer) {
+        this.sun.refresh();
+        this.lightsReady = refreshEnvironment(this.scene, this.renderer);
+        this.lightsReady.then(() => m.triggerRepaint());
+        return;
+      }
       this.camera = new THREE.Camera();
       this.scene = new THREE.Scene();
       this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
@@ -56,6 +63,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       this.lightsReady.then(() => m.triggerRepaint());
     },
     render(gl, args) {
+      if (restoring || gl.isContextLost()) return;
       const raw = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
       const m = new THREE.Matrix4().fromArray(raw);
       const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(mScale, -mScale, mScale));
@@ -83,10 +91,41 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     if (group === templeGroup || group === places.group) lod?.add(child);
   });
 
+  // MapLibre 5 изключва custom слоевете от запазения стил. Вземаме реда
+  // в capture фазата, преди обработчикът на MapLibre да унищожи стила.
+  let restoring = false;
+  map.getCanvas().addEventListener('webglcontextlost', () => {
+    if (restoring || !layer.renderer) return;
+    restoring = true;
+    // Откачаме старите GPU буфери преди three.js да получи нов контекст.
+    // Данните остават на CPU и се качват отново при първото рисуване.
+    layer.scene.traverse(object => {
+      object.geometry?.dispose();
+      if (object.isInstancedMesh) object.dispose();
+      if (Array.isArray(object.material)) object.material.forEach(m => m.dispose());
+      else object.material?.dispose();
+    });
+    layer.scene.environment?.dispose();
+    layer.scene.environment = null;
+    const order = map.getLayersOrder();
+    const custom = order.map(id => map.getLayer(id)).filter(l => l.type === 'custom');
+    map.once('style.load', () => {
+      for (const { id, implementation } of custom.reverse()) {
+        const before = order.slice(order.indexOf(id) + 1).find(key => map.getLayer(key));
+        if (!map.getLayer(id)) map.addLayer(implementation, before);
+      }
+      restoring = false;
+      if (phone && map.terrain) map.terrain.meshSize = 64;
+      cityFilter = '';
+      updateFilter();
+    });
+  }, true);
+
   map.on('moveend', () => { plain = null; });
   map.on('sourcedata', ({ sourceId, tile }) => { if (tile && sourceId === 'kais-buildings') plain = null; });
 
   function compile(object) {
+    if (restoring || layer.renderer.getContext().isContextLost()) return;
     layer.renderer.resetState();
     return layer.renderer.compileAsync(object, layer.camera, layer.scene);
   }
@@ -138,16 +177,20 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       ...places.buildings().map(({ model, ref, entries }) => ({ object: model, keys: entries.map((e) => e.key), ref })),
       ...scans.filter((s) => loadedScans.has(s.id)).map((s) => ({ object: loadedScans.get(s.id), keys: [`s:${s.id}`], ref: refs[`s:${s.id}`] })),
     ].filter(({ object }) => object.visible);
-    const ids = [...occupied].sort((a, b) => a - b);
+    if (!restoring) updateFilter();
+    plain = null;
+    layer.sun?.refresh();
+    map.triggerRepaint();
+  }
+
+  function updateFilter() {
+    const ids = [...occupiedRefs].sort((a, b) => a - b);
     const locations = modeledPartPoints(map, ids);
     const next = JSON.stringify([ids, locations]);
     if (cityFilter !== next) {
       omitModeledBuildings(map, ids, locations);
       if (map.getLayer('context')) cityFilter = next;
     }
-    plain = null;
-    layer.sun?.refresh();
-    map.triggerRepaint();
   }
 
   /** Обемите на записите без видим модел, стъпили на земята. */

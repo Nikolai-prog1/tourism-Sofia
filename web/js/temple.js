@@ -478,12 +478,23 @@ export async function addLights(scene, renderer, onSun) {
   fill.position.set(0.7, 0.6, 0.5);
   scene.add(fill);
   onSun?.(sun);
+  await refreshEnvironment(scene, renderer);
+  return sun;
+}
+
+// Отраженията са в GPU текстура, която се губи заедно с WebGL контекста.
+export async function refreshEnvironment(scene, renderer) {
   try {
     const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
     const pm = new THREE.PMREMGenerator(renderer);
-    scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    const room = new RoomEnvironment();
+    try {
+      scene.environment?.dispose();
+      scene.environment = pm.fromScene(room, 0.04).texture;
+    } finally {
+      room.dispose();
+      pm.dispose();
+    }
     scene.environmentIntensity = 0.55;
-    pm.dispose();
   } catch { /* без отражения, ако модулът не се зареди */ }
-  return sun;
 }
