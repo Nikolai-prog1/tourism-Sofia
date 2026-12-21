@@ -9,9 +9,9 @@ const FINEST = 0.1; // под това кубче вече не се смаля�
 function createTable(size) {
   let capacity = 16;
   while (capacity < size * 2) capacity *= 2;
-  const slots = new Int32Array(capacity).fill(-1);
+  const slots = new Int32Array(capacity);
   const keys = new Float64Array(capacity);
-  return (key, value) => {
+  function lookup(key, value) {
     let at = Math.imul(key % 4294967296 | 0, 0x9e3779b1) ^ Math.imul(key / 4294967296 | 0, 0x85ebca6b);
     at = (at ^ (at >>> 15)) & (capacity - 1);
     while (slots[at] !== -1) {
@@ -20,7 +20,8 @@ function createTable(size) {
     }
     keys[at] = key;
     return (slots[at] = value);
-  };
+  }
+  return { lookup, clear: () => slots.fill(-1) };
 }
 
 /** Удвоеното лице на триъгълника. */
@@ -40,7 +41,7 @@ function area(p, a, b, c) {
  *   index     триъгълниците
  *   kept      делът на лицето, който е останал
  */
-function cluster({ position, normal, index }, cell) {
+function cluster({ position, normal, index }, cell, scratch) {
   const count = position.length / 3;
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < position.length; i++) {
@@ -50,19 +51,23 @@ function cluster({ position, normal, index }, cell) {
   }
   const width = Math.floor((max[0] - min[0]) / cell) + 1;
   const depth = Math.floor((max[1] - min[1]) / cell) + 1;
-  const cellAt = createTable(count), cornerAt = createTable(count);
-  const cells = new Uint32Array(count), corners = new Uint32Array(count);
+  // Двете обхождания ползват една таблица. След първото всички
+  // номера на кубчета са в cells и старите ключове вече не трябват.
+  const { table, cells, corners, triangles, renumbered } = scratch;
+  table.clear();
   for (let i = 0, o = 0; i < count; i++, o += 3) {
-    cells[i] = cellAt(Math.floor((position[o] - min[0]) / cell)
+    cells[i] = table.lookup(Math.floor((position[o] - min[0]) / cell)
       + width * (Math.floor((position[o + 1] - min[1]) / cell)
         + depth * Math.floor((position[o + 2] - min[2]) / cell)), i);
-    corners[i] = normal ? cornerAt(cells[i] * 27 + Math.round(normal[o]) + 1
+  }
+  table.clear();
+  for (let i = 0, o = 0; i < count; i++, o += 3) {
+    corners[i] = normal ? table.lookup(cells[i] * 27 + Math.round(normal[o]) + 1
       + 3 * (Math.round(normal[o + 1]) + 1) + 9 * (Math.round(normal[o + 2]) + 1), i) : cells[i];
   }
 
   const total = index ? index.length : count;
-  const triangles = new Uint32Array(total);
-  const renumbered = new Int32Array(count).fill(-1);
+  renumbered.fill(-1);
   const source = [];
   let length = 0, before = 0, after = 0;
   for (let i = 0; i + 2 < total; i += 3) {
@@ -91,10 +96,16 @@ function cluster({ position, normal, index }, cell) {
  * сградата би сменила цвета си отдалеч: тогава кубчето се смалява наполовина, докато лицето остане.
  */
 export function simplify(part, cell) {
-  let result = cluster(part, cell);
+  // При повторен опит с по-малко кубче размерът на входа остава същият.
+  const count = part.position.length / 3;
+  const scratch = {
+    table: createTable(count), cells: new Uint32Array(count), corners: new Uint32Array(count),
+    triangles: new Uint32Array(part.index?.length ?? count), renumbered: new Int32Array(count),
+  };
+  let result = cluster(part, cell, scratch);
   while (result.kept < MIN_AREA && cell > FINEST) {
     cell /= 2;
-    result = cluster(part, cell);
+    result = cluster(part, cell, scratch);
   }
   return result;
 }

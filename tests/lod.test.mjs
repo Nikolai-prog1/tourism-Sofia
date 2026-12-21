@@ -49,6 +49,11 @@ test('част, която би изчезнала, се опростява с �
   assert.ok(kept > 0.6);
 });
 
+test('повторните опити с общи буфери дават същите номера като прякото опростяване', () => {
+  const part = data(new THREE.BoxGeometry(0.3, 0.3, 0.3));
+  assert.deepEqual(simplify(part, 1.6), simplify(part, 0.2));
+});
+
 test('слятата геометрия е в координатите на модела, с цвета и посоката на частите', () => {
   const box = new THREE.BoxGeometry(2, 2, 2);
   const matrix = new THREE.Matrix4().makeScale(-1, 1, 1).setPosition(10, 0, 0);
