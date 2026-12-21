@@ -107,6 +107,10 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     });
     layer.scene.environment?.dispose();
     layer.scene.environment = null;
+    // При възстановяване MapLibre създава нов painter със стандартните
+    // размери. Запазваме настройките от tunePhoneMap без нови слушатели.
+    const tileSize = map.painter?.renderToTexture?.pool?._tileSize;
+    const meshSize = map.terrain?.meshSize;
     const order = map.getLayersOrder();
     const custom = order.map(id => map.getLayer(id)).filter(l => l.type === 'custom');
     map.once('style.load', () => {
@@ -115,7 +119,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
         if (!map.getLayer(id)) map.addLayer(implementation, before);
       }
       restoring = false;
-      if (phone && map.terrain) map.terrain.meshSize = 64;
+      if (phone) {
+        if (meshSize && map.terrain) map.terrain.meshSize = meshSize;
+        const pool = map.painter?.renderToTexture?.pool;
+        if (tileSize && pool && !pool._objects.length) pool._tileSize = tileSize;
+      }
       cityFilter = '';
       updateFilter();
     });

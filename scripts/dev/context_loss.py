@@ -20,6 +20,8 @@ def check(browser, mobile):
     page.wait_for_selector("#detail")
     page.wait_for_function("() => window.testMap?.style && !!testMap.getLayer('context-shade')")
     page.evaluate("""() => {
+        window.tileSize = testMap.painter.renderToTexture.pool._tileSize;
+        window.meshSize = testMap.terrain.meshSize;
         window.order = testMap.getLayersOrder();
         window.renderer = testMap.getLayer('models-3d').implementation.renderer;
         window.gl = renderer.getContext();
@@ -31,6 +33,7 @@ def check(browser, mobile):
         testMap.getLayer('models-3d')?.implementation.renderer === renderer &&
         renderer.info.render.frame > 2 && testMap.getLayer('context-shade')""")
     assert page.evaluate("""() => location.hash === '#hram-2276' && !!testMap.getTerrain() &&
+        tileSize === testMap.painter.renderToTexture.pool._tileSize && meshSize === testMap.terrain.meshSize &&
         JSON.stringify(order) === JSON.stringify(testMap.getLayersOrder()) && gl.getError() === 0""")
     assert not errors, errors
     page.close()
