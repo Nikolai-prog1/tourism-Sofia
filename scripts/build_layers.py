@@ -15,6 +15,9 @@ from pathlib import Path
 from shapely.affinity import scale
 from shapely.geometry import Point, shape
 
+from safe_write import dumps, write_all
+from stable_ids import reused_ids
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = ROOT.parent / "Data"
 WEB = ROOT / "web"
@@ -267,10 +270,11 @@ def validate(catalog, built):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=DEFAULT_DATA)
+    ap.add_argument("--accept-ids", action="store_true",
+                    help="приема номера, които вече сочат към друг обект (първо поправи снимките, местата и моделите)")
     args = ap.parse_args()
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
-    OUT.mkdir(parents=True, exist_ok=True)
-    built = {}
+    built, errors = {}, []
     for g in catalog["groups"]:
         for layer in g["layers"]:
             if layer.get("source"):  # прави го друг скрипт (build_vitosha.py); тук само се проверява
@@ -279,20 +283,23 @@ def main():
             src = args.data / "Layers" / layer["file"]
             fc = build_layer(src, layer)
             built[layer["id"]] = fc
+            if (OUT / layer["file"]).exists() and not args.accept_ids:
+                before = json.loads((OUT / layer["file"]).read_text(encoding="utf-8"))["features"]
+                errors += reused_ids(layer["id"], before, fc["features"])
     if {"parkove", "parkove_vhodove"} <= built.keys():
         add_park_entrances(built["parkove"], built["parkove_vhodove"])
-    for g in catalog["groups"]:
-        for layer in g["layers"]:
-            if layer.get("source"):
-                continue
-            fc = built[layer["id"]]
-            out = OUT / layer["file"]
-            out.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-            print(f"{layer['id']:26} {len(fc['features']):5} обекта  {out.stat().st_size / 1024:7.0f} KB")
-    errors = validate(catalog, built)
-    for e in errors:
-        print("ГРЕШКА:", e, file=sys.stderr)
-    sys.exit(1 if errors else 0)
+    # Проверката е преди записа: при грешка предишните слоеве остават непроменени.
+    errors += validate(catalog, built)
+    if errors:
+        for e in errors:
+            print("ГРЕШКА:", e, file=sys.stderr)
+        print("Нищо не е записано.", file=sys.stderr)
+        sys.exit(1)
+    files = {OUT / layer["file"]: dumps(built[layer["id"]])
+             for g in catalog["groups"] for layer in g["layers"] if not layer.get("source")}
+    write_all(files)
+    for path, data in files.items():
+        print(f"{path.stem:26} {len(built[path.stem]['features']):5} обекта  {len(data) / 1024:7.0f} KB")
 
 
 if __name__ == "__main__":

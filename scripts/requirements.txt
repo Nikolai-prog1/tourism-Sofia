@@ -1,0 +1,8 @@
+# Обикновената среда (Python 3.13): build_layers, build_catalog, build_vitosha, build_transport, build_data.
+#   python -m pip install -r scripts/requirements.txt
+# build_city, build_procedural и build_facades се пускат в Python на QGIS 3.44.15 (Python 3.12.15,
+# GDAL 3.13.3, PROJ 9.8.1, pyproj 3.8.0, Shapely 2.1.2, NumPy 2.4.6): python-qgis-ltr.bat.
+numpy==2.4.6
+shapely==2.1.2
+pyproj==3.7.2
+pyshp

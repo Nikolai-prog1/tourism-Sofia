@@ -8,8 +8,8 @@
 осите в OSM: автобусите и тролеите минават по улиците, на двупосочните с 1,3 м вдясно, за да се
 разминават насрещните, а трамваите по релсите. Метрото остава по GTFS.
 
-Пътищата и релсите се теглят веднъж от Overpass в out/transport-osm.json (папката не се качва).
-С --osm се посочва друг файл. При нов GTFS архив пусни скрипта отново; той печата колко от трасетата
+Пътищата и релсите се теглят веднъж от Overpass в out/transport-osm-<заявка>.json (папката не се
+качва). С --osm се посочва друг файл, а с --refresh-osm се теглят отново. При нов GTFS архив пусни скрипта отново; той печата колко от трасетата
 са намерили улица и кои се отклоняват повече от очакваното.
 
 Изход в web/data/transport/:
@@ -24,6 +24,8 @@ import heapq
 import io
 import json
 import math
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict
@@ -33,6 +35,8 @@ from zipfile import ZipFile
 import numpy as np
 import shapely
 from shapely import STRtree, linestrings, points
+
+from safe_write import dumps, write_all
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "web/data/transport"
@@ -88,10 +92,6 @@ def stop_positions(archive):
         }
         for row in rows(archive, "stops") if row["stop_lat"] and row["stop_lon"]
     }
-
-
-def save(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
 def encode(coords):
@@ -221,16 +221,63 @@ def deviation(path, reference):
 
 # ---------- OSM ----------
 
-def fetch_osm(bbox, path):
+def osm_query(bbox):
     s, w, n, e = bbox
-    query = (f'[out:json][timeout:400][bbox:{s:.4f},{w:.4f},{n:.4f},{e:.4f}];'
-             f'(way[railway=tram];way[highway~"^({ROADS})$"];);out body geom qt;')
-    print(f"Overpass: пътища и релси в {s:.3f},{w:.3f} – {n:.3f},{e:.3f} → {path}")
-    request = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": query}).encode(), headers=UA)
-    with urllib.request.urlopen(request, timeout=600) as response:
-        data = response.read()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    return (f'[out:json][timeout:400][bbox:{s:.4f},{w:.4f},{n:.4f},{e:.4f}];'
+            f'(way[railway=tram];way[highway~"^({ROADS})$"];);out body geom qt;')
+
+
+def check_osm(data, bbox):
+    """Прочетеният отговор на Overpass, ако е цял: има улици и релси и те покриват обхвата на трасетата."""
+    try:
+        value = json.loads(data)
+    except ValueError as error:
+        raise ValueError("отговорът не е JSON") from error
+    if not isinstance(value, dict) or not value.get("elements"):
+        raise ValueError("няма елементи")
+    if value.get("remark"):  # Overpass връща 200 и при изтекло време, с обяснение тук
+        raise ValueError(f"непълен отговор: {value['remark']}")
+    ways = [e for e in value["elements"] if e.get("type") == "way" and e.get("geometry")]
+    if not any(e.get("tags", {}).get("railway") == "tram" for e in ways) or not any("highway" in e.get("tags", {}) for e in ways):
+        raise ValueError("липсват улици или релси")
+    points = [p for e in ways for p in e["geometry"] if p]
+    lat, lon = [p["lat"] for p in points], [p["lon"] for p in points]
+    s, w, n, e = bbox
+    slack = 0.02  # в края на обхвата може да няма път; около 2 км
+    if min(lat) > s + slack or min(lon) > w + slack or max(lat) < n - slack or max(lon) < e - slack:
+        raise ValueError("данните не покриват целия обхват на трасетата")
+    return value
+
+
+def fetch_osm(bbox, path, tries=3, wait=30):
+    """Тегли улиците и релсите. Файлът се сменя само с проверен отговор."""
+    print(f"Overpass: пътища и релси в {', '.join(f'{v:.3f}' for v in bbox)} → {path}")
+    body = urllib.parse.urlencode({"data": osm_query(bbox)}).encode()
+    for attempt in range(1, tries + 1):
+        pause = wait * attempt
+        try:
+            request = urllib.request.Request(OVERPASS, data=body, headers=UA)
+            with urllib.request.urlopen(request, timeout=600) as response:
+                data = response.read()
+            check_osm(data, bbox)
+            write_all({path: data})
+            return
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 502, 503, 504) or attempt == tries:
+                raise
+            retry = error.headers.get("Retry-After", "")
+            pause = min(int(retry), 600) if retry.isdigit() else pause
+            print(f"  HTTP {error.code}, нов опит след {pause} s")
+        except (ValueError, urllib.error.URLError, TimeoutError) as error:
+            if attempt == tries:
+                raise
+            print(f"  {error}, нов опит след {pause} s")
+        time.sleep(pause)
+
+
+def osm_cache(bbox):
+    """Файлът за точно тази заявка: при друг обхват или други видове пътища е друг."""
+    return OSM_CACHE.with_name(f"transport-osm-{hashlib.sha256(osm_query(bbox).encode()).hexdigest()[:12]}.json")
 
 
 def oneway(tags):
@@ -671,7 +718,7 @@ def shape_path(raw, mode, nets):
     return path, matched
 
 
-def build(archive_path, destination, osm_path):
+def build(archive_path, destination, osm_path=None, refresh_osm=False):
     with ZipFile(archive_path) as archive:
         info = next(rows(archive, "feed_info"), {})
         routes = {}
@@ -715,8 +762,13 @@ def build(archive_path, destination, osm_path):
     everything = np.array([c for line in coords.values() for c in line])
     bbox = (everything[:, 1].min() - 0.005, everything[:, 0].min() - 0.005,
             everything[:, 1].max() + 0.005, everything[:, 0].max() + 0.005)
-    if not osm_path.exists():
+    osm_path = osm_path or osm_cache(bbox)
+    if refresh_osm or not osm_path.exists():
         fetch_osm(bbox, osm_path)
+    try:
+        check_osm(osm_path.read_bytes(), bbox)
+    except ValueError as error:
+        raise ValueError(f"{osm_path}: {error}. Пусни с --refresh-osm за нов отговор.") from error
     nets = networks(osm_path)
 
     files = {mode: {"shapes": {}, "routes": defaultdict(list), "approximate": defaultdict(list)} for mode in MODES.values()}
@@ -750,13 +802,13 @@ def build(archive_path, destination, osm_path):
     for stop_id, lines in used_stops.items():
         stops[stop_id]["lines"] = sorted(lines)
 
-    destination.mkdir(parents=True, exist_ok=True)
+    output = {}
     for mode, data in files.items():
-        save(destination / f"{mode}.json", {
+        output[destination / f"{mode}.json"] = dumps({
             "shapes": data["shapes"],
             "routes": {r: sorted(s) for r, s in sorted(data["routes"].items())},
             "approximate": {r: s for r, s in sorted(data["approximate"].items())},
-        })
+        }, "\n")
     counts = {mode: sum(routes[id]["mode"] == mode for id in running) for mode in MODES.values()}
     network = {
         "source": PORTAL, "feed": FEED, "agency": info.get("feed_publisher_name", "Център за градска мобилност"),
@@ -765,7 +817,10 @@ def build(archive_path, destination, osm_path):
         "sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest(),
         "routes": routes, "stops": [stops[stop_id] for stop_id in sorted(used_stops)],
     }
-    save(destination / "network.json", network)
+    if not running or not used_stops or not coords:
+        raise ValueError("Архивът на ЦГМ няма курсове, спирки или трасета; нищо не е записано")
+    output[destination / "network.json"] = dumps(network, "\n")
+    write_all(output)
     print(f"{len(running)} routes with trips, {len(used_stops)} stops, {len(coords)} GTFS shapes")
     print(f"Modes: {counts}. Catalog entries without trips: {len(routes) - len(running)}.")
     missing = running - {r for data in files.values() for r in [*data["routes"], *data["approximate"]]}
@@ -787,6 +842,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--out", type=Path, default=OUT)
-    parser.add_argument("--osm", type=Path, default=OSM_CACHE, help="пътищата и релсите от Overpass (JSON)")
+    parser.add_argument("--osm", type=Path, help="готов файл с пътищата и релсите от Overpass (JSON)")
+    parser.add_argument("--refresh-osm", action="store_true", help="тегли улиците и релсите отново")
     args = parser.parse_args()
-    build(args.archive, args.out, args.osm)
+    build(args.archive, args.out, args.osm, args.refresh_osm)

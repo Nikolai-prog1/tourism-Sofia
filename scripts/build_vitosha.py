@@ -14,6 +14,9 @@ from pathlib import Path
 
 from shapely.geometry import Point, shape
 
+from safe_write import dumps, write_all
+from stable_ids import reused_ids
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "web" / "data" / "layers"
 OSM = ROOT / "scripts" / "vitosha_osm.geojson"
@@ -147,6 +150,7 @@ def lifts(records):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("source", type=Path, help="папката с peaks.geojson и huts-and-shelters.geojson")
+    ap.add_argument("--accept-ids", action="store_true", help="приема номера, които вече сочат към друг обект")
     args = ap.parse_args()
     osm = read(OSM)
     park = shape(next(f for f in osm if f["properties"].get("boundary"))["geometry"])
@@ -155,9 +159,16 @@ def main():
         "hizhi": huts(read(find(args.source, "huts-and-shelters.geojson")), park),
         "liftove": lifts(osm),
     }
+    errors = [f"{name}: няма обекти" for name, features in built.items() if not features]
     for name, features in built.items():
-        fc = {"type": "FeatureCollection", "features": features}
-        (OUT / f"{name}.geojson").write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        path = OUT / f"{name}.geojson"
+        if path.exists() and not args.accept_ids:
+            errors += reused_ids(name, read(path), features)
+    if errors:
+        raise SystemExit("\n".join(["ГРЕШКА: " + e for e in errors] + ["Нищо не е записано."]))
+    write_all({OUT / f"{name}.geojson": dumps({"type": "FeatureCollection", "features": features})
+               for name, features in built.items()})
+    for name, features in built.items():
         print(f"{name:10} {len(features):3} обекта")
 
 

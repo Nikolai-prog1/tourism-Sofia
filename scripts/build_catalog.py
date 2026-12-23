@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 
+from safe_write import dumps, write_all
+
 DATA = Path(__file__).resolve().parents[1] / "web/data"
 FEATURED_TEMPLES = (2276, 1323)
 THEATRE = "teatri:1"
@@ -11,11 +13,12 @@ def read(name):
     return json.loads((DATA / name).read_text(encoding="utf-8"))
 
 
-def write(name, data):
-    (DATA / name).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-
-
 def main():
+    files = {}
+
+    def write(name, data):
+        files[DATA / name] = dumps(data, "\n")
+
     catalog = read("layers.json")
     temples = read("hramove.json")["features"]
     scans = read("scans.json")["scans"]
@@ -57,8 +60,8 @@ def main():
         "temples": [{k: t[k] for k in ("id", "name", "address", "faith")} for t in temples],
         "scans": [{k: s[k] for k in ("id", "name", "address")} for s in scans],
     })
+    write_all(files)
 
 
 if __name__ == "__main__":
-    (DATA / "temples").mkdir(exist_ok=True)
     main()

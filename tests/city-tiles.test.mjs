@@ -7,13 +7,14 @@ test('КАИС използва отново плочка след прехвъ�
   globalThis.window = { maplibregl: { addProtocol: (_, fn) => { load = fn; } } };
   globalThis.document = { baseURI: 'http://localhost/' };
   t.after(() => { delete globalThis.window; delete globalThis.document; });
-  t.mock.method(globalThis, 'fetch', async () => {
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.match(String(url), /\/data\/city\/tiles\/15\/1\/\d\.pbf\?v=abc$/);
     requests++;
     if (requests === 1) return new Response(null, { status: 503 });
     if (requests > 2) return new Response(new Uint8Array(600000));
     return new Response(new Uint8Array([5, 6, 7]));
   });
-  addCityLayer({ on() {}, addLayer() {}, addSource() {} }, { directory: 'tiles', tiles: ['15/1/1', '15/1/2', '15/1/3'] });
+  addCityLayer({ on() {}, addLayer() {}, addSource() {} }, { directory: 'tiles', version: 'abc', tiles: ['15/1/1', '15/1/2', '15/1/3'] });
   const tile = (y = 1) => load({ url: 'kais-tile://buildings/15/1/' + y }, new AbortController());
   await assert.rejects(tile(), /503/);
   const { data } = await tile();

@@ -1,10 +1,11 @@
 """Локален сървър за web/ без кеширане, за да се вижда винаги последната версия.
 
-    python scripts/serve.py [порт]      # по подразбиране 8765
+    python scripts/serve.py [порт]      # по подразбиране 8765, само от този компютър
+    python scripts/serve.py --lan       # и от други устройства в мрежата, например телефон
 """
+import argparse
 import functools
 import http.server
-import sys
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1] / "web"
@@ -16,8 +17,16 @@ class NoCache(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
-if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+def server(port=8765, lan=False):
     handler = functools.partial(NoCache, directory=str(WEB))
-    print(f"http://localhost:{port}/")
-    http.server.ThreadingHTTPServer(("", port), handler).serve_forever()
+    return http.server.ThreadingHTTPServer(("0.0.0.0" if lan else "127.0.0.1", port), handler)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("port", type=int, nargs="?", default=8765)
+    parser.add_argument("--lan", action="store_true", help="приема връзки и от мрежата")
+    args = parser.parse_args()
+    httpd = server(args.port, args.lan)
+    print(f"http://127.0.0.1:{args.port}/" + (" и на адреса на компютъра в мрежата" if args.lan else ""), flush=True)
+    httpd.serve_forever()

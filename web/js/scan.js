@@ -25,7 +25,7 @@ function parseGlb(buf) {
 
 /** Зарежда един модел и го връща като група: начало = anchor, X изток, Y север, Z нагоре, в метри. */
 export async function loadScan(s) {
-  const buf = await fetch(s.file).then((r) => { if (!r.ok) throw new Error(`${s.file}: ${r.status}`); return r.arrayBuffer(); });
+  const buf = await fetch(s.version ? `${s.file}?v=${s.version}` : s.file).then((r) => { if (!r.ok) throw new Error(`${s.file}: ${r.status}`); return r.arrayBuffer(); });
   const { pos, col, idx } = parseGlb(buf);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos.array, 3));

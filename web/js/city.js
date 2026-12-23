@@ -26,6 +26,8 @@ export function addCityLayer(map, atlas) {
   partPointsByMap.set(map, atlas.footprints);
   const tiles = new Set(atlas.tiles);
   const folder = new URL('data/city/' + atlas.directory + '/', document.baseURI);
+  // Видът на сградите се дописва в същата папка, затова адресът носи и хеша на готовите плочки.
+  const version = atlas.version ? '?v=' + atlas.version : '';
   // При смяна на филтъра MapLibre иска същите плочки отново.
   // Пазим само готови PBF от текущия атлас, до 1 MiB общо.
   const recent = new Map();
@@ -41,7 +43,7 @@ export function addCityLayer(map, atlas) {
       // MapLibre прехвърля буфера към worker и го отделя от основната нишка.
       return { data: cached.slice(0) };
     }
-    const response = await fetch(new URL(key + '.pbf', folder), { signal: controller.signal });
+    const response = await fetch(new URL(key + '.pbf' + version, folder), { signal: controller.signal });
     if (!response.ok) throw new Error('Плочка ' + key + ': HTTP ' + response.status);
     const data = await response.arrayBuffer();
     if (data.byteLength && data.byteLength <= limit && !recent.has(key)) {

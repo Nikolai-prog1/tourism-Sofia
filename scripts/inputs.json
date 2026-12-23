@@ -1,0 +1,318 @@
+{
+ "environments": {
+  "обикновена (scripts/requirements.txt)": "Python 3.13: build_layers, build_catalog, build_vitosha, build_transport, build_data, clean_scan",
+  "QGIS 3.44.15": "python-qgis-ltr.bat: build_city, build_procedural, build_facades",
+  "Node 24": "build_city_look, build_en, stamp, check_site, release"
+ },
+ "sources": {
+  "cadastre": {
+   "scripts": "build_city.py, build_procedural.py, build_data.py",
+   "url": "https://kais.cadastre.bg/bg/OpenData",
+   "license": "отворени данни на АГКК; условията на доставката не са сверени",
+   "note": "59 района и населени места на Столична община. Не е доказано, че публикуваният атлас е направен точно от тези файлове.",
+   "recorded": "2026-12-23",
+   "files": {
+    "гр. Банкя (02659)/сгради.zip": {
+     "bytes": 1422968,
+     "sha256": "67fb0a23582c322ea676c1b3e21871a80484b39adaf9a941e8b380c155872a9e"
+    },
+    "гр. Бухово (07140)/сгради.zip": {
+     "bytes": 227036,
+     "sha256": "34beedf53a619167a74465519501d99bf246ad3fd3a828cc369a7b5c4f8a187b"
+    },
+    "гр. Нови Искър (00357)/сгради.zip": {
+     "bytes": 1719225,
+     "sha256": "edc1eb85e42f2ddfe4ef5b5bc8ee0751add35566695112de54b6488336782f8b"
+    },
+    "гр. София (68134) - район Витоша/сгради.zip": {
+     "bytes": 4818075,
+     "sha256": "b4fe1bc433a859da5edafc892e37a007562ce10f2b571b843ec336d9c1ed93f0"
+    },
+    "гр. София (68134) - район Връбница/сгради.zip": {
+     "bytes": 1135290,
+     "sha256": "0323b28ead6db6df7e6515334e2b2072f48db78ca39e4209db19585d19a5b9a8"
+    },
+    "гр. София (68134) - район Възраждане/сгради.zip": {
+     "bytes": 766578,
+     "sha256": "44959ae382a35e76f627f47c535ae5deef80fe1165edbb1f94116f7a2ff8cca1"
+    },
+    "гр. София (68134) - район Изгрев/сгради.zip": {
+     "bytes": 345717,
+     "sha256": "f5338465ccf57ef2f58532b4e1e4ee6f205f9b801c6027655b2a582f3f272bd5"
+    },
+    "гр. София (68134) - район Илинден/сгради.zip": {
+     "bytes": 229209,
+     "sha256": "fa6e3a3c1ac68754aa50165e83485fabd1d423d0b534069c3bd87033466996ce"
+    },
+    "гр. София (68134) - район Искър/сгради.zip": {
+     "bytes": 489823,
+     "sha256": "91ceb404cd52dd78fa98b17dba2301d6d86415003b500e811083accd1bcb2eef"
+    },
+    "гр. София (68134) - район Красна поляна/сгради.zip": {
+     "bytes": 1000055,
+     "sha256": "8a6875f63b434bc1907b04b690fc4cff8a78151e1748bb98c657f6896b778407"
+    },
+    "гр. София (68134) - район Красно село/сгради.zip": {
+     "bytes": 698774,
+     "sha256": "ae70ea0262ad1bbdacd7096dd8ca2996dc2c3c736cf19de96894af67f7f98080"
+    },
+    "гр. София (68134) - район Кремиковци/сгради.zip": {
+     "bytes": 1616233,
+     "sha256": "e745d448d126786a55d78ce087fe408406fca881b4e52578a222e3171956778c"
+    },
+    "гр. София (68134) - район Лозенец/сгради.zip": {
+     "bytes": 1131527,
+     "sha256": "0176a69a79223f063ddaafa5d9720c263b234d69ad4869bc2dc18c65666df84f"
+    },
+    "гр. София (68134) - район Люлин/сгради.zip": {
+     "bytes": 1228990,
+     "sha256": "250f7dbda54bdc9f2d0f832a5288c58188630f3fbf40c70140dc7fcfb8fc480d"
+    },
+    "гр. София (68134) - район Младост/сгради.zip": {
+     "bytes": 1221707,
+     "sha256": "b17807c8208379cb065efff9c59edbf4c7be84a6a63a1c270249c0c8c75434ea"
+    },
+    "гр. София (68134) - район Надежда/сгради.zip": {
+     "bytes": 1336302,
+     "sha256": "90b177c4b45219dd54399d361a8f27d4a88ca9e8d1ce621b3d871fb7980990ad"
+    },
+    "гр. София (68134) - район Оборище/сгради.zip": {
+     "bytes": 729284,
+     "sha256": "0033a0d1aa0817b33893d1a9be8d41f988b73be45f6af0b6c8a07e5d87367220"
+    },
+    "гр. София (68134) - район Овча купел/сгради.zip": {
+     "bytes": 2175907,
+     "sha256": "f72613d3037bd7f491848ffb62c18ce329eb231e6984042591dd25b0b2a91115"
+    },
+    "гр. София (68134) - район Панчарево/сгради.zip": {
+     "bytes": 163411,
+     "sha256": "6ecb3debe79656295c4b364a718d9e856b4330a39aa4c61b313faf68ce404ed1"
+    },
+    "гр. София (68134) - район Подуяне/сгради.zip": {
+     "bytes": 1573998,
+     "sha256": "41b43dfd7b875a0d0eed740ad5cc66ea862d40fcd0044c27762c97ed7a1cd6f0"
+    },
+    "гр. София (68134) - район Сердика/сгради.zip": {
+     "bytes": 2071892,
+     "sha256": "5523cfba60d309ae580828a43544ee9ee583ea5b7aedfc62bde5faba2ca4ae8d"
+    },
+    "гр. София (68134) - район Слатина/сгради.zip": {
+     "bytes": 1196044,
+     "sha256": "f2b603a3d1e8b5fc150fd435f76936b8835de67350297ff7551e7ed32873e3ed"
+    },
+    "гр. София (68134) - район Средец/сгради.zip": {
+     "bytes": 586945,
+     "sha256": "dd48163957336aec554e20001b02e1c77c41d2d2898639948da32eda5c6a33cb"
+    },
+    "гр. София (68134) - район Студентски/сгради.zip": {
+     "bytes": 720883,
+     "sha256": "683f75bb19b152dc1a50e5f8c6ab3234a0b94f954186f7c469dc34ec09ed76db"
+    },
+    "гр. София (68134) - район Триадица/сгради.zip": {
+     "bytes": 968794,
+     "sha256": "33a232180d7c937de665481cb82540607caed7d3dcfb0ffc4893414a8ade8185"
+    },
+    "с. Балша (02511)/сгради.zip": {
+     "bytes": 143507,
+     "sha256": "f25db571318af93dd0402129f68ccfee0c83ec8ff24d949ce8442967fd61ef41"
+    },
+    "с. Бистрица (04234)/сгради.zip": {
+     "bytes": 1186526,
+     "sha256": "8c8865feab3576cbc6951d1d14291146d1e8a31497f20af57799c918ff5c1892"
+    },
+    "с. Бусманци (07106)/сгради.zip": {
+     "bytes": 597357,
+     "sha256": "8cc6f00d0a10e0a031d7b134d4f05d86d8231ec1aa57e2f05d8c90edd771f19c"
+    },
+    "с. Владая (11394)/сгради.zip": {
+     "bytes": 484743,
+     "sha256": "2f5faf3bd44b1db677e7afc146aefbb824fd2132921d09868375f41630a0b925"
+    },
+    "с. Войнеговци (11884)/сгради.zip": {
+     "bytes": 187066,
+     "sha256": "895f91a9baccb0cb4c360f6c1a56bdd000053bdc6b280568b5d003e0e4ff9151"
+    },
+    "с. Волуяк (12084)/сгради.zip": {
+     "bytes": 477458,
+     "sha256": "ab4ef71f22255088f10854b22fadd437a00fd6db28865132b755067da0b3908d"
+    },
+    "с. Герман (14831)/сгради.zip": {
+     "bytes": 478444,
+     "sha256": "eba30b321e24559f831f325f74e42518118471b42ea5e3b22dc71328a3d61dab"
+    },
+    "с. Горни Богров (16448)/сгради.zip": {
+     "bytes": 220100,
+     "sha256": "950b05b689d45ce34c320ca523ea27dbcc5e901fdc7a82bc866a7a107bc7b1da"
+    },
+    "с. Доброславци (21662)/сгради.zip": {
+     "bytes": 245811,
+     "sha256": "473fde91e49e21123da68bbc4c3d6c5df9ffd59496926c115d4c0e03a724ac4e"
+    },
+    "с. Долни Богров (22304)/сгради.zip": {
+     "bytes": 212079,
+     "sha256": "3448a92a3a5b835f43774792083dc836d964cada4ee622e1c97b679a51abb1ab"
+    },
+    "с. Долни Пасарел (22472)/сгради.zip": {
+     "bytes": 301384,
+     "sha256": "4d6bb3257772c76aebb5d2c3198971fdd8913dd41b81d470749ff55faad21473"
+    },
+    "с. Железница (29150)/сгради.zip": {
+     "bytes": 309665,
+     "sha256": "0492795f54e47cc1e1c2d63a61c1236ed7be9b9d2eff12a8666c29810beaf811"
+    },
+    "с. Желява (29204)/сгради.zip": {
+     "bytes": 187311,
+     "sha256": "1b83e6348dc28df77dc0adf9fce51bd598a70cef26669f125b317f36cc666f60"
+    },
+    "с. Житен (29430)/сгради.zip": {
+     "bytes": 130107,
+     "sha256": "5635abe64b07634e14725ef10cb7180a8b2f6f5234ef0ce3f546856b988a397c"
+    },
+    "с. Иваняне (32216)/сгради.zip": {
+     "bytes": 477075,
+     "sha256": "3c9d0d1341e392a611922204a67bac0419f1eae17b451f973f219e3fb7d62c8c"
+    },
+    "с. Казичене (35239)/сгради.zip": {
+     "bytes": 586059,
+     "sha256": "ba7438f2ba0ea9bdb7f21ae01b1ebd8be7e78271f520c8357028611ec3a94f28"
+    },
+    "с. Клисура (37280)/сгради.zip": {
+     "bytes": 87742,
+     "sha256": "d722848f3b8c6d4c71097eaa52084d133595de86ae2d4326f5c1e227f2936f22"
+    },
+    "с. Кокаляне (37914)/сгради.zip": {
+     "bytes": 362007,
+     "sha256": "3885608262400f11528de4d91dda0a9e016dccc4e63e69612627b82c9a669aea"
+    },
+    "с. Кривина (39791)/сгради.zip": {
+     "bytes": 227953,
+     "sha256": "33a33bd28447332b22ccbd2e29cc874b5426155728393dec9925b01d1755c48c"
+    },
+    "с. Кубратово (40436)/сгради.zip": {
+     "bytes": 111295,
+     "sha256": "b42a070630484225cf3b0d54f0d66d8b1e1eff71318925aa56bd9d83db7f2adf"
+    },
+    "с. Кътина (41010)/сгради.zip": {
+     "bytes": 210601,
+     "sha256": "0520920c25cac6e84270decdff5fe9959d073459fd6720abd7a6c788ad39f292"
+    },
+    "с. Лозен (44063)/сгради.zip": {
+     "bytes": 1013227,
+     "sha256": "82d721fbdf80ea2487c64a5be8d6bc39a7de05a6bc562df4664006e568903723"
+    },
+    "с. Локорско (44224)/сгради.zip": {
+     "bytes": 157394,
+     "sha256": "9e6c6468f4a0281995f2e81f7fda356aebd656ba06e9e74ec34508ffb295273c"
+    },
+    "с. Мало Бучино (46721)/сгради.zip": {
+     "bytes": 191981,
+     "sha256": "7af51c21240fc7f5c41944ba5f73761c340ba0f9bf8d7d46e7f141137351db01"
+    },
+    "с. Мировяне (48393)/сгради.zip": {
+     "bytes": 262012,
+     "sha256": "2162aa43c637220270f8c3a6ca01fa237fe6a78fd386851cf1736c7a16ed19b8"
+    },
+    "с. Мрамор (49206)/сгради.zip": {
+     "bytes": 301030,
+     "sha256": "2cc86a353fee4013d1473ec7c2577a6d1e99c3d209febc402b007c8de031a9b0"
+    },
+    "с. Мърчаево (49597)/сгради.zip": {
+     "bytes": 175885,
+     "sha256": "ba504942b10e0103f6c1c971e649d92db72282b637f6e2e67dc8c35e47ee6c52"
+    },
+    "с. Негован (51250)/сгради.zip": {
+     "bytes": 211647,
+     "sha256": "e7f5d442612a8727dc41542f44583fe65374d18298bce73fdc31a6ecbbb13a8f"
+    },
+    "с. Панчарево (55419)/сгради.zip": {
+     "bytes": 635467,
+     "sha256": "c317292f61735a0f3e4d3125aa446829032cfd8c1c8c3d31f8f2ad1dce0f8db4"
+    },
+    "с. Плана (56624)/сгради.zip": {
+     "bytes": 105136,
+     "sha256": "36ebdb8cfe36517ca4e9067e3a771c8d9c547bccc8e688e6b81427c432bbc5cd"
+    },
+    "с. Подгумер (57011)/сгради.zip": {
+     "bytes": 159440,
+     "sha256": "f06cdbb0ccde964985617b3929a99842f37faa7117bbf244981a717f857f698e"
+    },
+    "с. Световрачене (65601)/сгради.zip": {
+     "bytes": 208931,
+     "sha256": "c4a5c17948b7dd1730d413870f059cf96e178bb1095b809ef6a09bc0f37d91b5"
+    },
+    "с. Чепинци (80409)/сгради.zip": {
+     "bytes": 364910,
+     "sha256": "8de67b787b63e09d98a0e4f8711ee81c51c71b90196bc3e8de1dc79285ec9808"
+    },
+    "с. Яна (87401)/сгради.zip": {
+     "bytes": 279556,
+     "sha256": "684cdc10030cf26b1851b9ed7e7bcb2e20644f7cc5c3164114f621351fbcf30f"
+    }
+   }
+  },
+  "gtfs": {
+   "scripts": "build_transport.py",
+   "url": "https://urbandata.sofia.bg/dataset/gtfs-static",
+   "license": "CC BY-SA 4.0",
+   "note": "SHA-256 съвпада с network.json. Генерираните файлове съвпадат с публикуваните (23.12.2026).",
+   "recorded": "2026-12-23",
+   "files": {
+    "gtfs-static.zip": {
+     "bytes": 19595714,
+     "sha256": "4f94bd2743396cbd44a81750a9ea3dd64ed6d1973b118434ee3b20260a1b50c9"
+    }
+   }
+  },
+  "osm": {
+   "scripts": "build_transport.py --osm",
+   "url": "https://overpass-api.de/api/interpreter",
+   "license": "ODbL",
+   "note": "Отговорът на Overpass от 18.12.2026, с който се получават публикуваните трасета.",
+   "recorded": "2026-12-23",
+   "files": {
+    "transport-osm.json": {
+     "bytes": 41411021,
+     "sha256": "a1c0245054971e4932098988966f393f67e4cf242735002ff7830d6e972e878c"
+    }
+   }
+  },
+  "mountains": {
+   "scripts": "build_vitosha.py",
+   "url": "",
+   "license": "произходът и лицензът не са описани",
+   "note": "",
+   "recorded": "2026-12-23",
+   "files": {
+    "huts-and-shelters/huts-and-shelters 2/huts-and-shelters.geojson": {
+     "bytes": 709666,
+     "sha256": "bbdaaa047c8aad160f0b8bade9745aa5460f03fdaee4adfc624919396d856f81"
+    },
+    "peaks/peaks 2/peaks.geojson": {
+     "bytes": 1757619,
+     "sha256": "25ffa061c771cab140bbfb671f7e1d689a24d6a766eedaf3290ae958ac615c0c"
+    }
+   }
+  },
+  "layers": {
+   "scripts": "build_layers.py, build_data.py",
+   "url": "Visit Sofia, urbandata.sofia.bg",
+   "license": "не е потвърден за всички текстове",
+   "note": "Папката ../Data/Layers не е намерена на 23.12.2026. Без нея слоевете не могат да се генерират наново.",
+   "recorded": null,
+   "files": {}
+  },
+  "scan": {
+   "scripts": "clean_scan.py",
+   "url": "собствена фотограметрия (RealityScan)",
+   "license": "правата не са описани",
+   "note": "",
+   "recorded": "2026-12-23",
+   "files": {
+    "grucka_curkva.zip": {
+     "bytes": 335402075,
+     "sha256": "95b881c13186a1d00116d569ef0b2e41aa88be1544db44bb19542fcdd26285a7"
+    }
+   }
+  }
+ }
+}

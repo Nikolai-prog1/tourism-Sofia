@@ -7,8 +7,9 @@
 // вж. FORMAT.md там), а тонът (`tone`, 0–4) е от кадастралния номер, затова частите на една сграда
 // са в един цвят. Плочките се презаписват
 // на място; геометрията и останалите свойства (`h`, `model`) не се пипат. Повторното пускане
-// дава същия резултат. tests/city-look.test.mjs проверява, че плочките имат двете свойства.
-import { readFileSync, writeFileSync } from 'node:fs';
+// дава същия резултат. Накрая записва хеша на плочките като `version` в manifest.json. tests/city-look.test.mjs проверява, че плочките имат двете свойства.
+import { createHash } from 'node:crypto';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -307,6 +308,13 @@ export function lookTile(buf, [z, x, y], find) {
   return { buffer: encodeTile(layers), total, matched };
 }
 
+/** Хеш на готовите плочки. Влиза в адреса им, за да не се смесват стари и нови байтове от кеша. */
+export function tilesVersion(folder, keys) {
+  const hash = createHash('sha256');
+  for (const key of keys) hash.update(key).update(readFileSync(join(folder, key + '.pbf')));
+  return hash.digest('hex').slice(0, 12);
+}
+
 function main() {
   const read = (path) => JSON.parse(readFileSync(join(CITY, path), 'utf8'));
   const manifest = read('manifest.json');
@@ -331,10 +339,13 @@ function main() {
       changed++;
     }
   }
+  manifest.version = tilesVersion(join(CITY, manifest.directory), manifest.tiles);
+  writeFileSync(join(CITY, 'manifest.json.tmp'), JSON.stringify(manifest));
+  renameSync(join(CITY, 'manifest.json.tmp'), join(CITY, 'manifest.json'));
   for (const b of buildings) kinds[b.class] = (kinds[b.class] ?? 0) + 1;
   console.log(`${buildings.length} сгради по вид:`, kinds);
   console.log(`${manifest.tiles.length} плочки, ${changed} променени; ${matched} от ${total} обекта с вид `
     + `(${(100 * matched / total).toFixed(1)} %).`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

@@ -1,42 +1,47 @@
 # Публикува web/ в GitHub Pages с една версия на изданието (кратък номер на commit-а).
-# Пуска се ръчно (Actions → Публикуване → Run workflow). За автоматично публикуване при всяко
-# качване в main добави под `on:` реда `push: { branches: [main] }`.
-# Преди първото пускане: Settings → Pages → Source: GitHub Actions.
+# Пуска се ръчно (Actions → Публикуване → Run workflow), само от main.
+# Работи само при Settings → Pages → Source: GitHub Actions. Докато източникът е клонът gh-pages,
+# изданието се прави със същата проверка: node scripts/release.mjs (вж. README.md, „Публикуване“).
+# Действията са закачени за пълен номер на commit; при обновяване прегледай промените и смени и двете.
 name: Публикуване
 
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Тестове, версия и проверка на изданието
+        run: node scripts/release.mjs _site "$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Тестове
-        run: node --test "tests/*.test.mjs"
-      - name: Сайт с версия
-        run: |
-          cp -r web _site
-          rm -rf _site/dev
-          node scripts/stamp.mjs _site "${GITHUB_SHA::8}"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
