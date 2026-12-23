@@ -1,9 +1,9 @@
-import { lang, latin, locale, tr } from './i18n.js?v=57413ae8';
-import { once, readJSON } from './data.js?v=57413ae8';
-import { metres } from './geom.js?v=57413ae8';
-import { decodeRealtime } from './gtfs-rt.js?v=57413ae8';
-import { routeTracks, receive, displayed, toGeo, serverClock, decodeLine, DELAY } from './vehicle-motion.js?v=57413ae8';
-import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js?v=57413ae8';
+import { lang, latin, locale, tr } from './i18n.js?v=0741d10f';
+import { once, readJSON } from './data.js?v=0741d10f';
+import { metres } from './geom.js?v=0741d10f';
+import { decodeRealtime } from './gtfs-rt.js?v=0741d10f';
+import { routeTracks, receive, displayed, toGeo, serverClock, decodeLine, DELAY } from './vehicle-motion.js?v=0741d10f';
+import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js?v=0741d10f';
 
 const DATA = 'data/transport/';
 const keys = Object.keys(modes);
@@ -16,7 +16,7 @@ const attribution = '<a href="https://urbandata.sofia.bg/dataset/gtfs-static">' 
 const timeLabel = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Sofia' });
 const byLine = new Intl.Collator(lang, { numeric: true });
 const maxAge = 90;
-const liveInterval = 1000; // пакетът на ЦГМ се сглобява веднъж в секунда (проверено 08.12.2026)
+const liveInterval = 4000; // Интерполацията продължава между заявките към ЦГМ.
 
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -89,20 +89,29 @@ export async function showNearby(host, access) {
   }
 }
 
-async function realtime(channel, signal) {
+async function realtime(channel, controller) {
+  const timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    return await fetchPacket(channel, controller.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchPacket(channel, signal) {
   const response = await fetch(`https://gtfs.sofiatraffic.bg/api/v1/${channel}`, {
-    cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(9000)]),
+    cache: 'no-store', signal,
   });
   if (!response.ok) throw new Error(`GTFS HTTP ${response.status}`);
   const result = decodeRealtime(await response.arrayBuffer());
   const date = Date.parse(response.headers.get('date'));
-  const age = Number.isFinite(date) ? date / 1000 - result.time : 0;
+  const age = (Number.isFinite(date) ? date : Date.now()) / 1000 - result.time;
   if (!result.time) return null;
-  return age <= maxAge && age >= -60 ? result : null;
+  return age <= (Number.isFinite(date) ? maxAge : 300) && age >= -60 ? result : null;
 }
 
-function pollRealtime(channel, receive, interval = 25000) {
-  let task, timer;
+export function pollRealtime(channel, receive, interval = channel === 'vehicle-positions' ? liveInterval : 25000) {
+  let task, timer, lastTime, changedAt, failures = 0;
   const pause = () => { clearTimeout(timer); task?.abort(); task = null; };
   async function refresh() {
     if (document.hidden) return;
@@ -110,12 +119,26 @@ function pollRealtime(channel, receive, interval = 25000) {
     const started = performance.now();
     task = current;
     try {
-      const data = await realtime(channel, current.signal);
-      if (current === task) receive(data);
+      const data = await realtime(channel, current);
+      if (current !== task) return;
+      failures = 0;
+      if (data && data.time !== lastTime) {
+        lastTime = data.time;
+        changedAt = performance.now();
+      }
+      receive(data && performance.now() - changedAt < maxAge * 1000 ? data : null);
     } catch (error) {
-      if (current === task) receive(null, error);
+      if (current === task) {
+        failures++;
+        receive(null, error);
+      }
     } finally {
-      if (current === task) timer = setTimeout(refresh, Math.max(0, interval - (performance.now() - started)));
+      if (current === task) {
+        // При отказ не повтаряме веднага дори ако заявката е изчерпала срока.
+        const delay = failures ? Math.min(60000, interval * 2 ** Math.min(failures, 4))
+          : Math.max(0, interval - (performance.now() - started));
+        timer = setTimeout(refresh, delay);
+      }
     }
   }
   const visibility = () => {
@@ -128,7 +151,7 @@ function pollRealtime(channel, receive, interval = 25000) {
   return () => { pause(); document.removeEventListener('visibilitychange', visibility); };
 }
 
-export function createTransport(map, { Popup, status, label, halo, vehicles }) {
+export function createTransport(map, { Popup, status, label, halo, vehicles, flying }) {
   const active = new Set();
   let data, live = false, popup, stopPopup, vehiclePopup, stopPositions, stopArrivals;
   let fleet = new Map(), tracks, markers, vehicleFrame = 0, liveRequest = 0;
@@ -240,7 +263,15 @@ export function createTransport(map, { Popup, status, label, halo, vehicles }) {
     const now = clock(tick / 1000), bounds = map.getBounds(), zoom = map.getZoom();
     frame = [];
     moving = models = false;
+    // При ново измерване винаги смятаме позицията. Между пакетите пропускаме
+    // далечните коли, с резерв над километър за движението им до следващия пакет.
+    const west = bounds.getWest() - 0.015, east = bounds.getEast() + 0.015;
+    const south = bounds.getSouth() - 0.015, north = bounds.getNorth() + 0.015;
     for (const { motion, point } of fleet.values()) {
+      if (point.pose && !motion.previous && vehiclePopup?.id !== point.properties.id) {
+        const [lon, lat] = point.geometry.coordinates;
+        if (lon < west || lon > east || lat < south || lat > north) continue;
+      }
       const last = motion.samples.at(-1);
       const current = displayed(motion, reduceMotion.matches ? last.t + DELAY + 3 : now);
       const at = toGeo(current.at);
@@ -260,17 +291,26 @@ export function createTransport(map, { Popup, status, label, halo, vehicles }) {
   }
 
   function renderVehicles() {
-    cancelAnimationFrame(vehicleFrame);
+    clearTimeout(vehicleFrame);
+    // При автоматичен полет до обект не проектираме надписите през релефа
+    // на всеки кадър. Последният кадър ги връща и при прекъснат полет.
+    if (flying() && !vehiclePopup) {
+      markers.draw([]);
+      return;
+    }
     markers.draw(positions(), vehiclePopup?.id);
     if (!moving) return;
-    if (models) map.triggerRepaint();
-    else vehicleFrame = requestAnimationFrame(renderVehicles);
+    const delay = Math.max(32, Math.min(120, 110 * 2 ** (15.15 - map.getZoom())));
+    vehicleFrame = setTimeout(() => {
+      if (models) map.triggerRepaint();
+      else renderVehicles();
+    }, delay);
   }
 
   function drawVehicles(result) {
     const start = performance.now() / 1000;
     const now = clock(start, result?.time);
-    if (!live || document.hidden) fleet.clear();
+    if (!result || !live || document.hidden) fleet.clear();
     for (const v of result?.vehicles ?? []) {
       const r = data.routes[v.route];
       const observedAt = v.time ?? result.time;
@@ -296,7 +336,7 @@ export function createTransport(map, { Popup, status, label, halo, vehicles }) {
     const hadModels = models;
     stamp = null;
     if (!live || document.hidden) {
-      cancelAnimationFrame(vehicleFrame);
+      clearTimeout(vehicleFrame);
       markers.draw([]);
       vehicles(null);
       clock = serverClock();
@@ -328,13 +368,17 @@ export function createTransport(map, { Popup, status, label, halo, vehicles }) {
     live = true;
     status.hidden = false;
     const message = el('span', tr('Свързване с ЦГМ…'));
-    status.replaceChildren(message, ' · ', external(tr('ЦГМ'), 'https://urbandata.sofia.bg/dataset/gtfs-vehicle-positions'));
+    const connection = el('span', '');
+    connection.setAttribute('role', 'status');
+    status.replaceChildren(connection, message, ' · ', external(tr('ЦГМ'), 'https://urbandata.sofia.bg/dataset/gtfs-vehicle-positions'));
     stopPositions = pollRealtime('vehicle-positions', (result, error) => {
       const shown = drawVehicles(result);
       const text = result && shown ? `${tr('{n} превозни средства', { n: shown })} · ${timeLabel.format(result.time * 1000)}`
         : error ? tr('Временна грешка при връзка с ЦГМ.') : tr('Изчакват се актуални позиции от ЦГМ.');
-      if (message.textContent !== text) message.textContent = text;
-    }, liveInterval);
+      const state = result && shown ? tr('Свързано с ЦГМ.') : text;
+      if (connection.textContent !== state) connection.textContent = state;
+      message.textContent = result && shown ? ' ' + text : '';
+    });
     updateArrivals();
   }
   function hitAt(point, allowRoute) {

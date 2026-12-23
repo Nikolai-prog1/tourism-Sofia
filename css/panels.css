@@ -1,4 +1,5 @@
 /* Картата заема целия екран. Слоевете и описанието се превъртат отделно. */
+.start-error { overflow-wrap: anywhere; position: fixed; z-index: 100; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(440px, 90vw); max-height: 65vh; overflow: auto; padding: 20px; background: var(--color-paper); border-radius: var(--panel-radius); box-shadow: var(--panel-shadow); }
 .map-wait { position: absolute; inset: 45% 12px auto; text-align: center; margin-inline: auto; font-size: 15px; color: var(--color-ink-2); pointer-events: none; }
 .map:not(.is-loading):has(canvas) ~ .map-wait:not(.is-error) { display: none; }
 .panel { padding: 0 18px 18px; background: white; }
@@ -42,7 +43,7 @@
 .lrow__more { font-weight: 700; min-width: 46px; min-height: 42px; justify-content: center; background: #eeebf5; border-radius: 10px; }
 .switch { line-height: 1.3; font-weight: 500; }
 .switch > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.switch__track { border: none; background: #b7b3c5; width: 36px; height: 21px; }
+.switch__track { border: none; background: #8f8aa3; width: 36px; height: 21px; }
 .switch__track::after { width: 15px; height: 15px; background: white; box-shadow: 0 1px 3px #26154b30; }
 .switch input:checked + .switch__track { background: var(--group); }
 .switch input:checked + .switch__track::after { transform: translateX(15px); }

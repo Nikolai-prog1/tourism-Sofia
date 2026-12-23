@@ -1,29 +1,29 @@
 // София Туризъм: кадастрални плочки, тематични слоеве и 3D модели.
-import { english, MAP_NAME, tr } from './i18n.js?v=57413ae8';
-import { makeProjector, cssVar, metres } from './geom.js?v=57413ae8';
-import * as TH from './layers.js?v=57413ae8';
-import { addCityLayer, loadCity } from './city.js?v=57413ae8';
-import { chooseCityLook, cityLookChosen, ROOF, showCityLook } from './city-look.js?v=57413ae8';
-import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=57413ae8';
-import { createTerrain, REGION } from './terrain.js?v=57413ae8';
-import { createFlight } from './flight.js?v=57413ae8';
-import { legendIcon, paintIcon, registerIcon } from './icons.js?v=57413ae8';
-import { loadScan } from './scan.js?v=57413ae8';
-import { THEATRE_VIEW } from './theatre.js?v=57413ae8';
-import { templeViews } from './models.js?v=57413ae8';
-import { photoGallery, showPhoto } from './photos.js?v=57413ae8';
-import { getThemes, getPhotos, loadIndex, photoOf, placePhotos, searchData, wiki } from './catalog.js?v=57413ae8';
-import { createScene } from './scene.js?v=57413ae8';
-import { createHover } from './hover.js?v=57413ae8';
-import { preferredKey } from './pick.js?v=57413ae8';
-import { once, readJSON } from './data.js?v=57413ae8';
-import { createFinder } from './finder.js?v=57413ae8';
-import { createObjLists } from './objlist.js?v=57413ae8';
-import { addOverview } from './overview.js?v=57413ae8';
-import { bindViewLink, readView } from './view-link.js?v=57413ae8';
-import { phone, phoneView, restAfterTouch, tunePhoneMap } from './phone.js?v=57413ae8';
-import { createVehicles } from './vehicles.js?v=57413ae8';
-import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js?v=57413ae8';
+import { english, MAP_NAME, tr } from './i18n.js?v=0741d10f';
+import { makeProjector, cssVar, metres } from './geom.js?v=0741d10f';
+import * as TH from './layers.js?v=0741d10f';
+import { addCityLayer, loadCity } from './city.js?v=0741d10f';
+import { chooseCityLook, cityLookChosen, ROOF, showCityLook } from './city-look.js?v=0741d10f';
+import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js?v=0741d10f';
+import { createTerrain, REGION } from './terrain.js?v=0741d10f';
+import { createFlight } from './flight.js?v=0741d10f';
+import { legendIcon, paintIcon, registerIcon } from './icons.js?v=0741d10f';
+import { loadScan } from './scan.js?v=0741d10f';
+import { THEATRE_VIEW } from './theatre.js?v=0741d10f';
+import { templeViews } from './models.js?v=0741d10f';
+import { photoGallery, showPhoto } from './photos.js?v=0741d10f';
+import { getThemes, getPhotos, loadIndex, photoOf, placePhotos, searchData, wiki } from './catalog.js?v=0741d10f';
+import { createScene } from './scene.js?v=0741d10f';
+import { createHover } from './hover.js?v=0741d10f';
+import { preferredKey } from './pick.js?v=0741d10f';
+import { once, readJSON } from './data.js?v=0741d10f';
+import { createFinder } from './finder.js?v=0741d10f';
+import { createObjLists } from './objlist.js?v=0741d10f';
+import { addOverview } from './overview.js?v=0741d10f';
+import { bindViewLink, readView, viewHash } from './view-link.js?v=0741d10f';
+import { phone, phoneView, restAfterTouch, tunePhoneMap } from './phone.js?v=0741d10f';
+import { createVehicles } from './vehicles.js?v=0741d10f';
+import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js?v=0741d10f';
 
 const maplibregl = window.maplibregl;
 if (location.hash.startsWith('#hram-')) history.scrollRestoration = 'manual';
@@ -43,7 +43,8 @@ const faithColor = ['match', ['get', 'faith'], 'catholic', C.faith.catholic, 'is
 
 const state = { selected: -1, poi: null, intro: true, baseLabels: [], baseBuildings: [], basePoi: [] };
 
-const [start, themes] = await Promise.all([
+const [style, start, themes] = await Promise.all([
+  readJSON('style/osm-liberty.json'),
   readJSON('data/start.json'),
   getThemes(),
 ]);
@@ -56,7 +57,7 @@ const getAtlas = once(async () => {
 });
 const getScans = once(async () => (await readJSON('data/scans.json')).scans);
 let landmarks;
-const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=57413ae8')));
+const getLandmarks = once(async () => (landmarks = await import('./landmarks.js?v=0741d10f')));
 const temples = new Map(start.temples.map((t) => [t.id, t]));
 const featuredTemples = new Set(temples.keys());
 const featuredKey = 'teatri:1';
@@ -69,11 +70,12 @@ const templeData = Object.fromEntries(Object.keys(FAITH).map((faith) => [faith, 
 })]));
 const photoOfTemple = (t) => photoOf(`t:${t.id}`);
 let transport;
-const transportModule = once(() => import('./transport.js?v=57413ae8'));
+const transportModule = once(() => import('./transport.js?v=0741d10f'));
 const getTransport = once(async () => {
   const [{ createTransport }] = await Promise.all([transportModule(), mapReady]);
   return (transport = createTransport(map, {
     Popup: maplibregl.Popup, status: $('#transit-status'), label: C.label, halo: C.halo,
+    flying: flight.active,
     vehicles: createVehicles(map, scene.layer.scene, project, terrain),
   }));
 });
@@ -83,9 +85,36 @@ const collection = (features = []) => ({ type: 'FeatureCollection', features });
 const point = (coordinates, properties, id) => ({ type: 'Feature', id, properties, geometry: { type: 'Point', coordinates } });
 
 /* ---------- карта ---------- */
+// Ограничаваме чакането само за външните знаци и шрифтове.
+// Срокът включва и четенето на отговора. При отказ MapLibre продължава без тези надписи.
+const labelSources = [style.sprite, style.glyphs.split('{')[0]];
+maplibregl.addProtocol('labels', async ({ url, type }, controller) => {
+  const source = url.replace(/^labels:/, 'https:');
+  if (!labelSources.some(prefix => source.startsWith(prefix))) throw new Error('Непознат източник на надписи');
+  const timeout = setTimeout(() => controller.abort(), 6000);
+  try {
+    const response = await fetch(source, { signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = type === 'json' ? await response.json() : await response.arrayBuffer();
+    return { data };
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 const map = new maplibregl.Map({
+  transformRequest(url) {
+    return { url: labelSources.some(prefix => url.startsWith(prefix)) ? url.replace(/^https:/, 'labels:') : url };
+  },
   container: 'map',
-  style: './style/osm-liberty.json',
+  style,
+  locale: {
+    'NavigationControl.ZoomIn': tr('Приближи'),
+    'NavigationControl.ZoomOut': tr('Отдалечи'),
+    'NavigationControl.ResetBearing': tr('Завърти картата или натисни за север'),
+    'AttributionControl.ToggleAttribution': tr('Покажи или скрий източниците'),
+    'Popup.Close': tr('Затвори прозореца'),
+  },
   ...HOME,
   // Докато релефът се зарежда, центърът на изгледа е на земята: когато дойде плочката, камерата
   // се вдига заедно с нея и картината не подскача. Полетите (flight.js) управляват височината сами.
@@ -185,13 +214,15 @@ async function flyToScan(id) {
   const request = ++selection;
   await loadToggle(input, showScans);
   const s = scans.find((scan) => scan.id === id);
-  if (!s || request !== selection || !input.checked) return;
+  if (request !== selection || !input.checked) return;
+  if (!s) return invalidAddress();
   if (compact.matches) togglePanel(false);
+  recordObject(`#sken-${s.id}`);
+  document.title = s.name + ' · ' + pageTitle;
   if (state.poi) closePoi();
   if (state.selected >= 0) closeDetail();
   flight.to({ center: [s.lon, s.lat], zoom: 19, pitch: 62, bearing: map.getBearing() + 25 },
     { padding: { left: 0, right: 0, top: 0, bottom: 0 } });
-  history.replaceState(null, '', `#sken-${s.id}`);
   markCurrent(`s:${s.id}`);
 }
 
@@ -278,32 +309,96 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
   });
   wireMapEvents();
   homeView(true);
-  loadLandmarkModels().catch((error) => console.warn('3D забележителности:', error));
+  loadLandmarksWithRetry();
   resolve();
 }));
 
+// Само при смяна на езика в същия раздел. Споделените адреси пазят единствено камерата.
+const layerKey = 'sofia-language-layers';
+const layerInputs = () => [...document.querySelectorAll('input[data-layer], input[data-theme], input[data-transit], input[data-faith]')];
+const layerId = input => ['layer', 'theme', 'transit', 'faith'].map(key => input.dataset[key] || '').join(':');
+
+export function switchLanguage(link) {
+  if (location.hash === '#stage' || location.hash.startsWith('#view=')) link.hash = viewHash(map);
+  const checked = layerInputs().filter(input => input.checked).map(layerId);
+  try {
+    sessionStorage.setItem(layerKey, JSON.stringify({ url: link.href, checked, time: Date.now() }));
+  } catch { /* Изгледът се пази в адреса и при забранено локално съхранение. */ }
+}
+
+function restoreLayers() {
+  let saved;
+  try {
+    saved = JSON.parse(sessionStorage.getItem(layerKey));
+    sessionStorage.removeItem(layerKey);
+  } catch { return; }
+  if (saved?.url !== location.href || Date.now() - saved.time > 60000 || !Array.isArray(saved.checked)) return;
+  for (const input of layerInputs()) {
+    const checked = saved.checked.includes(layerId(input));
+    if (input.checked === checked) continue;
+    input.checked = checked;
+    if (input.dataset.theme) toggleTheme(themes.byId[input.dataset.theme], false);
+    else if (!input.dataset.transit) input.dispatchEvent(new Event('change'));
+  }
+}
+const pageTitle = document.title;
+
+function recordObject(hash) {
+  if (location.hash !== hash) history.pushState(null, '', hash);
+}
+
+function focusCard(selector) {
+  const heading = $(selector);
+  document.title = heading.textContent + ' · ' + pageTitle;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+function clearObject() {
+  document.title = pageTitle;
+  history.replaceState(null, '', '#stage');
+  if (compact.matches || document.activeElement === document.body || document.activeElement.closest('.panel--detail'))
+    showLayers.focus({ preventScroll: true });
+}
+
+function invalidAddress() {
+  closePoi();
+  closeDetail();
+  clearObject();
+  message($('#map-status'), tr('Невалиден адрес на картата.'), true);
+}
+
 let selection = 0;
-const layerRequests = new WeakMap();
+const layerRequests = new Map();
 function message(el, text = '', error = false) {
   el.textContent = text;
   el.hidden = !text;
   el.classList.toggle('is-error', error);
 }
 async function loadToggle(input, load, status = $('#map-status')) {
-  const request = {};
+  const request = { status };
+  if (!input.checked) {
+    layerRequests.delete(input);
+    if (![...layerRequests.values()].some(r => r.status === status)) message(status);
+    return;
+  }
   layerRequests.set(input, request);
-  message(status, input.checked ? tr('Зарежда се…') : '');
-  if (!input.checked) return;
+  message(status, tr('Зарежда се…'));
   try {
     await mapReady;
     if (input.checked) await load();
-    if (layerRequests.get(input) === request) message(status);
   } catch (error) {
     if (layerRequests.get(input) === request) {
       input.checked = false;
       message(status, tr('Слоят не се зареди. Включи го отново за нов опит.'), true);
     }
     console.warn(error);
+  } finally {
+    if (layerRequests.get(input) === request) {
+      layerRequests.delete(input);
+      if (![...layerRequests.values()].some(r => r.status === status) && status.textContent === tr('Зарежда се…'))
+        message(status);
+    }
   }
 }
 
@@ -330,12 +425,31 @@ function dismissIntro() {
   applyThemeVisibility();
 }
 
+let templeBatch = 0;
+async function buildTemples(visible, batch) {
+  let started = performance.now();
+  for (const temple of visible) {
+    if (performance.now() - started > 12) {
+      syncModels();
+      await yieldToBrowser();
+      if (batch !== templeBatch) return;
+      started = performance.now();
+    }
+    addTemple(temple);
+  }
+  if (batch === templeBatch) syncModels();
+}
+
 function updateTemples() {
   if (!map.getSource('temple-points')) return;
   const all = [...temples.values()];
   const visible = all.filter(templeVisible);
   const footprints = all.filter((t) => t.building && (featuredTemples.has(t.id) || templeVisible(t)));
-  visible.forEach(addTemple);
+  const batch = ++templeBatch;
+  if (phone) {
+    if (state.selected >= 0) addTemple(temples.get(state.selected));
+    buildTemples(visible, batch).catch(console.warn);
+  } else visible.forEach(addTemple);
   map.getSource('temple-points').setData(collection(visible.map((t) =>
     point(t.building?.centroid ?? [t.lon, t.lat], { i: t.id, name: t.name, faith: t.faith }, t.id))));
   map.getSource('temple-footprints').setData(collection(footprints.map((t) => ({
@@ -384,16 +498,46 @@ async function waitForLandmarkTurn() {
   }
 }
 
+async function loadLandmarksWithRetry(retry = true) {
+  try {
+    await loadLandmarkModels();
+    const status = $('#map-status');
+    if (status.querySelector('button')) message(status);
+    return;
+  } catch (error) {
+    console.warn('3D забележителности:', error);
+  }
+  if (retry) {
+    const again = () => {
+      window.removeEventListener('online', again);
+      map.off('moveend', again);
+      loadLandmarksWithRetry(false);
+    };
+    window.addEventListener('online', again);
+    map.on('moveend', again);
+  }
+  const status = $('#map-status');
+  if (status.hidden) {
+    message(status, tr('Част от 3D моделите не се заредиха.'), true);
+    const button = document.createElement('button');
+    button.textContent = tr('Опитай отново');
+    button.onclick = () => location.reload();
+    status.append(' ', button);
+  }
+}
+
 const loadLandmarkModels = once(async () => {
   const ids = new Set([...ALWAYS_LAYERS, ...[...ALWAYS_KEYS].map((key) => key.split(':')[0])]);
   const layers = [...ids].map((id) => themes.byId[id]).filter(Boolean);
-  await Promise.all([getAtlas(), getLandmarks(), allTempleData(), ...layers.map((l) => l.load())]);
+  const [, , results] = await Promise.all([getAtlas(), getLandmarks(),
+    Promise.allSettled([allTempleData(), ...layers.map((l) => l.load())])]);
   await waitForLandmarkTurn();
 
   const center = map.getCenter().toArray();
   const queue = [];
   const refs = new Set();
   for (const l of layers) {
+    if (!l.data) continue;
     for (const f of l.data.features) {
       if (f.geometry.type !== 'Point') continue;
       const key = `${l.id}:${f.id}`;
@@ -437,6 +581,8 @@ const loadLandmarkModels = once(async () => {
     }
   }
   syncModels();
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
   performance.mark('landmarks-ready'); // scripts/dev/flight.py мери след това
 });
 
@@ -494,7 +640,7 @@ function showArea(g) {
   flight.to({ bounds: g.area, bearing: 0, pitch: 55 }, { padding: { left, top: 85, right: 30, bottom } });
 }
 
-async function toggleTheme(l) {
+async function toggleTheme(l, navigate = true) {
   dismissIntro();
   if (l.input.checked) {
     await loadToggle(l.input, async () => {
@@ -505,7 +651,7 @@ async function toggleTheme(l) {
       TH.addThemeLayer(map, l, { atlas, beforeId: map.getLayer('context') ? 'context' : 'temple-hit', labelColor: C.label, halo: C.halo });
       placeModels.addLayer(l, atlas);
       themes.on.add(l.id);
-      showArea(l.group);
+      if (navigate) showArea(l.group);
     }, l.message);
   }
   if (!l.input.checked) {
@@ -545,7 +691,10 @@ async function applyTransit(input) {
     if (transport) await toggle(transport);
     return;
   }
-  await loadToggle(input, async () => toggle(await getTransport()), $('#transit-load'));
+  await loadToggle(input, async () => {
+    const t = await getTransport();
+    if (!$('#stage').inert) await toggle(t);
+  }, $('#transit-load'));
 }
 /* Живите позиции са включени по подразбиране (линиите не); зареждат се при първото отваряне на картата. */
 document.querySelectorAll('[data-transit]').forEach((input) => input.addEventListener('change', () => {
@@ -768,7 +917,7 @@ async function select(id) {
   try {
     if (!temples.has(id)) {
       const match = (await searchData()).temples.find((t) => t.id === id);
-      if (!match) return;
+      if (!match) return request === selection && invalidAddress();
       await templeData[match.faith]();
     }
     await Promise.all([getPhotos(), mapReady]);
@@ -781,6 +930,7 @@ async function select(id) {
   const t = temples.get(id);
   message($('#map-status'));
   if (compact.matches) togglePanel(false);
+  recordObject(`#hram-${t.id}`);
   closePoi(false);
   transport?.hidePopup();
   if (state.selected >= 0) mark(state.selected, 'selected', false);
@@ -811,6 +961,7 @@ async function select(id) {
   fillFacts($('#d-data'), card.data);
 
   $('#detail').hidden = false;
+  focusCard('#d-name');
   document.body.classList.add('has-detail');
   $('#detail').scrollTop = 0;
 
@@ -821,7 +972,6 @@ async function select(id) {
       { padding: detailPadding($('#detail')), lift: modelLift(height) });
   }
   markCurrent(`t:${id}`);
-  history.replaceState(null, '', `#hram-${t.id}`);
 }
 function closeDetail() {
   if (state.selected >= 0) mark(state.selected, 'selected', false);
@@ -829,7 +979,7 @@ function closeDetail() {
   $('#detail').hidden = true;
   if (!state.poi) document.body.classList.remove('has-detail');
   if (lists.current().startsWith('t:')) markCurrent();
-  if (location.hash.startsWith('#hram-')) history.replaceState(null, '', '#stage');
+  if (location.hash.startsWith('#hram-')) clearObject();
   updateTemples();
 }
 $('#d-close').addEventListener('click', () => { selection++; flight.stop(); closeDetail(); });
@@ -856,12 +1006,14 @@ async function openPoi(l, record, clickAt) {
     if (request === selection) message($('#map-status'), tr('Обектът не се зареди. Опитай отново.'), true);
     return;
   }
-  if (!f || request !== selection) return;
+  if (request !== selection) return;
+  if (!f) return invalidAddress();
   flight.stop();
   message($('#map-status'));
   if (compact.matches) togglePanel(false);
+  recordObject(`#obekt-${l.id}-${f.id}`);
   if (state.selected >= 0) closeDetail();
-  closePoi();
+  closePoi(true, false);
   transport?.hidePopup();
   state.poi = { l, f };
   dismissIntro();
@@ -875,9 +1027,9 @@ async function openPoi(l, record, clickAt) {
   const at = p.line ? TH.stopsOf(l, p.route_id)[0]?.geometry.coordinates || TH.anchorOf(f)
     : place?.marker ?? (place?.cadastre ? TH.footprintOf(atlas, l, f)?.at : null) ?? TH.anchorOf(f);
   const key = `${l.id}:${f.id}`;
-  history.replaceState(null, '', `#obekt-${l.id}-${f.id}`);
   markCurrent(key);
   if (l.id === 'parkove') {
+    document.title = p.name + ' · ' + pageTitle;
     map.getSource('th-selected').setData(collection([f]));
     openPark(f, placePhotos.get(key) ?? [], clickAt, at);
     return;
@@ -930,6 +1082,7 @@ async function openPoi(l, record, clickAt) {
   const selected = { ...f, geometry, properties: { ...p, selectedIcon: TH.iconId(l, f) } };
   map.getSource('th-selected').setData({ type: 'FeatureCollection', features: [selected] });
   $('#poi').hidden = false;
+  focusCard('#p-name');
   document.body.classList.add('has-detail');
   $('#poi').scrollTop = 0;
 
@@ -977,8 +1130,9 @@ function openPark(f, photos, clickAt, at) {
     closePoi();
   });
 }
-function closePoi(hide = true) {
+function closePoi(hide = true, resetAddress = hide) {
   if (!state.poi) return;
+  const previousHash = `#obekt-${state.poi.l.id}-${state.poi.f.id}`;
   state.poi = null;
   const park = parkPopup;
   parkPopup = null;
@@ -990,7 +1144,7 @@ function closePoi(hide = true) {
     document.body.classList.remove('has-detail');
     markCurrent();
   }
-  if (location.hash.startsWith('#obekt-')) history.replaceState(null, '', '#stage');
+  if (resetAddress && location.hash === previousHash) clearObject();
 }
 $('#p-close').addEventListener('click', () => { selection++; flight.stop(); closePoi(); });
 
@@ -1039,6 +1193,7 @@ $('#q').addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.target.
 
 /* ---------- преходи между началната страница и картата ---------- */
 export function leaveMap() {
+  document.title = pageTitle;
   selection++;
   flight.stop();
   closePoi();
@@ -1054,9 +1209,20 @@ export async function openMap(hash, returning) {
   await mapReady;
   if (request !== selection || $('#stage').inert) return;
   const live = $('[data-transit="live"]');
-  if (transport) { if (live.checked) transport.toggleLive(live); }
+  if (transport) { if (live.checked && returning) transport.toggleLive(live); }
   else document.querySelectorAll('[data-transit]:checked').forEach(applyTransit);
-  if (returning && hash === '#stage') homeView();
+  if (hash === '#stage') {
+    markCurrent();
+    const hadCard = state.poi || state.selected >= 0;
+    flight.stop();
+    closePoi();
+    closeDetail();
+    document.title = pageTitle;
+    if (hadCard) showLayers.focus({ preventScroll: true });
+    if (returning) homeView();
+    return;
+  }
+  document.title = pageTitle;
   const view = readView(hash, REGION);
   if (view) {
     closePoi();
@@ -1072,9 +1238,11 @@ export async function openMap(hash, returning) {
   if (temple) return select(Number(temple[1]));
   if (scan) return flyToScan(scan[1]);
   if (poi && themes.byId[poi[1]]) return openPoi(themes.byId[poi[1]], { id: Number(poi[2]) });
+  invalidAddress();
 }
 
 mapReady.then(() => {
+  restoreLayers();
   const context = $('[data-layer="context"]');
   if (context.checked) loadToggle(context, () => loadCityContext(context)).then(applyLayerToggles);
   bindViewLink(map);

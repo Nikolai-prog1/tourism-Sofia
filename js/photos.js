@@ -1,5 +1,5 @@
-import { tr } from './i18n.js?v=57413ae8';
-import { readJSON } from './data.js?v=57413ae8';
+import { tr } from './i18n.js?v=0741d10f';
+import { readJSON } from './data.js?v=0741d10f';
 // Снимките са подбрани по обект. Вариантите на един и същ обект споделят снимката.
 export async function loadPlacePhotos(temples) {
   const entries = await readJSON('data/place_photos.json').catch(() => []);
@@ -36,7 +36,10 @@ export function setPhotoSource(img, photo, thumbnail = false) {
   img.referrerPolicy = 'no-referrer';
   img.style.objectPosition = photo.focus ?? '';
   img.decoding = 'async';
-  const sources = [...new Set([thumbnail && photo.thumbnail, photo.src, photo.original].filter(Boolean))];
+  const small = thumbnail && photo.src?.startsWith('data/photos/')
+    ? photo.src.replace('data/photos/', 'images/thumbs/').replace(/\.jpg$/, '.webp')
+    : thumbnail && photo.thumbnail;
+  const sources = [...new Set([small, photo.src, photo.original].filter(Boolean))];
   const loadNext = () => {
     if (!sources.length) return;
     img.addEventListener('error', loadNext, { once: true });

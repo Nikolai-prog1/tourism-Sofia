@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { phone } from './phone.js?v=57413ae8';
-import { pointAt, toGeo } from './vehicle-motion.js?v=57413ae8';
-import { destinationBoards, vehicleGeometry } from './vehicle-models.js?v=57413ae8';
+import { phone } from './phone.js?v=0741d10f';
+import { pointAt, toGeo } from './vehicle-motion.js?v=0741d10f';
+import { destinationBoards, vehicleGeometry } from './vehicle-models.js?v=0741d10f';
 
 export function createVehicles(map, scene, project, terrain) {
   const meshes = new Map();

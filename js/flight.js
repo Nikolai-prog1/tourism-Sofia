@@ -1,5 +1,5 @@
-import { fitView } from './details.js?v=57413ae8';
-import { metres } from './geom.js?v=57413ae8';
+import { fitView } from './details.js?v=0741d10f';
+import { metres } from './geom.js?v=0741d10f';
 
 const radians = Math.PI / 180;
 const ease = (t) => (1 - Math.cos(Math.PI * t)) / 2;
@@ -166,9 +166,11 @@ export function createFlight(map, terrain, { reduced, shown }) {
       return;
     }
     if (reduced()) {
+      map.jumpTo({ ...view, elevation: estimate });
+      clampAtGround();
       exact.then((height) => {
-        if (id !== request) return;
-        map.jumpTo({ ...view, elevation: height ?? estimate });
+        if (id !== request || height == null || height === estimate) return;
+        map.jumpTo({ ...view, elevation: height });
         clampAtGround();
       });
       return;
@@ -185,5 +187,5 @@ export function createFlight(map, terrain, { reduced, shown }) {
     exact.then(retarget);
   }
 
-  return { to, stop };
+  return { to, stop, active: () => Boolean(detachAnimation) };
 }

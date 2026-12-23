@@ -3,6 +3,15 @@
 // ги показва tests/english.test.mjs. Имената на улиците са на латиница по табелите.
 // След промяна: node scripts/build_en.mjs.
 export default {
+  'Опитай отново': 'Try again',
+  'Свързано с ЦГМ.': 'Connected to the Urban Mobility Centre.',
+  'Невалиден адрес на картата.': 'Invalid map link.',
+  'Част от 3D моделите не се заредиха.': 'Some 3D models failed to load.',
+  'Приближи': 'Zoom in',
+  'Отдалечи': 'Zoom out',
+  'Завърти картата или натисни за север': 'Drag to rotate map, click to reset north',
+  'Покажи или скрий източниците': 'Toggle attribution',
+  'Затвори прозореца': 'Close popup',
   // Страницата (index.html)
   'София в 3D · София Туризъм': 'Sofia in 3D · Sofia Tourism',
   'Разгледай София в 3D. Открий музеи, театри, паркове, исторически сгради и градски транспорт.': 'Explore Sofia in 3D. Discover museums, theatres, parks, historic buildings and public transport.',
@@ -112,7 +121,7 @@ export default {
   'r170, лиценз MIT': 'r170, MIT licence',
   'Шрифтове Prata и Manrope, SIL Open Font License 1.1': 'Prata and Manrope fonts, SIL Open Font License 1.1',
   'Поверителност': 'Privacy',
-  'Страницата не ползва бисквитки и не събира лични данни. OpenFreeMap доставя базовата карта, Mapterhorn доставя данните за релефа, Wikimedia Commons доставя снимките, а ЦГМ предоставя данни при включване на транспорта на живо. При външна заявка услугата вижда IP адреса на браузъра. Връзките към Visit Sofia, Уикипедия, Google Maps и OpenStreetMap водят навън при щракване.': 'This site uses no cookies and collects no personal data. OpenFreeMap delivers the base map, Mapterhorn delivers the terrain data, Wikimedia Commons delivers the photos, and the Sofia Urban Mobility Centre provides data when live transport is switched on. With each external request, the service sees the browser’s IP address. Links to Visit Sofia, Wikipedia, Google Maps and OpenStreetMap leave the site when clicked.',
+  'Страницата не ползва бисквитки и не събира лични данни. OpenFreeMap доставя базовата карта, Mapterhorn доставя данните за релефа, Wikimedia Commons доставя снимките, а ЦГМ предоставя данни за транспорта на живо, включен по подразбиране. Знаците и шрифтовете на картата идват от maputnik.github.io и orangemug.github.io. При външна заявка услугата вижда IP адреса на браузъра. Връзките към Visit Sofia, Уикипедия, Google Maps и OpenStreetMap водят навън при щракване.': 'This site uses no cookies and collects no personal data. OpenFreeMap delivers the base map, Mapterhorn delivers the terrain data, Wikimedia Commons delivers the photos, and the Sofia Urban Mobility Centre provides live transport data by default. Map icons and fonts come from maputnik.github.io and orangemug.github.io. With each external request, the service sees the browser’s IP address. Links to Visit Sofia, Wikipedia, Google Maps and OpenStreetMap leave the site when clicked.',
   'За търсенето и интерактивната карта е нужен JavaScript.': 'Search and the interactive map need JavaScript.',
 
   // Текстове от модулите (tr)
