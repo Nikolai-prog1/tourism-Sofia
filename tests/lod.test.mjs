@@ -151,3 +151,17 @@ test('при грешка в нишката моделът се показва �
   assert.equal(lod.update(matrix(600), 400), true);
   assert.equal(drawn().length, 2);
 });
+
+test('далечният вариант се освобождава при приближаване и се изгражда отново', async () => {
+  let jobs = 0;
+  const { lod, matrix, drawn, ball } = scene({ run: async job => { jobs++; return makeVariant(job); } });
+  for (let i = 1; i <= 2; i++) {
+    lod.update(matrix(600), 400);
+    await settle();
+    lod.update(matrix(600), 400);
+    assert.equal(jobs, i);
+    assert.equal(drawn().length, 1);
+    lod.update(matrix(30), 400);
+    assert.ok(drawn().includes(ball));
+  }
+});

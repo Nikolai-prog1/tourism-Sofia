@@ -36,7 +36,10 @@ export function setPhotoSource(img, photo, thumbnail = false) {
   img.referrerPolicy = 'no-referrer';
   img.style.objectPosition = photo.focus ?? '';
   img.decoding = 'async';
-  const sources = [...new Set([thumbnail && photo.thumbnail, photo.src, photo.original].filter(Boolean))];
+  const small = thumbnail && photo.src?.startsWith('data/photos/')
+    ? photo.src.replace('data/photos/', 'images/thumbs/').replace(/\.jpg$/, '.webp')
+    : thumbnail && photo.thumbnail;
+  const sources = [...new Set([small, photo.src, photo.original].filter(Boolean))];
   const loadNext = () => {
     if (!sources.length) return;
     img.addEventListener('error', loadNext, { once: true });

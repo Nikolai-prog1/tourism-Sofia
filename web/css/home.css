@@ -124,7 +124,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .lang { margin-left: 2px; }
   .nav .btn { padding-inline: 14px; gap: 7px; }
   .nav .iconbtn { border-color: transparent; }
-  .hero { background-image: linear-gradient(#fff0dd 0%, #fff0dd00 24%), url("../images/sofia.webp"); background-size: 100% 53vw, auto 53vw; background-position: right bottom; background-color: #fff0dd; }
+  .hero { background-image: linear-gradient(#fff0dd 0%, #fff0dd00 24%), url("../images/sofia-mobile.webp"); background-size: 100% 53vw, auto 53vw; background-position: right bottom; background-color: #fff0dd; }
   .hero .container { min-height: auto; padding-block: 30px calc(53vw + 10px); }
   .intro__body { width: 100%; text-align: center; }
   .intro h1 { font-size: clamp(34px,10.1vw,56px); margin-inline: auto; }

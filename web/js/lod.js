@@ -147,6 +147,13 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
     if (far) model.add(far);
     const appeared = entry.level === null;
     Object.assign(entry, { level, far });
+    // Пълният модел е източник за нови варианти. Пазим и съседите за плавна смяна на мащаба.
+    for (const old of entry.ready) {
+      if (!old || Math.abs(old - level) <= 1) continue;
+      entry.ready.delete(old);
+      delete entry.merged[old];
+      for (const part of entry.parts) delete part.levels[old];
+    }
     return appeared;
   }
 

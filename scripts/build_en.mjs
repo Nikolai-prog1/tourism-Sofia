@@ -31,6 +31,7 @@ export function english(html, words) {
     return translate(part);
   }).join('')
     .replace('<html lang="bg">', '<html lang="en">')
+    .replace(/((?:rel="canonical" href|property="og:url" content)="[^"]+\/)"/g, '$1en.html"')
     .replace(SWITCH, TO_BULGARIAN);
   return { page, missing: [...missing] };
 }

@@ -1,6 +1,7 @@
 import { tr } from './i18n.js';
-import { once } from './data.js';
-import { getThemes, loadIndex, photoOf } from './catalog.js';
+import { once, readJSON } from './data.js';
+import { photoGallery } from './photos.js';
+import { getThemes, getPhotos, loadIndex, photoOf } from './catalog.js';
 import { createFinder } from './finder.js';
 import { createObjLists } from './objlist.js';
 import { norm } from './layers.js';
@@ -74,7 +75,11 @@ function screen(home) {
   clearSearch();
   input.value = '';
   window.scrollTo(0, 0);
-  (home ? $('.wordmark') : stage).focus({ preventScroll: true });
+  $('.start-error').hidden = true;
+  requestAnimationFrame(() => {
+    if (home === isOpen() && (document.activeElement === document.body || document.activeElement.closest('[hidden], [inert]')))
+      (home ? $('.wordmark') : stage).focus({ preventScroll: true });
+  });
 }
 
 function message(box, text) {
@@ -105,12 +110,13 @@ const loadMap = once(async () => {
   });
   mapPage = await import('./main.js');
   setupPanel();
+  for (const id of ['map-home', 'map-search', 'show-layers']) $('#' + id).disabled = false;
   return mapPage;
 });
 
 async function enter(hash, push = true) {
   if (push) history.pushState(null, '', hash);
-  const returning = Boolean(mapPage);
+  const returning = isOpen() && Boolean(mapPage);
   screen(false);
   try {
     const page = await loadMap();
@@ -119,9 +125,47 @@ async function enter(hash, push = true) {
     }
   } catch (error) {
     console.error(error);
-    $('.map-wait').classList.add('is-error');
-    $('.map-wait').textContent = tr('Картата не се зареди. Провери връзката и поддръжката на WebGL в браузъра.');
+    if (isOpen() || hash !== location.hash) return;
+    $('.start-error').hidden = false;
+    $('.start-error button').focus();
+    showDescription(hash).catch(console.warn);
   }
+}
+
+// Описанията от каталога са достъпни и при отказ на WebGL.
+async function showDescription(hash) {
+  const box = $('#offline-card');
+  box.replaceChildren();
+  const temple = hash.match(/^#hram-(\d+)$/);
+  const poi = hash.match(/^#obekt-([a-z_]+)-(\d+)$/);
+  let item;
+  if (temple) {
+    const id = Number(temple[1]);
+    const match = (await loadIndex()).temples.find(t => t.id === id);
+    if (match) item = (await readJSON(`data/temples/${match.faith}.json`)).find(t => t.id === id);
+  } else if (poi) {
+    const layer = (await getThemes()).byId[poi[1]];
+    if (layer) item = (await layer.load()).features.find(f => f.id === Number(poi[2]))?.properties;
+  }
+  if (!item || hash !== location.hash) return;
+  box.replaceChildren();
+  for (const value of [item.name, item.address, item.description, item.history]) {
+    if (!value) continue;
+    const line = document.createElement(box.childElementCount ? 'p' : 'h2');
+    line.textContent = value;
+    box.append(line);
+  }
+  for (const href of [item.url, item.website]) {
+    if (!/^https?:\/\//i.test(href)) continue;
+    const link = document.createElement('a');
+    link.href = link.textContent = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    box.append(link);
+  }
+  await getPhotos();
+  const photo = photoOf(temple ? 't:' + temple[1] : poi[1] + ':' + poi[2]);
+  if (photo && hash === location.hash) box.append(photoGallery([photo], item.name));
 }
 
 function home() {
@@ -141,10 +185,15 @@ function setupLayerSheet(layers, open, close) {
   close.before(fold);
 
   const lowered = () => layers.classList.contains('is-lowered');
+  let savedScroll = 0;
   function setLowered(value) {
+    // При завъртане браузърът може да превърти скрития списък до дръжката.
+    const wasLowered = lowered();
+    if (value && !wasLowered) savedScroll = layers.scrollTop;
     // При плъзгане от търсачката прибираме и екранната клавиатура.
     if (value && layers.contains(document.activeElement)) fold.focus({ preventScroll: true });
     layers.classList.toggle('is-lowered', value);
+    if (!value && wasLowered && !layers.hidden) layers.scrollTop = savedScroll;
     fold.setAttribute('aria-expanded', String(!value));
     fold.setAttribute('aria-label', value ? tr('Разгъни слоевете') : tr('Смъкни слоевете'));
     if (!layers.hidden) open.setAttribute('aria-expanded', String(!value));
@@ -278,9 +327,13 @@ function startHome() {
     enter('#stage');
   }));
   // Другият език отваря същото място: избраният обект или изглед е в адреса.
-  $('.lang').addEventListener('click', (event) => { event.currentTarget.hash = location.hash; });
+  $('.lang').addEventListener('click', (event) => {
+    const link = event.currentTarget;
+    link.hash = location.hash;
+    if (!isOpen()) mapPage?.switchLanguage(link);
+  });
   function navigate() {
-    if (/^#(hram-|sken-|obekt-|view=|stage$)/.test(location.hash)) enter(location.hash, false);
+    if (location.hash) enter(location.hash, false);
     else if (!isOpen()) home();
   }
   window.addEventListener('popstate', navigate);

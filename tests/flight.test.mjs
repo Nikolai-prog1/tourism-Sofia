@@ -141,3 +141,10 @@ test('спрян полет не тръгва, когато картата се 
   await new Promise((resolve) => setTimeout(resolve));
   assert.equal(map.jumps.length, 0);
 });
+
+test('при намалено движение камерата не чака липсващ релеф', () => {
+  const map = fakeMap();
+  const flight = createFlight(map, { groundAt: () => new Promise(() => {}) }, { reduced: () => true });
+  flight.to({ center: [23.27, 42.64], zoom: 17, pitch: 50, bearing: 0 });
+  assert.deepEqual(map.jumps, [[23.27, 42.64]]);
+});

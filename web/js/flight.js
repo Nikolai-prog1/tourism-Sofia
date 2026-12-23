@@ -166,9 +166,11 @@ export function createFlight(map, terrain, { reduced, shown }) {
       return;
     }
     if (reduced()) {
+      map.jumpTo({ ...view, elevation: estimate });
+      clampAtGround();
       exact.then((height) => {
-        if (id !== request) return;
-        map.jumpTo({ ...view, elevation: height ?? estimate });
+        if (id !== request || height == null || height === estimate) return;
+        map.jumpTo({ ...view, elevation: height });
         clampAtGround();
       });
       return;
@@ -185,5 +187,5 @@ export function createFlight(map, terrain, { reduced, shown }) {
     exact.then(retarget);
   }
 
-  return { to, stop };
+  return { to, stop, active: () => Boolean(detachAnimation) };
 }
