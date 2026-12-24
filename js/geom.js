@@ -1,7 +1,7 @@
 // Обща геометрия: проекция lon/lat → метри и четене на CSS токени.
 
 /** Една и съща проекция и мерна единица за базовата карта и three.js сцената. */
-import { locale, tr } from './i18n.js?v=0741d10f';
+import { locale, tr } from './i18n.js?v=12f02bcc';
 
 export function makeProjector(originLon, originLat) {
   const mercator = window.maplibregl.MercatorCoordinate;
