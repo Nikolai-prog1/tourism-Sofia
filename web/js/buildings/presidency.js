@@ -1,17 +1,26 @@
 // Източното крило на южната сграда на Ларгото. Планът оставя двора на Ротондата отворен.
+//
+// Височините са измерени с общо решение за седем снимки от Commons заедно с хотел „Балкан“. Нулата е
+// тротоарът при хотела: гранит до 8,2 м, среден корниз на 21 м, стреха на 29,2 м, връх на фронтона
+// на 32,1 м и кула до 33,8 м. Към портика тротоарът слиза с 1,2 м, а теренът на картата е равен,
+// затова цокълът там е по-нисък от истинския. По преценка са котите към двора.
+// Колонадата на портика към Ларгото още не е моделирана.
 import * as THREE from 'three';
 import { Parts, band, bays, inscription, localPlan, outline, spread, window } from './kit.js';
 import { arcBand, archPoints } from './nevsky-domes.js';
 import { flag, masonry, pane } from './party-house-parts.js';
 
 const AXIS = -12.8;
-const BASE = 7.24;
-const ORDER = 17.48;
-const EAVE = 24.9;
-const TOWER = 27.1;
+const BASE = 8.2;
+const ORDER = 20.83;
+const EAVE = 29;
+const TOWER = 33.6;
+const RIDGE = 31.15;
+const PEDIMENT = 32.1;
 const RECESS = 2.2;
-const TOWER_PLAN = [[-12.55, 16.25], [9.13, 12.26], [11.14, 12.28], [11.01, 21.20],
-  [9.01, 21.20], [8.96, 25.75], [3.91, 25.69], [3.86, 28.19], [-12.55, 27.99]];
+// Кулата на ъгъла към пл. „Атанас Буров“. Блокът пред нея и портикът са до стрехата на крилата.
+const TOWER_PLAN = [[2.55, 12.15], [11.153, 12.283], [11.028, 21.216], [2.55, 21.127], [2.55, 12.15]];
+const PORTICO = { west: -12.55, east: 3.88, front: 28.1 };
 
 export const view = { bearing: 237, pitch: 53, maxZoom: 18.45 };
 
@@ -47,7 +56,8 @@ function corners(ring) {
 const roofBox = new THREE.BoxGeometry(1, 1, 1);
 const vertex = (x, y, z = EAVE) => new THREE.Vector3(x, y, z);
 
-function roofSlope(P, eaveA, eaveB, ridgeA, ridgeB) {
+/** Скат с фалцове и капандури. При valley долният край след eaveB върви по улама до ridgeB. */
+function roofSlope(P, eaveA, eaveB, ridgeA, ridgeB, valley = false) {
   const normal = new THREE.Vector3().subVectors(eaveB, eaveA)
     .cross(new THREE.Vector3().subVectors(ridgeA, eaveA)).normalize();
   const points = normal.z > 0 ? [eaveA, eaveB, ridgeB] : [eaveA, ridgeB, eaveB];
@@ -64,12 +74,13 @@ function roofSlope(P, eaveA, eaveB, ridgeA, ridgeB) {
   const a = u.dot(ridgeA) - u.dot(eaveA);
   const b = u.dot(ridgeB) - u.dot(eaveA);
   let i = 0;
-  for (let s = Math.max(a, 0) + 0.62; s < Math.min(b, length) - 0.40; s += 1.15, i++) {
-    const low = eaveA.clone().lerp(eaveB, s / length);
+  for (let s = Math.max(a, 0) + 0.62; s < (valley ? b : Math.min(b, length)) - 0.40; s += 1.15, i++) {
+    const low = s < length ? eaveA.clone().lerp(eaveB, s / length) : eaveB.clone().lerp(ridgeB, (s - length) / (b - length));
     const high = ridgeA.clone().lerp(ridgeB, (s - a) / (b - a));
     P.rod('seam', low.addScaledVector(normal, 0.018).toArray(), high.addScaledVector(normal, 0.018).toArray(), 0.022);
-    if (i % 3 !== 2) continue;
+    if (valley || i % 3 !== 2) continue;
     const at = low.clone().lerp(high, 0.42);
+    if (at.y > 17 && at.x > PORTICO.west - 0.8) continue; // под покрива на портика
     for (const [mat, size, offset] of [['seam', [1.32, 1.08, 0.13], 0.06], ['glass', [1.10, 0.86, 0.08], 0.14]]) {
       const m = new THREE.Matrix4().makeBasis(u, v, normal).setPosition(at.clone().addScaledVector(normal, offset));
       P.add(mat, roofBox, m.scale(new THREE.Vector3(...size)));
@@ -81,17 +92,25 @@ function roofs(P) {
   // Двете крила имат общо било при завоя и открита улама откъм двора.
   const nw = vertex(-100.9, 25.75), ne = vertex(9.03, 26.13), se = vertex(9.30, -42.22);
   const sw = vertex(-9.85, -42.21), court = vertex(-10.02, 7.78), west = vertex(-100.5, 6.46);
-  const r1 = vertex(-96.4, 16.20, 27.85), r2 = vertex(-0.2, 16.84, 27.85), r3 = vertex(-0.18, -38.45, 28.12);
+  const r1 = vertex(-96.4, 16.20, RIDGE), r2 = vertex(-0.2, 16.84, RIDGE), r3 = vertex(-0.18, -38.45, RIDGE + 0.2);
   for (const [a, b, c, d] of [
     [nw, ne, r1, r2], [ne, se, r2, r3], [se, sw, r3, r3],
     [sw, court, r3, r2], [court, west, r2, r1], [west, nw, r1, r1],
   ]) roofSlope(P, a, b, c, d);
   for (const [a, b] of [[r1, r2], [r2, r3]]) P.rod('seam', a.toArray(), b.toArray(), 0.06);
   P.hip('roof', 5.93, -44.62, EAVE, 28.4, 4.65, 1.2, 25.0, 0.1, -0.07);
-  P.hip('copper', 0.50, 20.88, TOWER + 0.19, 17.25, 12.9, 0.92, 12.8, 7.25);
+  P.hip('copper', 6.82, 16.74, TOWER + 0.19, 10.2, 10.5, 0.92, 5.2, 5.4);
+  // Двускатният покрив на портика слиза от върха на фронтона до билото на крилото.
+  const mid = (PORTICO.west + PORTICO.east) / 2, front = PORTICO.front + 0.8;
+  const apex = vertex(mid, front, PEDIMENT), back = vertex(mid, 16.82, RIDGE + 0.02);
+  for (const x of [PORTICO.west - 0.82, PORTICO.east + 0.82]) {
+    const valley = vertex(x, 25.25, EAVE + 0.21); // тук скатът на крилото стига стрехата на портика
+    roofSlope(P, vertex(x, front, EAVE + 0.18), valley, apex, back, true);
+    P.rod('seam', valley.toArray(), back.toArray(), 0.05);
+  }
   for (const [x, y] of [[-90, 16.2], [-64, 16.36], [-29.8, 16.65], [-1.4, -26.15], [1.35, 4.35]]) {
-    P.box('limestone', x, y, 27.41, 1.35, 0.87, 0.93);
-    P.box('seam', x, y, 28.34, 1.47, 1.00, 0.11);
+    P.box('limestone', x, y, RIDGE - 0.44, 1.35, 0.87, 0.93);
+    P.box('seam', x, y, RIDGE + 0.49, 1.47, 1.00, 0.11);
   }
 }
 
@@ -100,6 +119,7 @@ function shell(P, plan, podium) {
   P.prism('limestone', plan, BASE, EAVE - BASE);
   P.prism('limestone', [TOWER_PLAN], EAVE, TOWER - EAVE);
   P.prism('copper', [TOWER_PLAN], TOWER, 0.21);
+  for (const f of outline(P, TOWER_PLAN)) cornice(f, TOWER, true);
   roofs(P);
 }
 
@@ -136,39 +156,52 @@ function pilaster(f, u, z, h) {
   for (const at of [u - 0.30, u + 0.30]) f.shape('trim', volute, at, 0.55, z + h - 0.40, [0.14, 0.085, 0.16]);
 }
 
+/** Фронтонът на портика: стената до върха и наклоненият корниз. */
+function pediment(f) {
+  const mid = f.length / 2, over = 0.81, lip = EAVE + 0.18;
+  const rake = (drop) => [[-over, lip - drop], [mid, PEDIMENT - drop], [f.length + over, lip - drop]];
+  const strip = (mat, drop, h, o, depth) => f.panel(mat, [...rake(drop), ...rake(drop + h).reverse()], o, depth);
+  f.panel('limestone', [[0, EAVE - 0.05], [f.length, EAVE - 0.05], [mid, PEDIMENT - 0.3]], -0.3, 0.3);
+  strip('trim', 0.02, 0.21, 0, over);
+  strip('shade', 0.23, 0.17, 0, 0.70);
+  strip('trim', 0.86, 0.18, 0, 0.30);
+  for (const t of spread(0.05, 0.95, 20)) f.box('trim', t * f.length, 0.33, lip - 0.86 + (1 - Math.abs(2 * t - 1)) * (PEDIMENT - lip), 0.30, 0.53, 0.46);
+}
+
 function upperFacade(f, positions, kind) {
   const street = kind === 'street';
   band(f, 'shade', BASE, 0.29, 0.41);
   band(f, 'trim', BASE + 0.29, 0.11, 0.48);
   band(f, 'shade', ORDER - 0.37, 0.37, 0.33);
   band(f, 'trim', ORDER, 0.15, 0.53);
-  cornice(f, EAVE, street || kind === 'court');
+  if (kind === 'gable') pediment(f);
+  else cornice(f, EAVE, street || kind === 'court');
 
   const step = positions[1] - positions[0];
   for (const u of positions) {
-    pane(f, u, 7.94, 1.32, 2.42, { top: 'cornice', frame: 'shade' });
-    f.box('trim', u, 0.095, 7.55, 1.39, 0.18, 0.38);
+    pane(f, u, 9.37, 1.32, 2.34, { top: 'cornice', frame: 'shade' });
+    f.box('trim', u, 0.095, 8.90, 1.39, 0.18, 0.46);
     if (street) {
-      f.shape('shade', disk, u, 0.196, 7.74, [0.12, 0.045, 0.11]);
-      for (const sign of [-1, 1]) f.shape('shade', volute, u + sign * 0.34, 0.19, 7.74, [0.15, 0.035, 0.082]);
+      f.shape('shade', disk, u, 0.196, 9.13, [0.12, 0.045, 0.11]);
+      for (const sign of [-1, 1]) f.shape('shade', volute, u + sign * 0.34, 0.19, 9.13, [0.15, 0.035, 0.082]);
     }
-    pane(f, u, 11.50, 1.27, 1.85);
-    pane(f, u, 14.54, 1.28, 1.75);
+    pane(f, u, 13.72, 1.27, 1.89);
+    pane(f, u, 17.42, 1.28, 1.93);
     if (street) {
-      f.box('shade', u, 0.04, 17.68, 1.63, 0.08, 5.84);
-      pane(f, u, 17.94, 1.20, 1.56, { o: 0.084 });
-      pane(f, u, 21.29, 1.20, 1.60, { o: 0.084 });
-      f.box('trim', u, 0.14, 19.80, 1.49, 0.21, 1.08);
-      f.shape('shade', disk, u, 0.27, 20.35, [0.22, 0.08, 0.22]);
-      if (u + step / 2 < f.length - 0.38) pilaster(f, u + step / 2, 17.63, 6.03);
+      f.box('shade', u, 0.04, ORDER + 0.20, 1.63, 0.08, EAVE - ORDER - 1.58);
+      pane(f, u, 21.26, 1.20, 1.45, { o: 0.084 });
+      pane(f, u, 24.32, 1.20, 1.54, { o: 0.084 });
+      f.box('trim', u, 0.14, 22.96, 1.49, 0.21, 1.02);
+      f.shape('shade', disk, u, 0.27, 23.47, [0.22, 0.08, 0.22]);
+      if (u + step / 2 < f.length - 0.38) pilaster(f, u + step / 2, ORDER + 0.15, EAVE - ORDER - 1.39);
     } else if (kind === 'court') {
-      f.archFrame('trim', u, 17.86, 1.91, 5.40, 0.18, 0.12, 0.20);
-      f.arch('shade', u, 17.86, 1.91, 5.40, 0.035, 0.095);
-      pane(f, u, 18.12, 1.21, 1.79, { o: 0.13 });
-      pane(f, u, 20.73, 1.22, 1.77, { o: 0.13, top: 'arch' });
+      f.archFrame('trim', u, 21.21, 1.91, 6.15, 0.18, 0.12, 0.20);
+      f.arch('shade', u, 21.21, 1.91, 6.15, 0.035, 0.095);
+      pane(f, u, 21.47, 1.21, 1.75, { o: 0.13 });
+      pane(f, u, 24.32, 1.22, 2.0, { o: 0.13, top: 'arch' });
     } else {
-      pane(f, u, 18.12, 1.16, 1.91);
-      pane(f, u, 21.51, 1.14, 1.78);
+      pane(f, u, 21.32, 1.16, 1.55);
+      pane(f, u, 24.32, 1.14, 1.60);
     }
   }
 }
@@ -192,8 +225,8 @@ function ordinaryPodium(f, positions) {
   rustication(f);
   band(f, 'jamb', 0, 0.39, 0.25);
   for (const u of positions) {
-    basementWindow(f, u, 0.95, 1.07);
-    basementWindow(f, u, 4.12, 1.12);
+    basementWindow(f, u, 1.10, 1.07);
+    basementWindow(f, u, 4.85, 1.12);
   }
 }
 
@@ -221,8 +254,8 @@ function podiumArcade(f, portals, windows) {
     }
   }
   for (const u of windows) {
-    basementWindow(f, u, 1.20, 1.04);
-    basementWindow(f, u, 4.01, 1.11);
+    basementWindow(f, u, 1.35, 1.04);
+    basementWindow(f, u, 4.95, 1.11);
   }
 }
 
@@ -282,7 +315,7 @@ function ceremony(f, portals) {
     } else {
       portalGlazing(f, portal, -0.58, i === 2);
     }
-    if (i > 0) rosette(f, 'jamb', (u + portals[i - 1].u) / 2, 5.81, 0.39, 0.19);
+    if (i > 0) rosette(f, 'jamb', (u + portals[i - 1].u) / 2, 6.75, 0.39, 0.19);
   });
 
   const { u, spring } = portals[2];
@@ -309,14 +342,16 @@ function ceremony(f, portals) {
 function cornerFacade(f) {
   const mid = f.length / 2;
   ordinaryPodium(f, []);
-  for (const z of [1.01, 5.85]) {
+  for (const z of [1.01, 6.85]) {
     f.archFrame('jamb', mid, z, 1.40, 2.77, 0.22, 0.13, 0.22);
     f.arch('glass', mid, z, 1.40, 2.77, 0.17, 0.05);
     f.box('trim', mid, 0.27, z, 0.10, 0.12, 2.49);
   }
-  for (const z of [10.24, 13.53, 16.82, 20.11]) pane(f, mid, z, 1.69, 1.72, { frame: 'shade' });
-  for (const u of spread(mid - 0.84, mid + 0.84, 3)) window(f, u, 23.34, 0.59, 1.58, { top: 'arch', sill: false, frame: 'shade' });
-  cornice(f, TOWER, true);
+  for (const z of [11.11, 15.42, 19.10, 22.68]) pane(f, mid, z, 1.69, 2.38, { frame: 'shade' });
+  for (const u of spread(mid - 0.84, mid + 0.84, 3)) {
+    window(f, u, 26.06, 0.59, 2.02, { top: 'arch', sill: false, frame: 'shade' });
+    f.box('opening', u, 0.01, 29.60, 0.24, 0.05, 1.20);
+  }
 }
 
 export function build(footprint) {
@@ -342,15 +377,21 @@ export function build(footprint) {
       decorate = ceremony(f, portals);
       upperFacade(f, positions, 'street');
     } else if (f === north) {
-      const arches = bays(f.length, 5.92, 3.08).map((u) => ({ u, r: 1.78, spring: 3.50 }));
+      const arches = bays(f.length, 5.92, 3.08).map((u) => ({ u, r: 1.78, spring: 3.87 }));
       podiumArcade(f, arches, []);
       for (const { u, r, spring } of arches) f.arch('opening', u, 0.18, r * 2, spring + r - 0.18, -1.70, 0.095);
       upperFacade(f, positions, 'street');
     } else {
       const courtyard = (f.n[1] < -0.9 && f.mid[1] > 5 && f.mid[0] < -10)
         || (f.n[0] < -0.9 && Math.abs(f.mid[0] + 10) < 1.55 && f.mid[1] < 8);
-      if (f.n[0] > 0.8 && f.mid[0] > 10 && f.mid[1] > 13 && f.mid[1] < 22) {
+      const tower = f.mid[0] > 9.5 && f.mid[1] > 12 && f.mid[1] < 22;
+      if (tower && f.n[0] > 0.8) {
         cornerFacade(f);
+      } else if (tower) {
+        ordinaryPodium(f, []); // късите страни на кулата са гладки до нейния корниз
+      } else if (f.n[1] > 0.9 && f.mid[1] > 27) {
+        ordinaryPodium(f, positions);
+        upperFacade(f, positions, 'gable');
       } else {
         ordinaryPodium(f, positions);
         upperFacade(f, positions, courtyard ? 'court' : 'side');
