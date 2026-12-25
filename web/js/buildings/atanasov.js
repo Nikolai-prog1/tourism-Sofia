@@ -1,0 +1,37 @@
+// Паметник на Джон Атанасов пред Телефонната палата (2003). Стои с гръб към фасадата на „Гурко“, на около
+// 4 м от нея (OSM). Общата височина около 5 м е оценена по прозорците на сградата зад него.
+import * as THREE from 'three';
+import { Parts } from './kit.js';
+import { casting } from './casting.js';
+import { lettering } from './clay/ornament.js';
+
+const FACE = 39;
+const TOP = 0.68;
+
+export const view = { bearing: 240, pitch: 32, zoom: 19.8 };
+
+const palette = { stone: { color: '#d3cabb', roughness: 0.75 }, joint: { color: '#a0978a', roughness: 0.9 } };
+
+const bronze = casting(new URL('./clay/atanasov.js', import.meta.url));
+export const { prepare } = bronze;
+
+export function build() {
+  const group = new THREE.Group(), body = new THREE.Group();
+  body.rotation.z = -THREE.MathUtils.degToRad(FACE);
+  group.add(body);
+  const P = new Parts(palette);
+  for (const [z, w, d, h] of [[0, 2.36, 1.75, 0.2], [0.2, 2.18, 1.5, 0.22], [0.42, 1.66, 1.02, 0.26]]) {
+    P.box('stone', 0, 0, z, w, d, h - 0.035);
+    P.box('stone', 0, 0, z + h - 0.035, w + 0.05, d + 0.05, 0.035);
+    P.box('joint', 0.21, 0, z + 0.004, 0.01, d + 0.054, h - 0.002);
+  }
+  body.add(P.build());
+  const figure = bronze.mesh('figure');
+  figure.position.z = TOP;
+  body.add(figure);
+  // Надписът е на български на левия и на английски на десния стълб (за зрителя).
+  const text = { color: '#8b8f90', font: 'bold {}px Arial, sans-serif', lift: 0.012 };
+  lettering(body, [{ text: 'ДЖОН', size: 0.27, align: 'left' }, { text: 'АТАНАСОВ', size: 0.27, align: 'left' }, { text: '1903 · 1995', size: 0.25, align: 'left' }], new THREE.Matrix4().makeTranslation(0.318, 0.242, TOP + 1.84), 0.46, 0.27, text);
+  lettering(body, [{ text: 'JOHN', size: 0.4, align: 'left' }, { text: 'ATANASOFF', size: 0.4, align: 'left' }], new THREE.Matrix4().makeTranslation(-0.318, 0.242, TOP + 1.88), 0.48, 0.18, text);
+  return group;
+}

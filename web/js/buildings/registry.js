@@ -5,7 +5,10 @@
 //     footprint = { at: [lon, lat], rings: [[[lon, lat], ...], ...] | null, height }
 //     project([lon, lat]) → [x, y] в метри; +X е изток, +Y е север, +Z е нагоре.
 //     Ако сградата е извън кадастъра, rings е null, а at е точката от слоя.
-//   view (по избор) = { bearing, pitch, maxZoom } за приближаването при избор на обекта.
+//   view (по избор) = { bearing, pitch, maxZoom } за приближаването при избор на обекта;
+//     без контур (паметниците) мащабът е zoom.
+//   prepare(options) → Promise (по избор): скулптурата се моделира в отделна нишка преди build (casting.js,
+//     формата е в clay/). landmarks.js и main.js го чакат, без да спират картата.
 //
 // Повечето сгради са build = building(AXIS, palette, draw) от kit.js, а моделите по снимки са photoModel.
 // tests/buildings.test.mjs строи всеки модел и проверява, че стои върху контура си.
@@ -45,5 +48,19 @@ export const detailed = {
   'arhitektura:6': () => import('./mineral-bath.js'), // Минерална баня, Регионален исторически музей
   'arhitektura:21': () => import('./opera.js'), // Софийска опера и балет
   'arhitektura:2': () => import('./buyuk-mosque.js'), // Буюк джамия, НАИМ (и 'muzei:14')
+  'pametnici:0': () => import('./battenberg.js'), // Гробницата на Батенберг
+  'pametnici:1': () => import('./evlogi.js'), // Евлоги и Христо Георгиеви
+  'pametnici:3': () => import('./slaveykovi.js'), // Петко и Пенчо Славейкови
+  'pametnici:4': () => import('./doctors.js'), // Докторският паметник
+  'pametnici:5': () => import('./evtimiy.js'), // Патриарх Евтимий
+  'pametnici:6': () => import('./kliment.js'), // Св. Климент Охридски
+  'pametnici:7': () => import('./kiril.js'), // Св. св. Кирил и Методий
+  'pametnici:8': () => import('./letets.js'), // На българския летец
+  'pametnici:9': () => import('./opalchenets.js'), // Паметник на българския опълченец
+  'pametnici:10': () => import('./tsar.js'), // Цар Освободител
+  'pametnici:11': () => import('./soldier.js'), // Незнайният воин и лъвът
+  'pametnici:12': () => import('./levski.js'), // Васил Левски
   'pametnici:14': () => import('./sofia-statue.js'), // Статуята на Св. София
+  'pametnici:16': () => import('./atanasov.js'), // Джон Атанасов
+  'pametnici:17': () => import('./vazov.js'), // Иван Вазов
 };

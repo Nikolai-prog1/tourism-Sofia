@@ -15,6 +15,9 @@ export const ALWAYS_KEYS = new Set([
   'galerii:5', 'galerii:6', // „Квадрат 500“ и „Двореца“
   'muzei:2', 'muzei:16', // Боянската църква и НИМ
   'arheologia:7', // Ротондата „Св. Георги“
+  'pametnici:0', 'muzei:0', // Гробницата на Батенберг
+  'pametnici:1', // Евлоги и Христо Георгиеви пред Университета
+  'pametnici:7', // Св. св. Кирил и Методий пред Националната библиотека
 ]);
 // В тези слоеве останалите обекти са само точки с изскачащ прозорец.
 const POINTS_ONLY = new Set(['muzei', 'galerii', 'teatri', 'varhove', 'hizhi']);
@@ -206,7 +209,7 @@ export function createPlaces(themes, project, customModel) {
     const place = placeOf(atlas, layer, f);
     // При маршрутите решението следва мястото на спирката.
     const photoOnly = place.keys.some((k) =>
-      PHOTO_ONLY.has(k) || (k.startsWith('pametnici:') && k !== 'pametnici:14'));
+      PHOTO_ONLY.has(k) || (k.startsWith('pametnici:') && place.model?.kind !== 'detailed'));
     const { ref, footprint } = place;
     const id = footprint ? `ref:${ref}` : place.key;
     const kind = layer.style?.icon;
@@ -220,6 +223,7 @@ export function createPlaces(themes, project, customModel) {
     if (!buildings.has(id)) {
       const special = place.model?.kind === 'national-theatre' && footprint
         ? buildNationalTheatre(footprint, project) : customModel(layer, f, atlas, footprint);
+      if (special === false) return; // още се подготвя: main.js добавя записа пак, щом е готов
       const model = special ?? (footprint || designs[kind]
         ? buildingModel(kind, footprint, project) : smallModel(kind, layer.group.hex));
       model.position.set(...project(footprint?.at ?? f.geometry.coordinates), 0);

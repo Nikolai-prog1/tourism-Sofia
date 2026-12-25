@@ -16,17 +16,17 @@ const noop = new Proxy(function () {}, {
 });
 globalThis.document ??= { documentElement: {}, createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => noop }) };
 
+const THREE = await import('three');
 const { loadThemes } = await import('../web/js/layers.js');
 const { createPlaces } = await import('../web/js/places.js');
 const { metresFrom } = await import('../web/js/frame.js');
 const themes = await loadThemes();
 const atlas = read('data/city/manifest.json');
 
-test('избраните обекти със снимки и спирките им остават без 3D модел', () => {
+test('избраните обекти със снимки остават без 3D модел', () => {
   const modelSet = createPlaces(themes, metresFrom([23.3225, 42.6965]), () => null);
   for (const [layerId, ids] of [
     ['arheologia', [1, 2, 3]],
-    ['pametnici', [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 17]],
   ]) {
     const layer = themes.byId[layerId];
     const { features } = read(`data/layers/${layer.file}`);
@@ -35,8 +35,18 @@ test('избраните обекти със снимки и спирките и
       assert.equal(modelSet.modelOf(`${layerId}:${id}`), null);
     }
   }
+});
+
+test('паметникът влиза, щом скулптурата му е готова, и преди това не остава записан', () => {
+  let ready = false;
+  const modelSet = createPlaces(themes, metresFrom([23.3225, 42.6965]), () => ready && new THREE.Group());
   const layer = themes.byId.pametnici;
-  const statue = read(`data/layers/${layer.file}`).features.find((feature) => feature.id === 14);
-  modelSet.addRecord(layer, statue, atlas);
-  assert.ok(modelSet.modelOf('pametnici:14'));
+  const { features } = read(`data/layers/${layer.file}`);
+  modelSet.addLayer({ ...layer, data: { features } }, atlas);
+  assert.equal(modelSet.buildings().length, 0);
+  ready = true;
+  for (const feature of features) {
+    assert.ok(modelSet.addRecord(layer, feature, atlas), `pametnici:${feature.id}`);
+    assert.ok(modelSet.modelOf(`pametnici:${feature.id}`));
+  }
 });

@@ -38,6 +38,7 @@ if (!footprint) {
 }
 const project = metresFrom(footprint.at);
 const module = await load();
+await module.prepare?.();
 const model = module.build(footprint, project);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });

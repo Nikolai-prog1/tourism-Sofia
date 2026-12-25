@@ -547,6 +547,7 @@ const loadLandmarkModels = once(async () => {
       if (ref != null) refs.add(ref);
       queue.push({
         distance: metres(center, footprint?.at ?? marker ?? f.geometry.coordinates),
+        ready: landmarks.prepareLandmark(l, f, atlas),
         build: () => placeModels.addRecord(l, f, atlas),
         prepareBounds: () => placeModels.boundsOf(key),
       });
@@ -567,7 +568,8 @@ const loadLandmarkModels = once(async () => {
   }
   queue.sort((a, b) => a.distance - b.distance);
   await scene.prewarm().catch((error) => console.warn('Подготовка на шейдърите:', error));
-  for (const { build, prepareBounds } of queue) {
+  for (const { ready, build, prepareBounds } of queue) {
+    await ready;
     await waitForLandmarkTurn();
     const started = performance.now();
     const model = build();
@@ -585,6 +587,25 @@ const loadLandmarkModels = once(async () => {
   if (failed) throw failed.reason;
   performance.mark('landmarks-ready'); // scripts/dev/flight.py мери след това
 });
+
+/** Паметниците от слоя се моделират в отделна нишка и влизат в сцената един по един, най-близкият пръв. */
+async function addPreparedModels(l) {
+  const center = map.getCenter().toArray();
+  const queue = l.data.features.filter((f) => f.geometry.type === 'Point')
+    .sort((a, b) => metres(center, a.geometry.coordinates) - metres(center, b.geometry.coordinates))
+    .map((f) => ({ f, ready: landmarks.prepareLandmark(l, f, atlas) })).filter(({ ready }) => ready);
+  for (const { f, ready } of queue) {
+    await ready;
+    await waitForLandmarkTurn();
+    await addPrepared(l, f);
+  }
+}
+
+async function addPrepared(l, f) {
+  const model = placeModels.addRecord(l, f, atlas);
+  if (model) await scene.prewarm(model).catch((error) => console.warn('Подготовка на шейдърите:', error));
+  syncModels();
+}
 
 // Кое се вижда, решават visibility.js и scene.js; тук се събира състоянието на страницата.
 function syncModels() {
@@ -650,6 +671,7 @@ async function toggleTheme(l, navigate = true) {
       if (!l.input.checked) return;
       TH.addThemeLayer(map, l, { atlas, beforeId: map.getLayer('context') ? 'context' : 'temple-hit', labelColor: C.label, halo: C.halo });
       placeModels.addLayer(l, atlas);
+      if (landmarks && atlas) addPreparedModels(l);
       themes.on.add(l.id);
       if (navigate) showArea(l.group);
     }, l.message);
@@ -1020,6 +1042,8 @@ async function openPoi(l, record, clickAt) {
   TH.registerThemeIcons(map, l);
   placeModels.addRecord(l, f, atlas);
   syncModels();
+  // Избраният паметник минава пръв и се появява, щом е готов; камерата не го чака.
+  landmarks?.prepareLandmark(l, f, atlas, { urgent: true })?.then(() => addPrepared(l, f));
   const p = f.properties;
   const place = TH.siteOf(l, f);
   const underground = TH.isUnderground(l, f);
