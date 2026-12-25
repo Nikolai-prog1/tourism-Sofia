@@ -3,7 +3,7 @@ import { english, MAP_NAME, tr } from './i18n.js';
 import { makeProjector, cssVar, metres } from './geom.js';
 import * as TH from './layers.js';
 import { addCityLayer, loadCity } from './city.js';
-import { chooseCityLook, cityLookChosen, ROOF, showCityLook } from './city-look.js';
+import { chooseCityLook, cityLookChosen, ROOF } from './city-look.js';
 import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
 import { createTerrain, REGION } from './terrain.js';
 import { createFlight } from './flight.js';
@@ -615,15 +615,30 @@ function applyLayerToggles() {
   setVis(state.baseBuildings, !checked('context') || !map.getLayer('context'));
   // Градският изглед важи само за кадастралните сгради; изключен, те са сиви.
   $('#city-look').disabled = !checked('context');
-  showCityLook(map, $('#city-look').checked);
+  showCity();
   applyThemeVisibility();
+}
+
+/** Градският изглед строи сградите в 3D сцената; без него (или ако не тръгне) ги рисува MapLibre в сиво. */
+let cityReady = false;
+function showCity() {
+  const on = checked('context'), look = $('#city-look').checked && cityReady;
+  scene.city.show(on && look);
+  if (map.getLayer('context')) setVis(LAYER_IDS.context, on && !look);
 }
 
 async function loadCityContext(input) {
   await getAtlas();
   if (input.checked && !map.getLayer('context')) {
+    try {
+      await scene.city.open();
+      cityReady = true;
+    } catch (error) {
+      console.warn('Градски изглед:', error);
+    }
     addCityLayer(map, atlas);
     for (const id of ['context', ROOF]) map.moveLayer(id, 'temple-hit');
+    showCity();
   }
 }
 
@@ -682,7 +697,7 @@ document.querySelectorAll('[data-layer]').forEach((input) => input.addEventListe
 $('#city-look').checked = cityLookChosen();
 $('#city-look').addEventListener('change', (e) => {
   chooseCityLook(e.target.checked);
-  showCityLook(map, e.target.checked);
+  showCity();
 });
 async function applyTransit(input) {
   const toggle = (t) => input.dataset.transit === 'live' ? t.toggleLive(input) : t.toggleMode(input.dataset.transit, input);

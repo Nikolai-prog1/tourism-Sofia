@@ -117,6 +117,7 @@ export function createTerrain(map, origin, scale) {
   const instanceState = new WeakMap();
   const elevations = new Map();
   let revision = 0;
+  let arrivals = 0;
   let changed = false;
   let arrived = false;
   let refreshedAt = -Infinity;
@@ -125,7 +126,10 @@ export function createTerrain(map, origin, scale) {
 
   map.on('sourcedata', (event) => {
     // MapLibre подава всяка заредена плочка в event.tile; 'content' е смяна на целия източник.
-    if (event.sourceId === SOURCE && (event.tile || event.sourceDataType === 'content')) changed = arrived = true;
+    if (event.sourceId === SOURCE && (event.tile || event.sourceDataType === 'content')) {
+      changed = arrived = true;
+      arrivals++;
+    }
   });
 
   function refresh(now) {
@@ -323,6 +327,9 @@ export function createTerrain(map, origin, scale) {
     groundAt: (center) => terrainRequest('groundAt', [center]),
     /** Височината на релефа в метри на сцената в точка (x, y) или null, докато плочката не е заредена. */
     heightAt,
+    /** Същата височина от плочките, заредени в този момент; arrivals расте с всяка нова. */
+    heightNow: (x, y) => (map.getTerrain() ? measure(x, y) : 0),
+    get arrivals() { return arrivals; },
     /** Връща true, ако в този кадър някой модел може да се е преместил. */
     align(temples, places, scans) {
       const now = performance.now();

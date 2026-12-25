@@ -8,11 +8,13 @@
 //   scene.sync({ show, zoom, refs, themesOn, route, selected, featured, templeOn, scans })
 //   scene.pick(точка, обеми) → { keys, ref } на посочената сграда, 'blocked' зад друга сграда или null
 //   scene.highlight({ key, ref }, обеми) / scene.highlight(null)
+//   scene.city                 // обикновените сгради в градския изглед (city/layer.js)
 //
 // Обемите са за записи, които нямат видим модел: [{ key, ref, footprint: { at, rings, height } }].
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
+import { createCity } from './city/layer.js';
 import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js';
 import { ringsAround } from './frame.js';
 import { createHighlight } from './highlight.js';
@@ -37,6 +39,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   const shells = new Map();
   let plain = null; // обикновените сгради в изгледа; събират се при първото посочване
   const highlighter = createHighlight(hoverColor);
+  const city = createCity({
+    map, origin, terrain, phone,
+    compile: async (object) => { await layer.lightsReady; return compile(object); },
+    still: Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+  });
   const lod = phone ? createLod({ onReady: () => map.triggerRepaint(), prepare: compile }) : null;
   let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
@@ -55,7 +62,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       this.scene = new THREE.Scene();
       this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
       this.renderer.autoClear = false;
-      this.scene.add(...modelGroups);
+      this.scene.add(...modelGroups, city.group);
       this.lightsReady = addLights(this.scene, this.renderer, (sun) => {
         this.sun = createSun(this.scene, this.renderer, sun, { quality: phone ? 'low' : 'high' });
       });
@@ -70,13 +77,15 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       this.camera.projectionMatrix = m.multiply(l);
       const moved = terrain.align(templeGroup, places.group, scanGroup);
       const appeared = lod?.update(this.camera.projectionMatrix, map.getCanvas().clientWidth, map.isMoving());
+      const built = city.update({ matrix: this.camera.projectionMatrix, width: map.getCanvas().clientWidth });
+      if (built) plain = null;
       if (this.sun) {
-        if (moved || appeared) this.sun.refresh();
+        if (moved || appeared || built) this.sun.refresh();
         const c = map.getCenter(), zoom = map.getZoom(), canvas = map.getCanvas();
         const [x, y] = project([c.lng, c.lat]);
         ground = terrain.heightAt(Math.round(x / 10) * 10, Math.round(y / 10) * 10, true) ?? ground;
         this.sun.update({
-          center: [x, y], ground, zoom, width: canvas.clientWidth, height: canvas.clientHeight,
+          center: [x, y], ground, heightAt: terrain.heightNow, stamp: terrain.arrivals, zoom, width: canvas.clientWidth, height: canvas.clientHeight,
           metresPerPixel: 40075016.7 * Math.cos(c.lat * Math.PI / 180) / (512 * 2 ** zoom),
         });
       }
@@ -97,6 +106,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   map.getCanvas().addEventListener('webglcontextlost', () => {
     if (restoring || !layer.renderer) return;
     restoring = true;
+    city.reset();
     // Откачаме старите GPU буфери преди three.js да получи нов контекст.
     // Данните остават на CPU и се качват отново при първото рисуване.
     layer.scene.traverse(object => {
@@ -197,6 +207,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     const next = JSON.stringify([ids, locations]);
     if (cityFilter !== next) {
       omitModeledBuildings(map, ids, locations);
+      city.omit(ids);
       if (map.getLayer('context')) cityFilter = next;
     }
   }
@@ -217,7 +228,8 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     const { clientWidth: width, clientHeight: height } = map.getCanvas();
     const ray = screenRay(layer.camera.projectionMatrix, point, { width, height });
     const hit = nearest(ray, [...targets, ...shellTargets(records)]);
-    plain ??= obstacles(plainBuildings(map), project, (x, y) => terrain.heightAt(x, y, true));
+    const heightAt = (x, y) => terrain.heightAt(x, y, true);
+    plain ??= city.group.visible ? obstacles(city.plain(), (at) => at, heightAt) : obstacles(plainBuildings(map), project, heightAt);
     const front = nearest(ray, plain(ray));
     return front && (!hit || front.distance < hit.distance) ? 'blocked' : hit;
   }
@@ -230,5 +242,5 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     map.triggerRepaint();
   }
 
-  return { layer, pick, highlight, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
+  return { layer, city, pick, highlight, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
 }

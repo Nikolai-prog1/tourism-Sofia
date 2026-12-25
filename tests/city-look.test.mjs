@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import {
   BAY, FACADE_SCALE, ROOF, STOREYS, TONES, baysOf, drawFacade, imageSpec, roofLayer, showCityLook, wallPattern,
 } from '../web/js/city-look.js';
-import { areaOf, decodeTile, encodeTile, featureRings, lookTile, properties, toneOf } from '../scripts/build_city_look.mjs';
+import { areaOf, lookTile, toneOf } from '../scripts/build_city_look.mjs';
+import { decodeTile, encodeTile, featureRings, properties } from '../scripts/mvt.mjs';
 
 const city = new URL('../web/data/city/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('manifest.json', city), 'utf8'));
