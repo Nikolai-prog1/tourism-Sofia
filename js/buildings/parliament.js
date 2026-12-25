@@ -6,10 +6,10 @@
 // ортофото. Източната фасада е огледална на западната: снимка към нея няма.
 // Порталът, гербът и стълбището са в parliament-portal.js.
 import * as THREE from 'three';
-import { Parts, inscription, spread } from './kit.js?v=12f02bcc';
-import { contour, corona, downpipe, gapped, glaze, outward, panelled, pediment, pierced, slab, slope, string, sweep, torus, tricolor, trim, walls } from './facade-parts.js?v=12f02bcc';
-import { krater } from './facade-ornament.js?v=12f02bcc';
-import { northPorch, portal, tower, crown } from './parliament-portal.js?v=12f02bcc';
+import { Parts, inscription, spread } from './kit.js?v=6f12f868';
+import { contour, corona, downpipe, gapped, glaze, outward, panelled, pediment, pierced, slab, slope, string, sweep, torus, tricolor, trim, walls } from './facade-parts.js?v=6f12f868';
+import { krater } from './facade-ornament.js?v=6f12f868';
+import { northPorch, portal, tower, crown } from './parliament-portal.js?v=6f12f868';
 
 const AXIS = -26.6;
 export const view = { bearing: 26, pitch: 62, maxZoom: 18.9 };

@@ -5,7 +5,7 @@
 // външната страна е вдясно при движение от a към b. В стената u е разстоянието по нея от a,
 // o е отстъпът навън от равнината ѝ, z е височината.
 import * as THREE from 'three';
-import { weather } from '../surface.js?v=12f02bcc';
+import { weather } from '../surface.js?v=6f12f868';
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const cylinder = new THREE.CylinderGeometry(1, 1, 1, 14).rotateX(Math.PI / 2);
@@ -36,7 +36,7 @@ export function lathe(profile, segments = 24) {
 }
 
 /** Контурът в собствена ос на сградата: метри от footprint.at, завъртени на -axis градуса (frame.js). */
-import { localPlan } from '../frame.js?v=12f02bcc';
+import { localPlan } from '../frame.js?v=6f12f868';
 
 export { localPlan };
 

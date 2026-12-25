@@ -1,8 +1,11 @@
 // ЦУМ, западното крило на северния корпус на Ларгото. +x към двора, +y към Банския площад.
 // План от кадастралния контур 31. Фасадните оси са по чертежа в „Архитектура“ (1954)
 // и снимките на построената сграда. Покривът е сверен по въздушни и сателитни кадри.
+// Височините са измерени по две снимки към Ларгото с възстановена камера, калибрирани по
+// прозорците на долепения Министерски съвет: гранит до 9,2 м, среден корниз на 22,5 м и стреха на
+// 31,1 м, в една линия с неговите. По преценка са котите към двора и към Банския площад.
 import * as THREE from 'three';
-import { Parts, band, bays, inscription, outline, spread, window } from './kit.js?v=12f02bcc';
+import { Parts, band, bays, inscription, outline, spread, window } from './kit.js?v=6f12f868';
 
 const AXIS = -12.7;
 export const view = { bearing: 49, pitch: 59, maxZoom: 18.1 };
@@ -17,11 +20,11 @@ const palette = {
   canvas: { color: '#e6dccb', side: THREE.DoubleSide }, piping: '#785451',
 };
 
-const BASE = 7.3;
-const ORDER = 17.65;
-const EAVE = 24.45;
-const SPRING = 3.78;
-const FLOOR_WINDOWS = [7.85, 11.03, 14.23];
+const BASE = 9.2;
+const ORDER = 22.5;
+const EAVE = 31.1;
+const SPRING = 4.9;
+const FLOOR_WINDOWS = [{ z: 9.95, h: 2.6 }, { z: 14.22, h: 2.6 }, { z: 18.48, h: 2.45 }];
 
 // Колинеарните точки и малките чупки към калкана са обединени. Запазени са двата
 // ризалита по главната фасада и северното издадено тяло между двете къси рамена.
@@ -108,7 +111,7 @@ function cornices(f, street) {
 
 function rustication(f, openings) {
   // Редове гранит с разминаване на вертикалните фуги и плитък релеф на блоковете.
-  const courses = 13;
+  const courses = 17;
   const height = (BASE - 0.48) / courses;
   for (let row = 0; row < courses; row++) {
     const z = row * height;
@@ -152,12 +155,12 @@ function rustication(f, openings) {
 }
 
 function storefront(f, u, width, o) {
-  f.box('shop', u, o, 0.13, width, 0.09, 4.17);
-  f.box('glass', u, o + 0.064, 0.35, width - 0.16, 0.06, 3.66);
+  f.box('shop', u, o, 0.13, width, 0.09, SPRING + 0.39);
+  f.box('glass', u, o + 0.064, 0.35, width - 0.16, 0.06, SPRING - 0.12);
   for (const x of spread(u - width / 2, u + width / 2, 5)) {
-    f.box('shop', x, o + 0.11, 0.14, 0.073, 0.075, 4.13);
+    f.box('shop', x, o + 0.11, 0.14, 0.073, 0.075, SPRING + 0.35);
   }
-  for (const z of [0.27, 2.64, 4.03]) f.box('shop', u, o + 0.12, z, width, 0.078, 0.078);
+  for (const z of [0.27, 2.9, SPRING + 0.25]) f.box('shop', u, o + 0.12, z, width, 0.078, 0.078);
 }
 
 function arcade(f, axes, setback, radius) {
@@ -171,7 +174,7 @@ function arcade(f, axes, setback, radius) {
       [left, 0], [u - r, 0], ...archPoints(u, SPRING, r), [u + r, 0],
       [right, 0], [right, BASE], [left, BASE],
     ], -0.96, 0.986);
-    f.box('reveal', u, -setback / 2, 6.50, right - left, setback, 0.68);
+    f.box('reveal', u, -setback / 2, BASE - 0.80, right - left, setback, 0.68);
     storefront(f, u, 2 * r + 0.20, -setback);
   }
   rustication(f, openings);
@@ -185,11 +188,11 @@ function pane(f, u, z, width, height, arched = false, offset = 0) {
 
 function lowerWindows(f, u, wide) {
   const width = wide ? 1.53 : 1.22;
-  for (const z of FLOOR_WINDOWS) pane(f, u, z, width, 2.06, false, 0.025);
+  for (const { z, h } of FLOOR_WINDOWS) pane(f, u, z, width, h, false, 0.025);
   if (!wide) return;
-  for (const z of FLOOR_WINDOWS.slice(0, 2)) {
-    f.box('stone', u, 0.105, z + 2.24, 1.52, 0.19, 0.77);
-    f.box('trim', u, 0.206, z + 2.35, 1.16, 0.038, 0.52);
+  for (const { z, h } of FLOOR_WINDOWS.slice(0, 2)) {
+    f.box('stone', u, 0.105, z + h + 0.18, 1.52, 0.19, 1.30);
+    f.box('trim', u, 0.206, z + h + 0.34, 1.16, 0.038, 0.94);
   }
 }
 
@@ -198,16 +201,16 @@ function attic(f, u, kind) {
   const glazed = kind === 'glazed';
   const width = corner ? 1.16 : 1.98;
   const z = ORDER + 0.28;
-  const spring = 22.05;
+  const spring = 27.4;
   const r = width / 2;
   if (glazed) {
     f.arch('glass', u, z, width, spring + r - z, 0.018, 0.054);
     f.box('frame', u, 0.097, z, 0.066, 0.07, spring + r - z);
-    for (const h of [z + 1.22, z + 2.68]) f.box('frame', u, 0.097, h, width, 0.07, 0.065);
+    for (const h of [z + 1.60, z + 3.42]) f.box('frame', u, 0.097, h, width, 0.07, 0.065);
   } else {
     if (!corner) f.arch('reveal', u, z, width, spring + r - z, 0.013, 0.044);
-    pane(f, u, z + 0.13, 1.03, 1.43, false, 0.067);
-    pane(f, u, 21.22, 1.02, 1.63, true, 0.066);
+    pane(f, u, z + 0.57, 1.03, 1.50, false, 0.067);
+    pane(f, u, 26.18, 1.02, 1.82, true, 0.066);
   }
   if (corner) return;
   molding(f, 'stone', u, spring, r, 0.145, 0.052, 0.295);
@@ -253,12 +256,10 @@ function order(f, axes, corners, glazed = false) {
 
 function courtFacade(f) {
   band(f, 'stone', 0, BASE, 0.085);
-  for (const z of [0.82, 1.59, 2.35, 3.12, 3.89, 4.66, 5.42, 6.19]) {
-    band(f, 'reveal', z, 0.037, 0.095);
-  }
+  for (const z of spread(0.82, BASE - 0.98, 10)) band(f, 'reveal', z, 0.037, 0.095);
   for (const u of bays(f.length, 3.96, 1.95)) {
-    pane(f, u, 1.02, 1.62, 2.78, false, 0.105);
-    pane(f, u, 4.38, 1.53, 1.80, false, 0.105);
+    pane(f, u, 1.15, 1.62, 3.40, false, 0.105);
+    pane(f, u, 5.55, 1.53, 2.25, false, 0.105);
     lowerWindows(f, u, false);
     attic(f, u, 'corner');
   }
@@ -268,12 +269,12 @@ function officeEntrance(f) {
   const u = f.length / 2;
   band(f, 'mortar', 0, BASE, 0.034);
   rustication(f, []);
-  f.arch('arch', u, 0.18, 4.1, 5.85, 0.155, 0.37);
-  f.arch('shop', u, 0.33, 3.25, 5.36, 0.53, 0.049);
+  f.arch('arch', u, 0.18, 4.1, 7.25, 0.155, 0.37);
+  f.arch('shop', u, 0.33, 3.25, 6.70, 0.53, 0.049);
   storefront(f, u, 3.15, 0.55);
   for (let i = 0; i < 3; i++) f.box('arch', u, 1.07 - i * 0.18, i * 0.12, 4.67 - i * 0.16, 1.81 - i * 0.36, 0.12);
   for (const at of bays(f.length, 3.23, 1.9)) {
-    if (Math.abs(at - u) > 2.5) pane(f, at, 2.00, 1.27, 1.95, false, 0.14);
+    if (Math.abs(at - u) > 2.5) pane(f, at, 2.50, 1.27, 2.40, false, 0.14);
     lowerWindows(f, at, false);
     attic(f, at, 'corner');
   }
@@ -283,8 +284,8 @@ function awning(f, u) {
   const radius = 2.20;
   const depth = 1.78;
   const back = 0.22;
-  const z = 3.64;
-  const crown = 1.59;
+  const z = SPRING - 0.14;
+  const crown = 2.12;
   const points = [0, back, z + crown];
   const indices = [];
   const across = 22;
@@ -444,7 +445,7 @@ export function build() {
   model.add(body);
   if (typeof document !== 'undefined') {
     for (const [f, u] of entrances) {
-      inscription(body, f, 'ЦУМ', u, 2.024, 3.48, 0.54, 0.29, '#785451');
+      inscription(body, f, 'ЦУМ', u, 2.024, SPRING - 0.30, 0.54, 0.29, '#785451');
     }
   }
   return model;

@@ -1,7 +1,7 @@
 // Началният екран и картата споделят каталога, без търсенето да изисква WebGL.
-import { once, readJSON } from './data.js?v=12f02bcc';
-import { loadThemes } from './layers.js?v=12f02bcc';
-import { loadPlacePhotos } from './photos.js?v=12f02bcc';
+import { once, readJSON } from './data.js?v=6f12f868';
+import { loadThemes } from './layers.js?v=6f12f868';
+import { loadPlacePhotos } from './photos.js?v=6f12f868';
 
 export const getThemes = once(loadThemes);
 export const searchData = once(() => readJSON('data/search.json'));

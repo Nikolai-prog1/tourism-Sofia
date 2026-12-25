@@ -1,9 +1,9 @@
 // Приблизителни 3D модели на туристическите обекти. Размерите са в метри.
 import * as THREE from 'three';
-import { insideRing } from './geom.js?v=12f02bcc';
-import { ringsAround } from './frame.js?v=12f02bcc';
-import { isUnderground, placeOf } from './layers.js?v=12f02bcc';
-import { buildNationalTheatre } from './theatre.js?v=12f02bcc';
+import { insideRing } from './geom.js?v=6f12f868';
+import { ringsAround } from './frame.js?v=6f12f868';
+import { isUnderground, placeOf } from './layers.js?v=6f12f868';
+import { buildNationalTheatre } from './theatre.js?v=6f12f868';
 
 export const PLACES_ZOOM = 15.5;
 export const ENTRANCES_ZOOM = 16.5;

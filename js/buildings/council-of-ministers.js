@@ -9,10 +9,10 @@
 // фасада, източната след съседа и стените на светлика.
 // Общите части за Ларгото са в largo-parts.js, а своите на сградата – в council-parts.js.
 import * as THREE from 'three';
-import { Parts, spread } from './kit.js?v=12f02bcc';
-import { ashlar, contour, downpipe, glaze, pierced, quad, sweep, tricolor } from './facade-parts.js?v=12f02bcc';
-import { BASE, CAP, DECK, EAVE, FLOORS, PLINTH, RADIUS, SPRING, arcade, arched, brackets, cornice, court, hipped, ledge, loggia, middle, niche, nicheTrim, pair, porch, portal, stairTower, strips, waist, wide } from './council-parts.js?v=12f02bcc';
-import { plainWindow, rooflight, rustic, vault } from './largo-parts.js?v=12f02bcc';
+import { Parts, spread } from './kit.js?v=6f12f868';
+import { ashlar, contour, downpipe, glaze, pierced, quad, sweep, tricolor } from './facade-parts.js?v=6f12f868';
+import { BASE, CAP, DECK, EAVE, FLOORS, PLINTH, RADIUS, SPRING, arcade, arched, brackets, cornice, court, hipped, ledge, loggia, middle, niche, nicheTrim, pair, porch, portal, stairTower, strips, waist, wide } from './council-parts.js?v=6f12f868';
+import { plainWindow, rooflight, rustic, vault } from './largo-parts.js?v=6f12f868';
 
 const AXIS = -12.3;
 export const view = { bearing: 338, pitch: 58, maxZoom: 17.9 };

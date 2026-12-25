@@ -1,4 +1,4 @@
-import { makeVariant } from './lod-index.js?v=12f02bcc';
+import { makeVariant } from './lod-index.js?v=6f12f868';
 
 self.onmessage = ({ data: { id, job } }) => {
   try {

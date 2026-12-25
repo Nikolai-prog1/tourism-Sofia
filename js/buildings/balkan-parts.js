@@ -1,12 +1,12 @@
 // Хотел „Балкан“: лоджиите с колони, издадените еркери, входът със стъклената козирка,
 // магазините, казиното откъм Ларгото и ниският корпус със залата „Роаял“ към Ротондата.
 import * as THREE from 'three';
-import { lathe, spread } from './kit.js?v=12f02bcc';
-import { atticBase, dentils, glaze, pierced, shaftOf, slab, sweep, trim } from './facade-parts.js?v=12f02bcc';
-import { crest, wallFlag } from './facade-ornament.js?v=12f02bcc';
+import { lathe, spread } from './kit.js?v=6f12f868';
+import { atticBase, dentils, glaze, pierced, shaftOf, slab, sweep, trim } from './facade-parts.js?v=6f12f868';
+import { crest, wallFlag } from './facade-ornament.js?v=6f12f868';
 import {
   archEaves, composite, console2, flatCapital, letters, pierced9, railing, rosette, rustic, scrolls, skin, vault, wedges,
-} from './largo-parts.js?v=12f02bcc';
+} from './largo-parts.js?v=6f12f868';
 
 export const BASE = 7.65, ORDER = 20.4, SPRING = 24.72, EAVE = 28.72, DECK = 20.5;
 export const FLOORS = { two: { z: 8.42, h: 2.42 }, three: { z: 12.92, h: 2.06 }, four: { z: 16.62, h: 2.02 }, five: { z: 20.78, h: 1.46 }, six: { z: 23.98, h: 1.7 } };

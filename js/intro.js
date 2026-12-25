@@ -1,12 +1,12 @@
-import { tr } from './i18n.js?v=12f02bcc';
-import { once, readJSON } from './data.js?v=12f02bcc';
-import { photoGallery } from './photos.js?v=12f02bcc';
-import { getThemes, getPhotos, loadIndex, photoOf } from './catalog.js?v=12f02bcc';
-import { createFinder } from './finder.js?v=12f02bcc';
-import { createObjLists } from './objlist.js?v=12f02bcc';
-import { norm } from './layers.js?v=12f02bcc';
-import { FAITH } from './details.js?v=12f02bcc';
-import { cssVar } from './geom.js?v=12f02bcc';
+import { tr } from './i18n.js?v=6f12f868';
+import { once, readJSON } from './data.js?v=6f12f868';
+import { photoGallery } from './photos.js?v=6f12f868';
+import { getThemes, getPhotos, loadIndex, photoOf } from './catalog.js?v=6f12f868';
+import { createFinder } from './finder.js?v=6f12f868';
+import { createObjLists } from './objlist.js?v=6f12f868';
+import { norm } from './layers.js?v=6f12f868';
+import { FAITH } from './details.js?v=6f12f868';
+import { cssVar } from './geom.js?v=6f12f868';
 
 const $ = (selector) => document.querySelector(selector);
 const root = $('#intro');
@@ -108,7 +108,7 @@ const loadMap = once(async () => {
     script.onerror = reject;
     document.head.append(script);
   });
-  mapPage = await import('./main.js?v=12f02bcc');
+  mapPage = await import('./main.js?v=6f12f868');
   setupPanel();
   for (const id of ['map-home', 'map-search', 'show-layers']) $('#' + id).disabled = false;
   return mapPage;
