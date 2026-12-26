@@ -171,7 +171,7 @@ test('шейдърът на града се закача за местата с�
   assert.match(shaderOf(depth, THREE.ShaderLib.depth).vertexShader, /vec3 transformed = cityPosition\(mpp\)/);
 });
 
-test('липсваща плочка не спира картата', async (t) => {
+test('липсваща плочка не спира картата и се иска отново по-късно', async (t) => {
   const warnings = t.mock.method(console, 'warn', () => {});
   const view = setup();
   await view.city.open();
@@ -183,4 +183,19 @@ test('липсваща плочка не спира картата', async (t) =
   assert.ok(warnings.mock.callCount() > 0);
   assert.equal(view.city.group.children.length, 0);
   assert.deepEqual(view.city.plain(), []);
+  await view.settle();
+  assert.equal(view.city.group.children.length, 0, 'не веднага');
+  for (let k = 0; k < 640; k++) view.frame(); // над 10 секунди
+  await view.settle();
+  assert.ok(view.city.plain().length > 100);
+});
+
+test('ако нишката не тръгне, градският изглед се отказва и остават сивите сгради', async (t) => {
+  const real = globalThis.Worker;
+  t.after(() => { globalThis.Worker = real; });
+  const view = setup();
+  globalThis.Worker = class {
+    postMessage() { queueMicrotask(() => this.onerror({ message: 'няма модулни нишки', preventDefault() {} })); }
+  };
+  await assert.rejects(view.city.open(), /няма модулни нишки/);
 });

@@ -4,6 +4,7 @@
 //                                              sparse оставя всяко второ дърво (телефон)
 //   { id, key, cell }                → { id, result }   детайлите на един от 16-те квадрата
 //   { drop: key }                    плочката вече не трябва
+//   { id }                           → { id }   нишката е тръгнала
 //
 // При грешка отговорът е { id, error }.
 import { buildBase, buildDetails } from './build.js';
@@ -78,6 +79,7 @@ function details({ key, cell }) {
 
 self.onmessage = async ({ data }) => {
   if (data.drop) { tiles.delete(data.drop); return; }
+  if (!data.key) { self.postMessage({ id: data.id }); return; }
   try {
     const { result, transfer } = data.cell === undefined ? await tile(data) : details(data);
     self.postMessage({ id: data.id, result }, transfer);

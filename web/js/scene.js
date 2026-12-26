@@ -107,9 +107,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   // MapLibre 5 изключва custom слоевете от запазения стил. Вземаме реда
   // в capture фазата, преди обработчикът на MapLibre да унищожи стила.
   let restoring = false;
+  const compiling = new Set(); // чакащите шейдърите си: при загубен контекст three.js спира да ги следи
   map.getCanvas().addEventListener('webglcontextlost', () => {
     if (restoring || !layer.renderer) return;
     restoring = true;
+    for (const done of compiling) done();
     city.reset();
     // Откачаме старите GPU буфери преди three.js да получи нов контекст.
     // Данните остават на CPU и се качват отново при първото рисуване.
@@ -149,7 +151,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   function compile(object) {
     if (restoring || layer.renderer.getContext().isContextLost()) return;
     layer.renderer.resetState();
-    return layer.renderer.compileAsync(object, layer.camera, layer.scene);
+    return new Promise((resolve) => {
+      const done = () => { compiling.delete(done); resolve(); };
+      compiling.add(done);
+      layer.renderer.compileAsync(object, layer.camera, layer.scene).then(done);
+    });
   }
 
   async function prewarm(objects = [templeGroup, places.group]) {

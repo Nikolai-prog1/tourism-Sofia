@@ -28,6 +28,7 @@ const PARTS = 16;            // квадрати с детайли в плочк
 const DESKTOP = { reach: 3.6, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6, sparse: false };
 const PHONE = { reach: 2.5, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6, sparse: true };
 const LOADING = 8;           // толкова плочки се теглят наведнъж
+const RETRY_MS = 10000;      // след толкова паднала плочка се иска отново
 const DETAIL_SHADOWS = 0.55; // метри в пиксел в средата: по-отдалеч сянката на комин или балкон не личи
 
 const drop = function () { this.array = null; };
@@ -80,13 +81,14 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
   async function open() {
     if (all.length) return;
     warmed ??= warm();
-    const response = await fetch('data/city/models.json', { cache: 'no-cache' });
+    start();
+    // Празното съобщение проверява, че нишката е тръгнала: без нея картата остава със сивите сгради.
+    const [response] = await Promise.all([fetch('data/city/models.json', { cache: 'no-cache' }), ask({})]);
     if (!response.ok) throw new Error(`Сградите: HTTP ${response.status}`);
     const manifest = await response.json();
     const n = 2 ** manifest.zoom;
     size = 1 / n / scale;
     const folder = new URL(`data/city/${manifest.directory}/${manifest.zoom}/`, document.baseURI);
-    start();
     for (const [x, rows] of Object.entries(manifest.tiles)) for (const y of rows) {
       all.push({
         key: `${x}/${y}`, url: new URL(`${x}/${y}.bin`, folder).href,
@@ -217,7 +219,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       await (warmed ??= warm());
       if (!tile.gone) arrivals.push(...tile.cells.filter(Boolean).map((cell) => ({ tile, cell })));
     } catch (error) {
-      tile.failed = true;
+      tile.failed = last;
       console.warn('Сградите:', error);
     } finally {
       map.triggerRepaint();
@@ -295,6 +297,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
     for (const tile of tiles.values()) if (!tile.data && !tile.failed) loading++;
     for (const { spot, near } of wanted) {
       let tile = tiles.get(spot.key);
+      if (tile?.failed < now - RETRY_MS) { forget(tile); tile = null; }
       if (!tile && loading < LOADING) {
         tile = { ...spot };
         tiles.set(spot.key, tile);
