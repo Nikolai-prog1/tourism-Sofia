@@ -9,7 +9,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkFolder, checkUrl } from '../scripts/check_site.mjs';
 import { feedProblems } from '../scripts/check_live.mjs';
-import { tilesVersion } from '../scripts/build_city_look.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => JSON.parse(readFileSync(join(root, 'web/data', path), 'utf8'));
@@ -22,6 +21,7 @@ const FILES = {
   'index.html': page, 'en.html': page, 'js/intro.js': "import './main.js?v=abc';", 'js/main.js': 'export {};', 'css/app.css': 'a{}',
   'style/osm-liberty.json': '{}', 'data/start.json': JSON.stringify(start), 'data/search.json': JSON.stringify(search),
   'data/city/manifest.json': JSON.stringify(manifest), 'data/city/tiles-1/14/1/2.pbf': 'x',
+  'data/city/models.json': JSON.stringify({ directory: 'models-1', zoom: 15, tiles: { 3: [4] } }), 'data/city/models-1/15/3/4.bin': 'x',
   'data/layers.json': JSON.stringify({ groups: [{ layers: [{ id: 'muzei', file: 'muzei.geojson' }] }] }),
   'data/layers/muzei.geojson': '{"features":[{}]}', 'data/hramove.json': '{}', 'data/place_photos.json': '[]',
   'data/scans.json': '{"scans":[{"file":"data/scans/a.glb"}]}', 'data/scans/a.glb': 'x',
@@ -47,6 +47,8 @@ test('пълното издание минава, а липсващ или сб�
     [{ 'data/start.json': null }, /start\.json: липсва/],
     [{ 'data/search.json': '{' }, /search\.json: невалиден JSON/],
     [{ 'data/city/tiles-1/14/1/2.pbf': '' }, /плочка 14\/1\/2/],
+    [{ 'data/city/models-1/15/3/4.bin': null }, /models-1\/15\/3\/4\.bin: липсва/],
+    [{ 'data/city/models.json': '{}' }, /models\.json: няма плочки/],
     [{ 'en.html': page.replace('abc', 'old') }, /en\.html: версия old/],
     [{ 'js/intro.js': "import './main.js';" }, /импорт без версията/],
     [{ 'data/layers/muzei.geojson': '{"features":[]}' }, /слой muzei: няма обекти/],
@@ -65,6 +67,7 @@ test('проверката отвън намира липсващ файл на 
   assert.deepEqual(await checkUrl('https://example.test/', 'abc', site()), []);
   assert.match((await checkUrl('https://example.test/', undefined, site('data/start.json'))).join(), /start\.json.*404/);
   assert.match((await checkUrl('https://example.test/', undefined, site('data/city/tiles-1/14/1/2.pbf'))).join(), /pbf.*404/);
+  assert.match((await checkUrl('https://example.test/', undefined, site('data/city/models-1/15/3/4.bin'))).join(), /bin.*404/);
 });
 
 test('наблюдението различава остарял пакет, нови линии и изтичащо разписание', () => {
@@ -82,8 +85,11 @@ test('наблюдението различава остарял пакет, н�
 });
 
 test('адресите на плочките и сканирането носят хеша на съдържанието', () => {
-  const atlas = read('city/manifest.json');
-  assert.equal(atlas.version, tilesVersion(join(root, 'web/data/city', atlas.directory), atlas.tiles), 'пусни node scripts/build_city_look.mjs');
+  // Името на папката с плочки е хеш на съдържанието ѝ. Сегашните са допълнени след build_city.py и затова имат и version;
+  // новите от скрипта нямат нужда от него.
+  const atlas = read('city/manifest.json'), tiles = createHash('sha256');
+  for (const key of atlas.tiles) tiles.update(key).update(readFileSync(join(root, 'web/data/city', atlas.directory, `${key}.pbf`)));
+  if (atlas.version) assert.equal(atlas.version, tiles.digest('hex').slice(0, 12), 'version в city/manifest.json');
   for (const scan of read('scans.json').scans) {
     const hash = createHash('sha256').update(readFileSync(join(root, 'web', scan.file))).digest('hex').slice(0, 12);
     assert.equal(scan.version, hash, `${scan.id}: version в scans.json`);

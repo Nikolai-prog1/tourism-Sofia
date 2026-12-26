@@ -1,0 +1,163 @@
+// Градският изглед: покривите, контурите, плочките и построената от тях геометрия (web/js/city/).
+//   node --test "tests/*.test.mjs"
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { buildBase, buildDetails, plan } from '../web/js/city/build.js';
+import { decode, encode, FORMAT, KINDS, OPEN, PARTY, STREET, treeLook, UNITS } from '../web/js/city/format.js';
+import { insideRing } from '../web/js/city/inside.js';
+import { grow, outline } from '../web/js/city/outline.js';
+import { STEP } from '../web/js/city/pen.js';
+import { area, skeleton } from '../web/js/city/skeleton.js';
+
+const data = new URL('../web/data/city/', import.meta.url);
+const json = (path) => JSON.parse(readFileSync(new URL(path, data), 'utf8'));
+const models = json('models.json');
+const keys = Object.entries(models.tiles).flatMap(([x, rows]) => rows.map((y) => `${models.zoom}/${x}/${y}`)).sort();
+const bytesOf = (key) => readFileSync(new URL(`${models.directory}/${key}.bin`, data));
+const read = (key, size) => { const b = bytesOf(key); return decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), size); };
+const SIZE = 40075016.686 * Math.cos(42.69 * Math.PI / 180) / 2 ** models.zoom; // метри в страната на плочката
+const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} вместо ${b}`);
+
+const box = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
+const covered = ({ faces, tops }, speeds) => faces.reduce((sum, face, i) => sum + (speeds[i] && face.length ? area(face) : 0), 0)
+  + tops.reduce((sum, top) => sum + area(top), 0);
+
+test('скатовете покриват точно контура: четири ската, фронтони и Г-образна сграда', () => {
+  const hip = skeleton(box(20, 10), [1, 1, 1, 1]);
+  near(hip.height, 5);
+  assert.deepEqual(hip.faces.map((face) => face.length), [4, 3, 4, 3]);
+  near(covered(hip, [1, 1, 1, 1]), 200);
+
+  const gable = skeleton(box(20, 10), [1, 0, 1, 0]);
+  near(gable.height, 5);
+  near(covered(gable, [1, 0, 1, 0]), 200);
+
+  const bend = [[0, 0], [20, 0], [20, 8], [8, 8], [8, 20], [0, 20]], all = bend.map(() => 1);
+  const roof = skeleton(bend, all);
+  near(roof.height, 4);
+  near(covered(roof, all), area(bend), 0.01);
+});
+
+test('широкият покрив свършва с площадка на зададената височина', () => {
+  const { height, tops, faces } = skeleton(box(40, 30), [1, 1, 1, 1], 6);
+  near(height, 6);
+  near(area(tops[0]), 28 * 18);
+  near(faces.reduce((sum, face) => sum + area(face), 0) + area(tops[0]), 1200);
+});
+
+test('неверният контур не дава покрив, вместо да изстреля възел извън сградата', () => {
+  assert.equal(skeleton([[0, 0], [1, 0]], [1, 1]), null);
+  assert.equal(skeleton([[0, 0], [10, 0], [10, 0], [0, 10]], [1, 1, 1, 1]), null);
+  assert.equal(skeleton([...box(10, 10)].reverse(), [1, 1, 1, 1]), null);
+  // Почти успоредни съседни стени: общият им ъгъл е на десетки метри.
+  assert.equal(grow([[0, 0], [10, 0], [20, 0.5], [20, 10], [0, 10]], [0.5, 0, 0.5, 0.5, 0.5])?.some(([x]) => x > 25) ?? false, false);
+});
+
+test('дребните чупки се изглаждат, а площта и калканът остават', () => {
+  const rough = [[0, 0], [9, 0], [9, -0.4], [12, -0.4], [12, 0], [20, 0], [20, 10], [0, 10]];
+  const clean = outline(rough, rough.map((_, i) => i === 5));
+  assert.equal(clean.ring.length, 4);
+  near(area(clean.ring), area(rough), 0.06 * area(rough));
+  assert.equal(clean.party.filter(Boolean).length, 1);
+  const wall = clean.ring[clean.party.indexOf(true)];
+  near(wall[0], 20, 0.5);
+});
+
+test('плочката се чете, както е записана', () => {
+  const ring = [[100, 200], [900, 200], [900, 800], [100, 800], [100, 500]];
+  const building = { ring, walls: [STREET, OPEN, PARTY, OPEN, STREET], blind: [0, 0, 7.5, 0, 0], h: 12.4, floors: 4, kind: 'urban', seed: 54321, model: 36 };
+  const trees = [[10, 4000, treeLook(8.8, 2, 3)], [4095, 0, treeLook(99, 1, 0)]];
+  const { buildings: [out], trees: grown } = decode(encode([building], trees).buffer, UNITS);
+  assert.deepEqual(out.ring.map(([x, y]) => [x + UNITS / 2, y + UNITS / 2]), ring);
+  for (const name of ['walls', 'blind', 'h', 'floors', 'kind', 'seed', 'model']) assert.deepEqual(out[name], building[name], name);
+  assert.equal(out.cell, 0);
+  assert.deepEqual(grown.map(({ kind, hue, cell }) => [kind, hue, cell]), [[2, 3, 10], [1, 0, 5]]);
+  near(grown[0].height, 8.8);
+  near(grown[1].height, 16);
+  assert.throws(() => decode(Uint8Array.of(FORMAT + 1).buffer, 1), /формат/);
+});
+
+test('плочките на диска са тези от models.json; иначе пусни node scripts/build_city_models.mjs', () => {
+  const digest = createHash('sha256');
+  for (const key of keys) digest.update(key).update(bytesOf(key));
+  assert.equal(models.directory, `models-${digest.digest('hex').slice(0, 12)}`);
+  assert.equal(models.format, FORMAT);
+});
+
+// Няколко плочки от целия град и цялата геометрия, която излиза от тях.
+const sample = [...keys.filter((_, i) => i % 60 === 7), '15/18507/12084'].filter((key) => keys.includes(key)).map((key) => ({ key, ...read(key, SIZE) }));
+
+test('геометрията стои при сградите си: без изстреляни върхове и без празни триъгълници', () => {
+  let reach = -Infinity;
+  for (const { key, buildings, trees } of sample) {
+    const planted = trees.map((tree, i) => [buildings.length + i, tree]);
+    for (const [name, make] of [['основа', buildBase], ['детайли', buildDetails]]) {
+      const mesh = make(buildings, { trees: planted });
+      const count = mesh.position.length / 4;
+      assert.ok(mesh.core <= mesh.index.length && mesh.index.length % 3 === 0, `${key} ${name}`);
+      assert.ok(mesh.index.every((i) => i < count), `${key} ${name}: индекс извън върховете`);
+      for (let i = 0; i < count; i++) {
+        const [x, y, z, id] = mesh.position.subarray(4 * i, 4 * i + 4);
+        const b = buildings[id], tree = trees[id - buildings.length];
+        assert.ok(b || tree, `${key} ${name}: няма сграда ${id}`);
+        const [cx, cy] = b ? b.ring[0] : [tree.x, tree.y];
+        const far = b ? Math.max(...b.ring.map(([px, py]) => Math.hypot(px - cx, py - cy))) + 4 : 0.6 * tree.height + 2;
+        reach = Math.max(reach, Math.hypot(x * STEP - cx, y * STEP - cy) - far);
+        const top = b ? b.h + 16 : 1.3 * tree.height;
+        assert.ok(z * STEP > -9.1 && z * STEP < top, `${key} ${name}: ${z * STEP} м при сграда ${b?.h} м`);
+      }
+    }
+  }
+  assert.ok(reach < 0, `връх на ${reach.toFixed(1)} м извън допустимото около сградата си`);
+});
+
+test('сградите не са еднакви: покриви, цветове и етажи се различават в един квартал', () => {
+  const { buildings } = sample.at(-1);
+  const plans = buildings.filter((b) => b.kind !== 'annex').map((b) => plan(b, 500));
+  assert.ok(new Set(plans.map(({ d }) => d.wall.join())).size > 12);
+  assert.ok(new Set(plans.map(({ d }) => d.roof?.join())).size > 5);
+  const pitched = plans.filter(({ roof }) => roof).length / plans.length;
+  assert.ok(pitched > 0.3 && pitched < 0.95, `скатни са ${Math.round(100 * pitched)} %`);
+  assert.deepEqual(plans.map(({ d }) => d.wall), buildings.filter((b) => b.kind !== 'annex').map((b) => plan(b, 500).d.wall), 'изгледът зависи само от сградата');
+  for (const b of buildings) assert.ok(KINDS.includes(b.kind));
+});
+
+test('дърветата не растат в сградите', () => {
+  for (const { key, buildings, trees } of sample) {
+    const boxes = buildings.map(({ ring }) => [Math.min(...ring.map(([x]) => x)), Math.max(...ring.map(([x]) => x)), Math.min(...ring.map(([, y]) => y)), Math.max(...ring.map(([, y]) => y)), ring]);
+    const inside = trees.filter(({ x, y }) => boxes.some(([w, e, s, n, ring]) => x > w && x < e && y > s && y < n && insideRing(x, y, ring)));
+    assert.equal(inside.length, 0, `${key}: ${inside.length} от ${trees.length}`);
+  }
+});
+
+test('на мястото на подробен модел няма обикновена сграда без неговия номер', () => {
+  const { footprints } = json('manifest.json');
+  const n = 2 ** models.zoom, tiles = new Map(), foreign = [];
+  const tile = (x, y) => {
+    const key = `${models.zoom}/${x}/${y}`;
+    if (!tiles.has(key)) tiles.set(key, models.tiles[x]?.includes(y) ? read(key, 1).buildings : []);
+    return tiles.get(key);
+  };
+  for (const [id, { at, partPoints = [] }] of Object.entries(footprints)) for (const [lon, lat] of [at, ...partPoints]) {
+    const tx = (lon + 180) / 360 * n, ty = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n;
+    for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) {
+      const x = Math.floor(tx) + dx, y = Math.floor(ty) + dy;
+      for (const b of tile(x, y)) if (b.model !== Number(id) && insideRing(tx - x - 0.5, y + 0.5 - ty, b.ring)) foreign.push(id);
+    }
+  }
+  assert.deepEqual(foreign, []);
+});
+
+test('плочките на OpenFreeMap и КАИС се четат: свойства, пръстени и линии', async () => {
+  const { decodeTile, featureRings, properties } = await import('../scripts/mvt.mjs');
+  const atlas = json('manifest.json'), key = atlas.tiles.find((name) => name.startsWith('15/'));
+  const [layer] = decodeTile(readFileSync(new URL(`${atlas.directory}/${key}.pbf`, data)));
+  assert.equal(layer.name, 'buildings');
+  assert.ok(layer.features.length > 0);
+  for (const feature of layer.features) {
+    assert.ok(properties(layer, feature).h > 0);
+    for (const ring of featureRings(feature.geometry)) assert.ok(ring.length >= 3 && ring.flat().every(Number.isInteger));
+  }
+});

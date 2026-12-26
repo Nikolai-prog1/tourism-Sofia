@@ -2,7 +2,7 @@
  "environments": {
   "обикновена (scripts/requirements.txt)": "Python 3.13: build_layers, build_catalog, build_vitosha, build_transport, build_data, clean_scan",
   "QGIS 3.44.15": "python-qgis-ltr.bat: build_city, build_procedural, build_facades",
-  "Node 24": "build_city_look, build_en, stamp, check_site, release"
+  "Node 24": "build_trees, build_city_models, build_en, stamp, check_site, release"
  },
  "sources": {
   "cadastre": {

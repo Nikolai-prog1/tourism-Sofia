@@ -2,8 +2,7 @@
 import { english, MAP_NAME, tr } from './i18n.js';
 import { makeProjector, cssVar, metres } from './geom.js';
 import * as TH from './layers.js';
-import { addCityLayer, loadCity } from './city.js';
-import { chooseCityLook, cityLookChosen, ROOF } from './city-look.js';
+import { addCityLayer, chooseCityLook, cityLookChosen, cityMinzoom, loadCity, showCityLayer } from './city.js';
 import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
 import { createTerrain, REGION } from './terrain.js';
 import { createFlight } from './flight.js';
@@ -405,7 +404,6 @@ async function loadToggle(input, load, status = $('#map-status')) {
 const LAYER_IDS = {
   'temples-points': ['temples-points'],
   'temples-outline': ['temples-outline'],
-  context: ['context'],
   'scans-3d': ['scan-points', 'scan-labels'],
 };
 function setVis(ids, on) {
@@ -622,9 +620,9 @@ function applyLayerToggles() {
 /** Градският изглед строи сградите в 3D сцената; без него (или ако не тръгне) ги рисува MapLibre в сиво. */
 let cityReady = false;
 function showCity() {
-  const on = checked('context'), look = $('#city-look').checked && cityReady;
-  scene.city.show(on && look);
-  if (map.getLayer('context')) setVis(LAYER_IDS.context, on && !look);
+  const look = !checked('context') ? null : $('#city-look').checked && cityReady ? 'look' : 'grey';
+  scene.city.show(look === 'look');
+  showCityLayer(map, look);
 }
 
 async function loadCityContext(input) {
@@ -637,7 +635,7 @@ async function loadCityContext(input) {
       console.warn('Градски изглед:', error);
     }
     addCityLayer(map, atlas);
-    for (const id of ['context', ROOF]) map.moveLayer(id, 'temple-hit');
+    map.moveLayer('context', 'temple-hit');
     showCity();
   }
 }
@@ -755,8 +753,7 @@ function recordsOf(l) {
 
 /** Сградите с контур, които могат да се изберат: от включените слоеве, винаги видимите и храмовете. */
 function siteTargets() {
-  const context = map.getLayer('context') && map.getLayoutProperty('context', 'visibility') !== 'none'
-    && map.getZoom() >= atlas.minzoom;
+  const context = map.getZoom() >= cityMinzoom(map);
   const flat = (footprint) => (context ? footprint : { ...footprint, height: 0.3 });
   const records = themes.layers.flatMap((l) => recordsOf(l).filter((r) => isOn(r.key, r.route) || (modelsOn() && isAlways(r.key))));
   if (!modelsOn()) for (const t of temples.values()) {

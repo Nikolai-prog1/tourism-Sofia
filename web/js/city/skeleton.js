@@ -66,30 +66,25 @@ export function skeleton(ring, speeds, limit = Infinity) {
     return [(sa * bx - sb * ax) / cross, (sa * by - sb * ay) / cross];
   }
 
-  /** Свитият до линия контур: всяка част от билото е между стената напред и стената назад. */
+  /** Свитият до линия контур, права или разклонена: всяка част от билото е между стената напред и стената назад. */
   function collapse(loop, t) {
-    let far = 0, best = -1;
-    for (let i = 1; i < loop.length; i++) {
-      const d = Math.hypot(loop[i].x - loop[0].x, loop[i].y - loop[0].y);
-      if (d > best) { best = d; far = i; }
-    }
-    const at = loop.map((v) => node(v.x, v.y, t));
-    loop.forEach((v, i) => arc(v.node, at[i], loop[(i || loop.length) - 1].e, v.e));
-    if (best < EPS) return;
-    const ux = (loop[far].x - loop[0].x) / best, uy = (loop[far].y - loop[0].y) / best;
-    const s = loop.map((v) => (v.x - loop[0].x) * ux + (v.y - loop[0].y) * uy);
-    const order = [...s.keys()].sort((i, j) => s[i] - s[j]);
-    for (let k = 0; k + 1 < order.length; k++) {
-      const from = order[k], to = order[k + 1];
-      if (at[from] === at[to]) continue;
-      const mid = (s[from] + s[to]) / 2;
-      let forward = -1, backward = -1;
-      for (let i = 0; i < loop.length; i++) {
-        const a = s[i], b = s[(i + 1) % loop.length];
-        if (a < mid && b > mid) forward = loop[i].e;
-        else if (b < mid && a > mid) backward = loop[i].e;
-      }
-      if (forward >= 0 && backward >= 0) arc(at[from], at[to], forward, backward);
+    const m = loop.length, at = loop.map((v) => node(v.x, v.y, t));
+    loop.forEach((v, i) => arc(v.node, at[i], loop[(i || m) - 1].e, v.e));
+    const sides = new Map();
+    loop.forEach((a, i) => {
+      const b = loop[(i + 1) % m], length = Math.hypot(b.x - a.x, b.y - a.y);
+      if (length < EPS) return;
+      const ux = (b.x - a.x) / length, uy = (b.y - a.y) / length, stops = [[0, at[i]], [length, at[(i + 1) % m]]];
+      loop.forEach((v, k) => {
+        const s = (v.x - a.x) * ux + (v.y - a.y) * uy;
+        if (s > 0 && s < length && Math.abs((v.x - a.x) * uy - (v.y - a.y) * ux) < SNAP) stops.push([s, at[k]]);
+      });
+      stops.sort((p, q) => p[0] - q[0]);
+      for (let k = 0; k + 1 < stops.length; k++) sides.set(`${stops[k][1]},${stops[k + 1][1]}`, [stops[k][1], stops[k + 1][1], a.e]);
+    });
+    for (const [from, to, e] of sides.values()) {
+      const back = from < to && sides.get(`${to},${from}`);
+      if (back) arc(from, to, e, back[2]);
     }
   }
 

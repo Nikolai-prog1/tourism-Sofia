@@ -77,12 +77,29 @@ function joined(a, b) {
   return { ...long, length: a.length + b.length, party: a.party + b.party, kept: long.kept && short.kept };
 }
 
+const along = (a, b) => a.dx * b.dx + a.dy * b.dy;
+
+/** Начините да се махне късата чупка lines[short]. */
+function without(lines, short) {
+  const n = lines.length, at = (i) => lines[(short + i + n) % n], before = at(-1), after = at(1);
+  const merge = (first, dropped) => lines.filter((l) => !dropped.includes(l))
+    .map((l) => ({ ...(l === first ? dropped.filter((d) => d.length >= JOG).reduce(joined, first) : l) }));
+  if (along(before, after) < -PARALLEL) return [merge(null, [at(0), before.length < after.length ? before : after])];
+  if (along(before, after) < PARALLEL) return [merge(null, [at(0)])];
+  const options = [merge(before, [at(0), after])];
+  // Еркер или ниша: стената се връща на същата права, затова двете чупки отпадат заедно с частта между тях.
+  const returns = (a, jog, b) => n > 6 && jog.length < JOG && along(a, b) > PARALLEL;
+  if (returns(after, at(2), at(3))) options.push(merge(before, [at(0), after, at(2), at(3)]));
+  if (returns(at(-3), at(-2), before)) options.push(merge(at(-3), [at(-2), before, at(0), after]));
+  return options;
+}
+
 export function outline(ring, party) {
   const points = thin(ring, party);
   if (points.length < 3) return null;
   let lines = points.map((point, i) => lineOf(point.p, points[(i + 1) % points.length].p, point.party));
   const whole = area(ring);
-  const slack = Math.max(0.06 * whole, 3);
+  const slack = Math.max(0.06 * whole, 3), fits = (shape) => shape && Math.abs(area(shape) - whole) <= slack;
 
   for (let guard = 3 * lines.length; guard > 0; guard--) {
     let short = -1;
@@ -90,17 +107,8 @@ export function outline(ring, party) {
       if (!line.kept && line.length < JOG && (short < 0 || line.length < lines[short].length)) short = i;
     });
     if (short < 0) break;
-    const n = lines.length, before = lines[(short || n) - 1], after = lines[(short + 1) % n];
-    const along = before.dx * after.dx + before.dy * after.dy;
-    let next;
-    if (along > PARALLEL) next = lines.map((l) => (l === before ? joined(before, after) : l)).filter((l) => l !== lines[short] && l !== after);
-    else if (along < -PARALLEL) {
-      const drop = before.length < after.length ? before : after;
-      next = lines.filter((l) => l !== lines[short] && l !== drop);
-    } else next = lines.filter((l) => l !== lines[short]);
-    next = next.map((l) => ({ ...l }));
-    const shape = corners(next);
-    if (shape && Math.abs(area(shape) - whole) < slack) {
+    const next = without(lines, short).find((option) => fits(corners(option)));
+    if (next) {
       for (const line of next) line.length = line.next;
       lines = next;
     } else lines[short].kept = true;
@@ -116,9 +124,9 @@ export function outline(ring, party) {
       ? { ...line, dx: Math.cos(square), dy: Math.sin(square) } : { ...line };
   });
   let shape = corners(straight);
-  if (shape) lines = straight;
+  if (fits(shape)) lines = straight;
   else shape = corners(lines);
-  if (!shape || Math.abs(area(shape) - whole) > slack) return null;
+  if (!fits(shape)) return null;
 
   const blind = lines.map((line) => line.party > 0.55 * line.length);
   // Скат до калкан почти на една права няма общ връх: и двете стават според по-дългата.

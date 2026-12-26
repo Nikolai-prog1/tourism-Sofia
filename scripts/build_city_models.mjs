@@ -15,6 +15,7 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { COURT, encode, FORMAT, OPEN, order, PARTY, STREET, UNITS } from '../web/js/city/format.js';
+import { insideRing } from '../web/js/city/inside.js';
 import { outline } from '../web/js/city/outline.js';
 import { area } from '../web/js/city/skeleton.js';
 
@@ -44,6 +45,12 @@ export function undergroundIds() {
   return ids;
 }
 
+/** Точките в кадастралните части, които стоят под подробен модел, но нямат неговия номер (partPoints в атласа). */
+const modeledParts = () => Object.entries(json(join(CITY, 'manifest.json')).footprints)
+  .flatMap(([id, { partPoints = [] }]) => partPoints.map(([lon, lat]) => ({ id: Number(id), lon, lat })));
+const covers = ({ at: [lon, lat], rings: [flat] }, part) => insideRing((part.lon - lon) * 1e7, (part.lat - lat) * 1e7,
+  Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i], flat[2 * i + 1]]));
+
 /** 16 бита от кадастралния номер; частите на една сграда (#1, #2) са еднакви. */
 function seedOf(id, lon, lat) {
   const text = id ? id.replace(/#.*$/, '') : `${lon},${lat}`;
@@ -70,7 +77,7 @@ function joinHoles(rings, walls, blind, height) {
   return outer;
 }
 
-function tileOf(key, source, underground, trees) {
+function tileOf(key, source, { underground, parts, trees }) {
   const [zoom, tileX, tileY] = key.split('/').map(Number);
   const n = 2 ** zoom;
   const mercatorY = (lat) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
@@ -125,7 +132,8 @@ function tileOf(key, source, underground, trees) {
     stats.corners += ring.length;
     buildings.push({
       ring, walls: walls.filter((_, i) => keep[i]), blind: blind.filter((_, i) => keep[i]),
-      h: b.h, floors: b.floors, kind: b.class, seed: seedOf(b.id, lon, lat), model: b.model ?? 0,
+      h: b.h, floors: b.floors, kind: b.class, seed: seedOf(b.id, lon, lat),
+      model: b.model ?? parts.find((part) => covers(b, part))?.id ?? 0,
     });
   }
   buildings.sort(({ ring: [p] }, { ring: [q] }) => order(...p) - order(...q) || p[0] - q[0] || p[1] - q[1]);
@@ -133,8 +141,9 @@ function tileOf(key, source, underground, trees) {
 }
 
 if (!isMainThread) {
-  const { folder, keys } = workerData, underground = undergroundIds(), trees = json(new URL('./trees.json', import.meta.url)).tiles;
-  for (const key of keys) parentPort.postMessage({ key, ...tileOf(key, json(join(folder, `${key}.json`)), underground, trees[key]) });
+  const { folder, keys } = workerData, trees = json(new URL('./trees.json', import.meta.url)).tiles;
+  const known = { underground: undergroundIds(), parts: modeledParts() };
+  for (const key of keys) parentPort.postMessage({ key, ...tileOf(key, json(join(folder, `${key}.json`)), { ...known, trees: trees[key] }) });
 } else {
   const source = json(join(CITY, 'procedural/manifest.json'));
   const folder = join(CITY, 'procedural', source.directory);

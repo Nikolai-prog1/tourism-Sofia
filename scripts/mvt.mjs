@@ -1,10 +1,8 @@
-// Векторни плочки (Mapbox Vector Tile 2.1): четене и писане, само колкото е нужно на скриптовете.
+// Четене на векторни плочки (Mapbox Vector Tile 2.1), само колкото е нужно на build_trees.mjs.
 //
 //   decodeTile(buf)               слоевете: { name, extent, keys, values, features }
-//   encodeTile(layers)            обратно в байтове
 //   properties(layer, feature)    свойствата на обекта: { име: стойност }
 //   featureRings(geometry)        пръстените или линиите му в координати на плочката
-//   numberField, bytesField       суровите полета за нови стойности
 
 class Reader {
   constructor(buf) { this.buf = buf; this.pos = 0; }
@@ -36,18 +34,6 @@ class Reader {
     else throw new Error(`Непознат вид поле ${wire}`);
   }
 }
-
-function varint(n) {
-  const out = [];
-  while (n >= 0x80) {
-    out.push((n % 0x80) | 0x80);
-    n = Math.floor(n / 0x80);
-  }
-  out.push(n);
-  return Buffer.from(out);
-}
-export const numberField = (field, n) => Buffer.concat([varint(field * 8), varint(n)]);
-export const bytesField = (field, buf) => Buffer.concat([varint(field * 8 + 2), varint(buf.length), buf]);
 
 function decodeFeature(buf) {
   const r = new Reader(buf);
@@ -94,28 +80,8 @@ export function decodeTile(buf) {
   return layers;
 }
 
-function encodeFeature(f) {
-  return Buffer.concat([
-    ...(f.id === undefined ? [] : [numberField(1, f.id)]),
-    bytesField(2, Buffer.concat(f.tags.map(varint))),
-    numberField(3, f.type),
-    bytesField(4, f.geometry),
-  ]);
-}
-
-export function encodeTile(layers) {
-  return Buffer.concat(layers.map((layer) => bytesField(3, Buffer.concat([
-    numberField(15, layer.version),
-    bytesField(1, Buffer.from(layer.name, 'utf8')),
-    ...layer.features.map((f) => bytesField(2, encodeFeature(f))),
-    ...layer.keys.map((k) => bytesField(3, Buffer.from(k, 'utf8'))),
-    ...layer.values.map((v) => bytesField(4, v)),
-    numberField(5, layer.extent),
-  ]))));
-}
-
 /** Стойността на свойство като число или текст (Value от MVT). */
-export function readValue(buf) {
+function readValue(buf) {
   const r = new Reader(buf);
   const [field, wire] = r.field();
   if (field === 1) return Buffer.from(r.bytes()).toString('utf8');
