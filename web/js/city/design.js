@@ -97,7 +97,7 @@ export function design(building, centre = 0) {
     pitched: false, tan: 0.6, rise: 4.6, eave: 0.45, gable: false, mansard: false, wide: false,
     parapet: 0.7, setback: 0,
     // Вероятности или бройки за details.js.
-    balconies: 0, bays: 0, turret: false, dormers: 0, chimneys: 0, awnings: 0, plant: 0, terrace: 0,
+    balconies: 0, bays: 0, turret: false, dormers: 0, chimneys: 0, awnings: 0, plant: 0, terrace: 0, flag: false,
   };
 
   if (type === 'town') {
@@ -164,6 +164,7 @@ export function design(building, centre = 0) {
     d.dormers = old ? 0.35 : 0;
     d.plant = 0.6;
     d.terrace = 0.25;
+    d.flag = floors >= 2 && r(27) < (building.kind === 'civic' ? 0.4 : 0.15);
     if (old && r(19) < 0.3) { d.roof = tint(pick(r(20) < 0.55 ? COPPER : SLATE, 22), 7); d.roofKind = KIND.seam; }
   } else if (type === 'villa') {
     d.wall = tint(pick(HOUSES, 8), 9);
@@ -230,7 +231,7 @@ export function design(building, centre = 0) {
     if (r(24) < 0.16) { d.roof = tint(pick(COPPER, 20), 7); d.roofKind = KIND.seam; }
   }
   if (size > 700) d.deck = mix(d.deck, [226, 218, 202], 0.7); // голямата площ в ярък цвят би надвикала града
-  if (['flats', 'fresh', 'tower', 'public'].includes(type) && r(25) < 0.1) { d.lawn = true; d.deck = tint(pick(LAWNS, 26), 3); }
+  if (['flats', 'fresh', 'tower', 'public'].includes(type) && r(25) < (size > 400 ? 0.2 : 0.1)) { d.lawn = true; d.deck = tint(pick(LAWNS, 26), 3); }
   d.trim = mix(d.wall, WHITE, 0.62);
   d.stone = mix(d.trim, DARK, 0.14);
   return d;

@@ -7,9 +7,9 @@
 import { mix, WHITE } from './design.js';
 import { insideRing } from './inside.js';
 import { KIND } from './pen.js';
-import { bush, CLOTH, dice, frame, LEAF, umbrella, WOOD } from './props.js';
+import { bush, CLOTH, dice, frame, lathe, LEAF, umbrella, WOOD } from './props.js';
 
-const PLANT = [196, 193, 186], METAL = [176, 182, 186];
+const PLANT = [196, 193, 186], METAL = [176, 182, 186], GLASS = [112, 146, 164], BRICK = [190, 116, 86];
 
 /** Покривът в собствена ос (u по дългата стена, v напреко) и заетите места по него. */
 function deckOf(b, d) {
@@ -77,7 +77,7 @@ export function addRooftop(pen, b, d, next) {
     pen.box(place(u, v), dir, l, w, z, z + height, top);
     return true;
   };
-  const count = Math.min(16, Math.round(d.plant * d.size / 110 * (0.5 + next())));
+  const count = Math.min(24, Math.round(d.plant * d.size / 80 * (0.6 + next())));
   const solar = !d.lawn && next() < 0.18, garden = !solar && next() < (d.lawn ? 1 : d.terrace * 0.6);
   const cloth = CLOTH[Math.floor(next() * CLOTH.length)];
   for (let i = 0; i < count; i++) {
@@ -89,6 +89,13 @@ export function addRooftop(pen, b, d, next) {
       for (let s = -l / 2 + 0.5; s < l / 2; s += 1.1) bush(pen, place(u + s, v), z + 0.4, 0.45 + 0.25 * next());
     } else if (garden && what < 0.75) {
       if (take(u, v, 2, 2)) umbrella(pen, place(u, v), z, 1.4, cloth);
+    } else if (what > 0.82) {
+      // Капандура с остъкление и до нея тухлен отдушник.
+      if (put(u, v, 2.4, 1.5, 0.5, METAL, KIND.trim, [GLASS, KIND.solar])) put(u + 2.8, v, 0.8, 0.8, 1.3, BRICK, KIND.flue);
+    } else if (what > 0.74 && d.size > 300) {
+      if (!take(u, v, 2.6, 2.6)) continue;
+      pen.paint(next() < 0.5 ? WOOD : METAL, KIND.planks);
+      lathe(pen, place(u, v), z, [[1.2, 0.5], [1.2, 2.5], [0.05, 3.1]], 8);
     } else put(u, v, 1.2 + 1.6 * next(), 1 + 0.8 * next(), 0.7 + 0.8 * next(), next() < 0.5 ? PLANT : METAL, KIND.trim);
   }
 }

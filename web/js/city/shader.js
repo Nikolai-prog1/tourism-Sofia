@@ -109,6 +109,50 @@ const vec3 SIGNS[6] = vec3[6](${['#c4574a', '#4f7f6a', '#d9a04c', '#496f92', '#7
 const vec3 FIELDS[6] = vec3[6](${['#e0925a', '#d98268', '#8fb79f', '#86aecb', '#e6bd62', '#b98a78'].map(c).join(', ')});
 const vec3 GLASS_DARK = ${c('#5c7286')}, GLASS_LIGHT = ${c('#97b0c0')}, CURTAIN = ${c('#e9dcc3')}, IRON = ${c('#4c5058')}, BRICK = ${c('#b8694c')};
 
+// Стенопис върху голям калкан: Витоша по залез, плочки от четвърт кръгове, шевица или дъги. uv е 0–1 по
+// стената, а размерът ѝ е на мястото на оста и етажа. Отдалеч рисунката прелива в средния си цвят.
+const vec3 PAINTS[15] = vec3[15](${['#f7ebd2', '#3f8f8a', '#e2725b', '#e9b44c', '#37507a', '#f5e4d0', '#d96c4f', '#7fb2a0', '#f2c76e', '#3d5a80',
+    '#ecefe2', '#2f7478', '#ef9d6b', '#f4d58d', '#96505f'].map(c).join(', ')});
+vec3 paint(float set, float i) { return PAINTS[int(set * 5.0 + mod(i, 5.0) + 0.5)]; }
+vec3 mural(vec2 uv) {
+  float seed = cExt.y, set = mod(seed, 3.0), what = mod(floor(seed / 3.0), 4.0);
+  vec2 size = cExt.zw * 0.1, p = uv * size;
+  float px = max(max(fwidth(p.x), fwidth(p.y)), 0.01), a = fract(seed * 0.137), b = fract(seed * 0.291);
+  vec3 color = paint(set, 0.0), mean = (paint(set, 1.0) + paint(set, 2.0) + paint(set, 3.0) + paint(set, 0.0)) * 0.25;
+  float blur = 0.0; // ширината на пиксела спрямо едно парче от рисунката
+  if (what < 1.0) {
+    color = mix(color, paint(set, 3.0), 0.55 * uv.y);
+    float r = 0.16 * min(size.x, size.y) + 0.8;
+    color = mix(color, paint(set, 2.0), 1.0 - smoothstep(r - px, r + px, length(p - size * vec2(0.3 + 0.4 * a, 0.66))));
+    for (float i = 0.0; i < 3.0; i++) {
+      float ridge = size.y * (0.56 - 0.17 * i) + 0.09 * size.y * sin(p.x * (0.32 + 0.1 * i) + 9.0 * b + 2.0 * i) + 0.04 * size.y * sin(p.x * (0.85 + 0.2 * i) + 5.0 * a);
+      color = mix(color, i < 1.0 ? mix(paint(set, 1.0), paint(set, 0.0), 0.35) : i < 2.0 ? paint(set, 1.0) : paint(set, 4.0), 1.0 - smoothstep(-px, px, p.y - ridge));
+    }
+  } else if (what < 2.0) {
+    float step_ = size.x / max(2.0, floor(size.x / 2.3 + 0.5));
+    vec2 cell = floor(p / step_), f = fract(p / step_);
+    float turn = hash(cell + seed);
+    f = vec2(turn < 0.5 ? f.x : 1.0 - f.x, fract(turn * 2.0) < 0.5 ? f.y : 1.0 - f.y);
+    float i = floor(hash(cell + 3.0 + seed) * 5.0), e = px / step_, d = length(f);
+    color = mix(paint(set, i + 1.0 + floor(hash(cell + 7.0) * 3.0)), paint(set, i), smoothstep(0.92 - e, 0.92 + e, d));
+    color = mix(paint(set, i + 2.0), color, smoothstep(0.46 - e, 0.46 + e, d));
+    blur = e;
+  } else if (what < 3.0) {
+    // Шевица: бодове по 34 см, ромбове през 16 бода.
+    vec2 cell = floor(p / 0.34), m = abs(mod(cell - floor(size * 0.5 / 0.34), 16.0) - 8.0);
+    float ring = m.x + m.y, stitch = ring < 1.5 ? 2.0 : ring < 3.5 ? 0.0 : ring < 5.5 ? 4.0 : ring < 6.5 ? 0.0 : ring < 8.5 ? 2.0
+      : abs(m.x - m.y) < 0.5 || ring > 14.5 ? 2.0 : 0.0;
+    color = paint(set, stitch);
+    mean = mix(paint(set, 0.0), paint(set, 2.0), 0.42);
+    blur = px / 0.34;
+  } else {
+    float wide = 0.9 + 0.7 * b, d = length(p - vec2(a < 0.5 ? 0.0 : size.x, 0.0)) / wide, k = floor(d);
+    blur = clamp(px / wide, 0.001, 1.0);
+    color = mix(paint(set, k), paint(set, k + 1.0), smoothstep(1.0 - blur, 1.0, fract(d)));
+  }
+  return mix(color, mean, smoothstep(0.35, 1.1, blur));
+}
+
 // Окачена фасада: стъкло на цялата стена, тънки профили и по-плътна ивица при плочата.
 vec4 curtain(vec3 wall, vec2 uv) {
   float seed = cExt.y;
@@ -265,6 +309,8 @@ vec4 surface(vec3 tone, int kind, vec2 uv) {
     tone *= mix(0.72, 1.1, uv.y) * (1.0 + 0.34 * close * (noise(cWorld.xy * 1.6 + cWorld.z * 1.1) - 0.5));
   } else if (kind == ${KIND.party}) {
     tone *= 1.0 + 0.12 * (noise(uv * vec2(0.5, 0.22) + cExt.y) - 0.5);
+  } else if (kind == ${KIND.mural}) {
+    tone = mix(tone, mural(uv), 0.9) * (1.0 + 0.1 * (noise(uv * cExt.zw * 0.07) - 0.5));
   }
   return vec4(tone, glass);
 }
@@ -335,6 +381,12 @@ export function cityMaterial(shared, own, { detail = false } = {}) {
       .replace('#include <common>', `#include <common>\n${VERTEX}`)
       .replace('#include <begin_vertex>', /* glsl */`
         vec3 transformed = cityPosition(vPlace.w);
+        if (aExt.x == ${KIND.flag}.0) {
+          // Знамето: вълна от пръта към свободния край. uv.x е отрицателно на гърба, където и нормалата е обратна.
+          float along = abs(aUv.x) / 128.0;
+          transformed += normal * sign(aUv.x + 0.5) * along * 0.42 * sin(uTime * 4.6 - along * 5.5 + aPos.w * 1.7);
+          transformed.z -= 0.22 * along * along;
+        }
         vPlace.xyz = (modelMatrix * vec4(transformed, 1.0)).xyz;
         vTone = vec4(pow(aCol.rgb, vec3(2.2)), aCol.a * 255.0);
         vExt = aExt;

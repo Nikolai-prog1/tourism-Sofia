@@ -12,6 +12,7 @@ import { KIND } from './pen.js';
 import { bush, CLOTH, dice, frame, lathe, lengthOf, umbrella } from './props.js';
 import { addRooftop } from './rooftop.js';
 
+const FLAG = [[250, 248, 240], [58, 142, 98], [206, 62, 52]]; // отгоре надолу
 const BRICK = [184, 104, 78], CAP = [226, 216, 200], COPPER = [122, 172, 150], SLATE = [92, 104, 118];
 
 function chimney(pen, [x, y], dir, top, next) {
@@ -210,6 +211,29 @@ function terrace(pen, b, d, next) {
   }
 }
 
+/** Знаме на прът над средата на най-дългата стена към улицата. Вее го шейдърът: повече към свободния край. */
+function flag(pen, b, top) {
+  let best = null;
+  b.ring.forEach((_, i) => {
+    const f = frame(b.ring, i);
+    if (b.walls[i] === STREET && f.length > (best?.length ?? 8)) best = f;
+  });
+  if (!best) return;
+  const { dx, dy } = best, at = best.at(best.length / 2, -0.5), z = Math.max(top, b.h) + 5.6;
+  pen.paint([206, 202, 194], KIND.trim);
+  pen.box(at, [dx, dy], 0.14, 0.14, b.h - 0.5, z + 0.15);
+  const wide = 2.7, high = 0.56, parts = 4;
+  FLAG.forEach((color, row) => {
+    pen.paint(color, KIND.flag);
+    const z1 = z - row * high, z0 = z1 - high;
+    for (let k = 0; k < parts; k++) {
+      const [s0, s1] = [k / parts, (k + 1) / parts], a = [at[0] + dx * wide * s0, at[1] + dy * wide * s0], c = [at[0] + dx * wide * s1, at[1] + dy * wide * s1];
+      pen.wall(a, c, z0, z1, [s0, s1]);
+      pen.wall(c, a, z0, z1, [-s1, -s0]); // гърбът; знакът на u казва, че нормалата му е обратна
+    }
+  });
+}
+
 export function addDetails(pen, b, { d, roof }) {
   const next = dice(b.seed);
   pen.seed = d.seed;
@@ -222,4 +246,5 @@ export function addDetails(pen, b, { d, roof }) {
   else if (b.floors >= 2 && next() < d.balconies) balconies(pen, b, d, next);
   if (d.turret && b.floors >= 3 && b.floors <= 7) turret(pen, b, d, roof, next);
   if (d.awnings) awnings(pen, b, d, next);
+  if (d.flag) flag(pen, b, roof ? Math.min(roof.top - 3, b.h + 1) : b.h);
 }

@@ -8,7 +8,7 @@
 // [номер, дърво]: за шейдъра номерата на дърветата продължават тези на сградите.
 // offset е мястото на средата на плочката спрямо пл. „Св. Неделя“. Без three и DOM: върви в нишка.
 import { addDetails } from './details.js';
-import { design, mix, WHITE } from './design.js';
+import { design, draw, mix, WHITE } from './design.js';
 import { COURT, PARTY, STREET } from './format.js';
 import { grow } from './outline.js';
 import { BANDS, KIND, Pen, SHOP, YARD } from './pen.js';
@@ -25,6 +25,7 @@ const MANSARD = 1.35;     // м навътре: докъде е стръмнат
 const STEEP = 2.3, SHALLOW = 0.3;
 const WIDE = 24, HALL = 15, FLATTEST = 0.12; // м навътре: по-широките сгради са с плоска средна част
 const PLASTER = [214, 203, 187], BRICK = [186, 122, 94];
+const MURAL = { width: 6.5, height: 7.5, share: 0.4 }; // м: каква част от големите голи калкани са със стенопис
 
 /** Крайните стени на сградата и на крилата ѝ: там покривът свършва с фронтон. */
 function gableEnds(ring, party) {
@@ -140,10 +141,14 @@ function facades(pen, b, d, ring, walls, z0, z1, style) {
   for (let i = 0; i < n; i++) {
     const a = ring[i], c = ring[(i + 1) % n], length = lengthOf(a, c);
     if (walls[i] === PARTY) {
-      const from = Math.max(z0, b.blind[i] - 3), to = z1[i];
+      const from = Math.max(z0, b.blind[i] - 3), to = z1[i], open = Math.max(z0, b.blind[i] + 0.3);
       if (to - from < 0.05) continue;
+      const mural = to - open > MURAL.height && length > MURAL.width && d.type !== 'temple' && draw(b.seed, 300 + i) < MURAL.share;
       pen.paint(d.blind, KIND.party, { seed: d.seed });
-      pen.wall(a, c, from, to, [0, length], [from, to]);
+      pen.wall(a, c, from, mural ? open : to, [0, length], [from, mural ? open : to]);
+      if (!mural) continue;
+      pen.paint(d.blind, KIND.mural, { seed: Math.floor(256 * draw(b.seed, 330 + i)), bay: length, storey: to - open });
+      pen.wall(a, c, open, to);
       continue;
     }
     const bays = style === KIND.plain ? 0 : Math.round(length / d.bay) || (length > 1.7 ? 1 : 0);

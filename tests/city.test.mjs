@@ -8,7 +8,7 @@ import { buildBase, buildDetails, plan } from '../web/js/city/build.js';
 import { decode, encode, FORMAT, KINDS, OPEN, PARTY, STREET, TEMPLES, treeLook, UNITS } from '../web/js/city/format.js';
 import { insideRing } from '../web/js/city/inside.js';
 import { grow, outline } from '../web/js/city/outline.js';
-import { STEP } from '../web/js/city/pen.js';
+import { KIND, STEP } from '../web/js/city/pen.js';
 import { area, skeleton } from '../web/js/city/skeleton.js';
 import { wallOf } from '../web/js/city/temple.js';
 
@@ -146,6 +146,42 @@ test('храмът е с купол над покрива, а не едноет�
     }
     assert.ok(top > roof.top + 2 && top < 45, `${name}: ${top.toFixed(1)} м`);
     assert.ok(mesh.index.length / 3 < 1100, `${name}: ${mesh.index.length / 3} триъгълника`);
+  }
+});
+
+/** Върховете с този материал: [x, y, z] в метри, цвят и uv. */
+function painted(mesh, kind) {
+  const out = [];
+  for (let i = 0; i < mesh.position.length / 4; i++) {
+    if (mesh.extra[4 * i] !== kind) continue;
+    out.push({ x: mesh.position[4 * i] * STEP, y: mesh.position[4 * i + 1] * STEP, z: mesh.position[4 * i + 2] * STEP,
+      color: [...mesh.color.subarray(4 * i, 4 * i + 3)], u: mesh.uv[2 * i] / 128, v: mesh.uv[2 * i + 1] / 128, size: [...mesh.extra.subarray(4 * i + 2, 4 * i + 4)] });
+  }
+  return out;
+}
+const tall = (seed, blind, kind = 'block') => ({ ring: box(16, 12), walls: [STREET, PARTY, OPEN, OPEN], blind: [0, blind, 0, 0], h: 24, floors: 8, kind, seed, model: 0 });
+
+test('стенопис има само върху част от големите голи калкани и е над покрива на съседа', () => {
+  const seeds = Array.from({ length: 60 }, (_, i) => 1 + 977 * i);
+  const walls = seeds.map((seed) => painted(buildBase([tall(seed, 9)]), KIND.mural));
+  const share = walls.filter((wall) => wall.length).length / seeds.length;
+  assert.ok(share > 0.2 && share < 0.6, `със стенопис са ${Math.round(100 * share)} %`);
+  for (const wall of walls) for (const { x, z, u, v, size } of wall) {
+    near(x, 16, 0.02);
+    assert.ok(z > 9 && u >= 0 && u <= 1 && v >= 0 && v <= 1);
+    assert.deepEqual(size, [120, Math.round(10 * (Math.max(...wall.map((p) => p.z)) - Math.min(...wall.map((p) => p.z))))]);
+  }
+  assert.ok(seeds.every((seed) => !painted(buildBase([tall(seed, 20)]), KIND.mural).length), 'ниският калкан остава чист');
+});
+
+test('знамето е бяло, зелено и червено, отгоре надолу, и е над покрива', () => {
+  const flags = Array.from({ length: 40 }, (_, i) => tall(3 + 811 * i, 0, 'civic')).map((b) => painted(buildDetails([b]), KIND.flag)).filter((flag) => flag.length);
+  assert.ok(flags.length > 3 && flags.length < 30, `${flags.length} знамена`);
+  for (const flag of flags) {
+    const rows = [...new Set(flag.map(({ color }) => color.join()))].map((color) => ({ color: color.split(',').map(Number), z: Math.max(...flag.filter((p) => p.color.join() === color).map((p) => p.z)) }));
+    const [white, green, red] = rows.sort((a, b) => b.z - a.z).map(({ color }) => color);
+    assert.ok(Math.min(...white) > 230 && green[1] > green[0] && green[1] > green[2] && red[0] > 2 * red[1]);
+    assert.ok(flag.every(({ z }) => z > 24));
   }
 });
 

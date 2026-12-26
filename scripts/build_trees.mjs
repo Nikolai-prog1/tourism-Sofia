@@ -4,9 +4,9 @@
 //   node scripts/build_city_models.mjs       // после: слага дърветата в плочките на сградите
 //
 // Картираните в OpenStreetMap дървета и редове от дървета са на истинското си място. Останалите са
-// разпръснати там, където картата показва зеленина: гъсто в горите, на групи в парковете, рядко между
-// блоковете и в дворовете. Дърво няма върху път, пътека, вода, игрище, сграда, площад и близо до
-// обектите на картата. Мястото зависи само от номера на клетката, затова повторното пускане със
+// разпръснати там, където картата показва зеленина: гъсто в горите, на групи в парковете, по-рядко между
+// блоковете и в дворовете. Покрай част от улиците са на редове, ако до сградите има място. Дърво няма
+// върху път, вода, игрище, сграда, площад и близо до обектите на картата. Мястото зависи само от номера на клетката, затова повторното пускане със
 // същите файлове дава същия резултат. Зеленината и пътищата са от плочките на OpenFreeMap: точно
 // каквото се вижда под дърветата. Данните са © сътрудниците на OpenStreetMap, ODbL.
 //
@@ -28,15 +28,17 @@ const STEP = 9;         // м: страната на клетката, в коя
 const TREES = 'https://overpass-api.de/api/interpreter', MAP = 'https://tiles.openfreemap.org/planet';
 
 // Какво има на мястото и колко вероятно е дърво в клетка от STEP метра.
-const YARD = 1, LAWN = 2, PARK = 3, WOOD = 4, GRAVES = 5, WILD = 6, NONE = 7;
-const CHANCE = { [YARD]: 0.14, [LAWN]: 0.17, [PARK]: 0.42, [WOOD]: 0.5, [GRAVES]: 0.2, [WILD]: 0.04 };
+const YARD = 1, LAWN = 2, PARK = 3, WOOD = 4, GRAVES = 5, WILD = 6, STREET = 7, NONE = 8;
+const CHANCE = { [YARD]: 0.22, [LAWN]: 0.2, [PARK]: 0.42, [WOOD]: 0.5, [GRAVES]: 0.2, [WILD]: 0.04 };
 const HEIGHT = { [YARD]: [5, 9], [LAWN]: [6, 10], [PARK]: [8, 13], [WOOD]: [11, 16], [GRAVES]: [6, 10], [WILD]: [5, 10] };
 const CONIFERS = { [YARD]: 0.1, [LAWN]: 0.08, [PARK]: 0.16, [WOOD]: 0.2, [GRAVES]: 0.4, [WILD]: 0.1 };
 // Гората край града е огромна: там дърветата в една плочка са най-много толкова, а в центъра са по-гъсти.
 const FOREST = { near: 3500, far: 1100, centre: [23.3225, 42.6965], radius: 5000 };
-const NAMES = ['картирани', 'дворове', 'тревни площи', 'паркове', 'гори', 'гробища', 'пущинак'];
+const NAMES = ['картирани', 'дворове', 'тревни площи', 'паркове', 'гори', 'гробища', 'пущинак', 'улици'];
 // Половината широчина на пътя в метри.
 const ROADS = { motorway: 9, trunk: 8, primary: 7, secondary: 6, tertiary: 5, minor: 3.8, busway: 3.5, service: 2.4, track: 1.6, path: 1.2, rail: 3, transit: 2.6, pier: 2 };
+// Улиците с редове: дърво през ROW метра, на толкова от края на платното.
+const AVENUES = new Set(['primary', 'secondary', 'tertiary', 'minor']), ROW = 10.5, KERB = 1.9;
 const HOMES = new Set(['panel', 'urban', 'block', 'house']);
 const BUILT = new Set(['commercial', 'industrial', 'retail', 'railway', 'military', 'quarry', 'garages', 'bus_station', 'stadium']);
 const FIELDS = new Set(['pitch', 'playground', 'track', 'stadium', 'dam']);
@@ -196,18 +198,29 @@ function treesOf(key, { folder, buildingsOf, points, mapped }) {
   });
   each('landuse', ({ tags, rings, type }) => { if (type === 3 && tags.class === 'cemetery') zone.fill(rings, GRAVES); });
 
+  // Заетото за редовете по улиците: там пътеката не пречи, а сградата може да е малко по-близо.
+  const lanes = new Field(span), town = new Field(span);
+  const halfOf = (tags) => ROADS[tags.class?.replace('_construction', '')] ?? 3;
   const block = (rings, around) => { taken.fill(rings, 1); if (around) for (const ring of rings) taken.line(ring, around, 1, true); };
-  each('landuse', ({ tags, rings, type }) => { if (type === 3 && FIELDS.has(tags.class)) block(rings, 1.5); });
-  each('water', ({ rings }) => block(rings, 2));
+  each('landuse', ({ tags, rings, type }) => { if (type === 3 && FIELDS.has(tags.class)) { block(rings, 1.5); lanes.fill(rings, 1); } });
+  each('water', ({ rings }) => { block(rings, 2); lanes.fill(rings, 1); });
   each('waterway', ({ tags, rings }) => { if (tags.brunnel !== 'tunnel') for (const line of rings) taken.line(line, tags.class === 'river' ? 5 : 3, 1); });
   each('transportation', ({ tags, rings, type }) => {
     if (tags.brunnel === 'tunnel') return;
-    if (type === 3) block(rings, 0);
-    else for (const line of rings) taken.line(line, (ROADS[tags.class?.replace('_construction', '')] ?? 3) + (tags.class === 'path' ? 1.4 : 2.2), 1);
+    if (type === 3) { block(rings, 0); lanes.fill(rings, 1); return; }
+    for (const line of rings) {
+      taken.line(line, halfOf(tags) + (tags.class === 'path' ? 1.4 : 2.2), 1);
+      if (tags.class !== 'path') lanes.line(line, halfOf(tags) + 0.8, 1);
+    }
   });
-  for (const { ring, model } of buildings) block([ring], model ? 7 : 2.6);
-  each('poi', ({ rings, type }) => { if (type === 1) for (const [p] of rings) taken.line([p, p], 4.5, 1); });
-  for (const point of points) taken.line([local(point), local(point)], 10, 1);
+  for (const { ring, model, kind } of buildings) {
+    block([ring], model ? 7 : 2.6);
+    lanes.fill([ring], 1);
+    lanes.line(ring, model ? 8 : 2.3, 1, true);
+    if (kind !== 'annex' && kind !== 'industrial') town.line(ring, 24, 1, true);
+  }
+  each('poi', ({ rings, type }) => { if (type === 1) for (const [p] of rings) { taken.line([p, p], 4.5, 1); lanes.line([p, p], 3.5, 1); } });
+  for (const point of points) for (const field of [taken, lanes]) field.line([local(point), local(point)], 10, 1);
 
   const out = [], zones = new Array(NAMES.length).fill(0);
   /** Дървото в единици от югозападния ъгъл; извън плочката е на съседната. */
@@ -229,13 +242,35 @@ function treesOf(key, { folder, buildingsOf, points, mapped }) {
     const id = [Math.round(x * 1e6), Math.round(y * 1e6)], dice = chance(...id, 1);
     plant(0, px, py, height || 6 + 4.5 * chance(...id, 2), conifer ? CONIFER : dice < 0.2 ? OVAL : dice < 0.24 ? BLOSSOM : ROUND, Math.floor(4 * chance(...id, 3)));
   }
-  for (const point of own) taken.line([point, point], 4.5, 1);
+  for (const point of own) { taken.line([point, point], 4.5, 1); lanes.line([point, point], 6, 1); }
+
+  const cells = Math.round(1 / STEP * size), baseX = tileX * cells, baseY = tileY * cells, step = size / cells;
+  const cellAt = (x, y) => [baseX + Math.floor((x - MARGIN) / step), baseY + Math.floor((y - MARGIN) / step)];
+  // Редовете по улиците. Кои улици имат и какви са дърветата им, решава едър шум: цялата улица е еднаква.
+  each('transportation', ({ tags, rings, type }) => {
+    if (type !== 2 || tags.brunnel || !AVENUES.has(tags.class)) return;
+    for (const line of rings) {
+      let next = 0.5 * ROW;
+      for (let i = 1; i < line.length; i++) {
+        const [ax, ay] = line[i - 1], [bx, by] = line[i], length = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / length, uy = (by - ay) / length;
+        for (; next < length; next += ROW) for (const side of [-1, 1]) {
+          const out = side * (halfOf(tags) + KERB), x = ax + ux * next - uy * out, y = ay + uy * next + ux * out;
+          if (x < 0 || y < 0 || x >= span || y >= span || lanes.at(x, y) || !town.at(x, y) || zone.at(x, y) === WOOD) continue;
+          const [gx, gy] = cellAt(x, y);
+          if (groves(gx, gy, 20) < 0.44 || chance(gx, gy, 7) > 0.86) continue;
+          plant(STREET, x, y, 6 + 2.6 * chance(gx, gy, 8), groves(gx, gy, 27) > 0.52 ? OVAL : ROUND, Math.floor(4 * groves(gx + 99, gy, 23)));
+          taken.line([[x, y], [x, y]], 4.5, 1);
+          lanes.line([[x, y], [x, y]], 7, 1);
+        }
+        next -= length;
+      }
+    }
+  });
 
   // Останалите: по едно на клетка от общата за града мрежа.
   const away = Math.hypot(tileX + 0.5 - worldX(FOREST.centre[0]), tileY + 0.5 - worldY(FOREST.centre[1])) * size;
   const forest = zone.cells.reduce((sum, value, i) => sum + (value === WOOD && !taken.cells[i]), 0) / STEP ** 2 * CHANCE[WOOD];
   const thin = Math.min(1, (away < FOREST.radius ? FOREST.near : FOREST.far) / Math.max(1, forest));
-  const cells = Math.round(1 / STEP * size), baseX = tileX * cells, baseY = tileY * cells, step = size / cells;
   for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
     const gx = baseX + i, gy = baseY + j;
     const x = MARGIN + (i + 0.1 + 0.8 * chance(gx, gy, 1)) * step, y = MARGIN + (j + 0.1 + 0.8 * chance(gx, gy, 2)) * step;
