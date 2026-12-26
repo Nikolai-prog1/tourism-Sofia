@@ -226,7 +226,7 @@ export function createPlaces(themes, project, customModel) {
       if (special === false) return; // още се подготвя: main.js добавя записа пак, щом е готов
       const model = special ?? (footprint || designs[kind]
         ? buildingModel(kind, footprint, project) : smallModel(kind, layer.group.hex));
-      model.position.set(...project(footprint?.at ?? f.geometry.coordinates), 0);
+      model.position.set(...project(footprint?.at ?? place.marker ?? f.geometry.coordinates), 0);
       addTerrainFoundation(model, footprint, project);
       model.visible = false;
       group.add(model);

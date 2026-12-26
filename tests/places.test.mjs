@@ -49,4 +49,8 @@ test('паметникът влиза, щом скулптурата му е г�
     assert.ok(modelSet.addRecord(layer, feature, atlas), `pametnici:${feature.id}`);
     assert.ok(modelSet.modelOf(`pametnici:${feature.id}`));
   }
+  // Без контур моделът стои на маркера от `sites`, ако има такъв: Атанасов е изнесен пред стената.
+  const { marker } = themes.catalog.sites.find((site) => site.features.includes('pametnici:16'));
+  const [x, y] = metresFrom([23.3225, 42.6965])(marker);
+  assert.deepEqual(modelSet.modelOf('pametnici:16').position.toArray(), [x, y, 0]);
 });

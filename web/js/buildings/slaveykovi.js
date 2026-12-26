@@ -6,7 +6,7 @@ import { casting } from './casting.js';
 
 const FACE = 236; // с гръб към трамвайната линия (OSM)
 
-export const view = { bearing: 35, pitch: 32, zoom: 20.6 };
+export const view = { bearing: 328, pitch: 52, zoom: 20.8 };
 
 const palette = {
   wood: { color: '#1f1c1a', roughness: 0.45 },

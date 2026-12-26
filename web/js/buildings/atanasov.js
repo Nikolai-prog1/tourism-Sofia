@@ -1,5 +1,6 @@
-// Паметник на Джон Атанасов пред Телефонната палата (2003). Стои с гръб към фасадата на „Гурко“, на около
-// 4 м от нея (OSM). Общата височина около 5 м е оценена по прозорците на сградата зад него.
+// Паметник на Джон Атанасов пред Телефонната палата (2003). Стои в предния ѝ двор, с гръб към фасадата, на
+// около 4 м от нея (OSM). Кадастралният контур покрива и двора, затова мястото на картата е изнесено с 10 м
+// напред, пред стената (`marker` в layers.json). Общата височина около 5 м е оценена по прозорците на сградата зад него.
 import * as THREE from 'three';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
@@ -8,7 +9,7 @@ import { lettering } from './clay/ornament.js';
 const FACE = 39;
 const TOP = 0.68;
 
-export const view = { bearing: 240, pitch: 32, zoom: 19.8 };
+export const view = { bearing: 206, pitch: 60, zoom: 19.9 };
 
 const palette = { stone: { color: '#d3cabb', roughness: 0.75 }, joint: { color: '#a0978a', roughness: 0.9 } };
 
