@@ -43,9 +43,10 @@ function setup(options) {
   camera.up.set(0, 1, 0);
   return {
     city, terrain,
-    frame() { return city.update({ matrix: this.matrix, width: WIDTH, now: now += 16 }); },
+    frame() { return city.update({ matrix: this.matrix, width: WIDTH, metresPerPixel: this.metres, now: now += 16 }); },
     /** Гледа отвесно към точката; един пиксел в средата е metres метра. */
     look(x, y, metres) {
+      this.metres = metres;
       const height = metres * WIDTH / 1.5 / 2 / Math.tan(37 * Math.PI / 360);
       camera.position.set(x, y, GROUND + height);
       camera.lookAt(x, y, GROUND);
@@ -64,6 +65,7 @@ function setup(options) {
 }
 const seen = (city) => city.group.children.filter((tile) => tile.visible);
 const meshes = (city) => seen(city).flatMap((tile) => tile.children);
+const details = (city) => meshes(city).filter((mesh) => mesh.name === 'details');
 /** Шейдърът на материала, както го получава three.js, и униформите на плочката. */
 function shaderOf(material, { vertexShader, fragmentShader } = THREE.ShaderLib.lambert) {
   const shader = { uniforms: {}, vertexShader, fragmentShader };
@@ -76,7 +78,7 @@ test('зареждат се само плочките в изгледа и сг�
   const view = setup();
   await view.city.open();
   view.look(0, 0, 0.5);
-  assert.equal(view.frame(), false, 'докато е скрит, градът не тегли нищо');
+  assert.deepEqual(view.frame(), { built: false, shaded: false }, 'докато е скрит, градът не тегли нищо');
   view.city.show(true);
   await view.settle();
   const near = seen(view.city).length;
@@ -97,14 +99,15 @@ test('детайлите идват отблизо и си отиват отда
   view.city.show(true);
   view.look(0, 0, 1.6);
   await view.settle();
-  const base = meshes(view.city).length;
+  assert.equal(details(view.city).length, 0);
   view.look(0, 0, 0.3);
   await view.settle();
-  const fine = meshes(view.city).filter((mesh) => mesh.material !== mesh.parent.children[0].material && mesh.visible);
-  assert.ok(fine.length > 2, `${fine.length} квадрата с детайли`);
+  const fine = details(view.city);
+  assert.ok(fine.length > 2 && fine.every((mesh) => mesh.visible && mesh.castShadow), `${fine.length} квадрата с детайли`);
+  assert.ok(fine.every((mesh) => !mesh.material.defines?.CITY_DETAIL), 'съвсем близките не се разреждат');
   view.look(0, 0, 1.6);
   view.frame();
-  assert.equal(meshes(view.city).length, base, 'геометрията им е освободена');
+  assert.ok(details(view.city).every((mesh) => !mesh.visible && !mesh.castShadow));
   assert.equal(view.city.settled(), true);
 });
 
@@ -132,26 +135,37 @@ test('под подробния модел обикновената сграда
   assert.equal(view.city.plain().length, all);
 });
 
-test('отдалечените плочки се освобождават, а загубеният контекст зарежда всичко наново', async () => {
+test('отдалечените плочки и детайли се освобождават, а загубеният контекст зарежда всичко наново', async () => {
   const view = setup({ phone: true });
   await view.city.open();
   view.city.show(true);
   for (let i = 0; i < 12; i++) {
-    view.look(-4000 + 700 * i, 0, 1);
+    view.look(-4000 + 700 * i, 0, 1.4);
     await view.settle();
   }
-  assert.ok(view.city.group.children.length <= 18, `${view.city.group.children.length} плочки в паметта`);
-  const near = seen(view.city).length;
+  const tiles = view.city.group.children.length;
+  assert.ok(tiles > 20 && tiles <= 40, `${tiles} плочки в паметта`);
+  for (let i = 0; i < 6; i++) {
+    view.look(-1500 + 500 * i, 0, 0.4);
+    await view.settle();
+    for (let k = 0; k < 70; k++) view.frame(); // над секунда
+  }
+  const fine = view.city.group.children.flatMap((tile) => tile.children).filter((mesh) => mesh.name === 'details').length;
+  assert.ok(fine > 6 && fine <= 24, `${fine} квадрата с детайли в паметта`);
+  // Близките плочки встрани от изгледа още хвърлят сенки в него, но plain() брои само видимите сгради.
+  const inView = view.city.plain().length;
+  assert.ok(inView > 100, `${inView} сгради в изгледа`);
   view.city.reset();
   assert.equal(view.city.group.children.length, 0);
   await view.settle();
-  assert.equal(seen(view.city).length, near);
+  assert.equal(view.city.plain().length, inView);
 });
 
 test('шейдърът на града се закача за местата си в three.js', () => {
   const { material, depth } = cityMaterial({}, {});
   const { vertexShader, fragmentShader } = shaderOf(material);
-  assert.match(vertexShader, /vec3 transformed = cityPosition\(cMpp\)/);
+  assert.match(vertexShader, /vec3 transformed = cityPosition\(vPlace\.w\)/);
+  assert.doesNotMatch(vertexShader + fragmentShader, /\bflat\b/, 'в Chrome на Windows flat е три пъти по-бавен');
   for (const part of ['glass', 'uHazeAt.z', 'cFloors']) assert.ok(fragmentShader.includes(part), part);
   for (const text of ['#include <color_fragment>', '#include <begin_vertex>']) assert.ok(!(vertexShader + fragmentShader).includes(text), text);
   assert.match(shaderOf(depth, THREE.ShaderLib.depth).vertexShader, /vec3 transformed = cityPosition\(mpp\)/);

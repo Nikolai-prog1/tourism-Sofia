@@ -1,5 +1,6 @@
 // Един и същ знак в легендата, при спирките и върху движещата се кола.
 import { latin, tr } from './i18n.js';
+import { SAMPLE_ZOOM } from './terrain.js';
 
 export const modes = {
   bus: [tr('Автобус'), '#1d6e65', tr('А')], trolley: [tr('Тролей'), '#784e9c', tr('ТБ')],
@@ -19,6 +20,11 @@ export function vehicleMarkers(map) {
   map.getCanvasContainer().append(canvas);
   const ctx = canvas.getContext('2d');
   const hits = [];
+  // Като map.project, който обаче за височината на всяка точка обхожда наново всички видими плочки на релефа:
+  // 0,2 ms за кола във всеки кадър. Тук тя се чете направо от най-подробната заредена плочка (terrain.js).
+  const relief = { getElevationForLngLat: (at) => map.terrain.getElevationForLngLatZoom(at, SAMPLE_ZOOM) };
+  const project = ([lng, lat]) => (map.terrain
+    ? map.transform.locationToScreenPoint(new window.maplibregl.LngLat(lng, lat), relief) : map.project([lng, lat]));
 
   let retained = new Set();
   function draw(features, selected) {
@@ -44,7 +50,7 @@ export function vehicleMarkers(map) {
     for (const f of ordered) {
       const gap = retained.has(f.properties.id) ? 1 : 5;
       const { mode, label } = f.properties;
-      const { x, y } = map.project(f.geometry.coordinates);
+      const { x, y } = project(f.geometry.coordinates);
       if (x < -32 || x > width + 32 || y < -12 || y > height + 80) continue;
       ctx.globalAlpha = f.pose?.opacity ?? 1;
       const color = modes[mode][1];

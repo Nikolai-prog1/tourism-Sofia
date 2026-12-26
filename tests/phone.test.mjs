@@ -64,29 +64,30 @@ function shadows(quality) {
   const light = new THREE.DirectionalLight();
   light.position.set(-0.72, -0.26, 0.64);
   const sun = createSun(new THREE.Scene(), renderer, light, { quality });
-  const draws = (center, zoom = 17) => {
+  let now = 0;
+  const draws = (center, zoom = 17, wait = 1000) => {
     renderer.shadowMap.needsUpdate = false;
-    sun.update({ center, ground: 500, zoom, metresPerPixel: 0.44, width: 412, height: 915 });
-    return Boolean(renderer.shadowMap.autoUpdate || renderer.shadowMap.needsUpdate);
+    now += wait;
+    const waits = sun.update({ center, ground: 500, zoom, metresPerPixel: 0.44, width: 412, height: 915, now });
+    const drawn = Boolean(renderer.shadowMap.autoUpdate || renderer.shadowMap.needsUpdate);
+    return waits ? 'чака' : drawn;
   };
   return { sun, draws };
 }
 
-test('на телефон сенките се рисуват при промяна, а не във всеки кадър', () => {
-  const { sun, draws } = shadows('low');
+for (const quality of ['low', 'high']) test(`сенките се рисуват при промяна, а не във всеки кадър (${quality})`, () => {
+  const { sun, draws } = shadows(quality);
   assert.equal(draws([0, 0]), true);
   assert.equal(draws([0, 0]), false);
   assert.equal(draws([40, 20]), false, 'изгледът още е в нарисуваното');
   assert.equal(draws([400, 0]), true, 'изгледът излезе от него');
   sun.refresh();
   assert.equal(draws([400, 0]), true, 'нов модел');
+  sun.refresh();
+  assert.equal(draws([400, 0], 17, 16), 'чака', 'докато сградите растат, не във всеки кадър');
+  assert.equal(draws([400, 0], 17, 120), true, 'последната промяна не се губи');
+  assert.equal(draws([400, 0], 17, 16), false);
   assert.equal(draws([400, 0], 14), true, 'под прага картата на сенките се изчиства веднъж');
   assert.equal(draws([400, 0], 14), false);
   assert.equal(draws([400, 0], 17), true);
-});
-
-test('на компютър сенките се рисуват във всеки кадър, както досега', () => {
-  const { draws } = shadows('high');
-  assert.equal(draws([0, 0]), true);
-  assert.equal(draws([0, 0]), true);
 });

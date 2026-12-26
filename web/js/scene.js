@@ -77,17 +77,21 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       this.camera.projectionMatrix = m.multiply(l);
       const moved = terrain.align(templeGroup, places.group, scanGroup);
       const appeared = lod?.update(this.camera.projectionMatrix, map.getCanvas().clientWidth, map.isMoving());
-      const built = city.update({ matrix: this.camera.projectionMatrix, width: map.getCanvas().clientWidth });
+      const c = map.getCenter(), zoom = map.getZoom(), canvas = map.getCanvas();
+      const metresPerPixel = 40075016.7 * Math.cos(c.lat * Math.PI / 180) / (512 * 2 ** zoom);
+      const { built, shaded } = city.update({
+        matrix: this.camera.projectionMatrix, width: canvas.clientWidth, metresPerPixel, shades: this.sun?.reaches,
+      });
       if (built) plain = null;
       if (this.sun) {
-        if (moved || appeared || built) this.sun.refresh();
-        const c = map.getCenter(), zoom = map.getZoom(), canvas = map.getCanvas();
+        if (moved || appeared || shaded) this.sun.refresh();
         const [x, y] = project([c.lng, c.lat]);
         ground = terrain.heightAt(Math.round(x / 10) * 10, Math.round(y / 10) * 10, true) ?? ground;
-        this.sun.update({
+        const waits = this.sun.update({
           center: [x, y], ground, heightAt: terrain.heightNow, stamp: terrain.arrivals, zoom, width: canvas.clientWidth, height: canvas.clientHeight,
-          metresPerPixel: 40075016.7 * Math.cos(c.lat * Math.PI / 180) / (512 * 2 ** zoom),
+          metresPerPixel,
         });
+        if (waits) map.triggerRepaint();
       }
       this.renderer.resetState();
       this.renderer.render(this.scene, this.camera);
@@ -118,7 +122,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     layer.scene.environment?.dispose();
     layer.scene.environment = null;
     // При възстановяване MapLibre създава нов painter със стандартните
-    // размери. Запазваме настройките от tunePhoneMap без нови слушатели.
+    // размери. Запазваме настройките от tuneMap без нови слушатели.
     const tileSize = map.painter?.renderToTexture?.pool?._tileSize;
     const meshSize = map.terrain?.meshSize;
     const order = map.getLayersOrder();
@@ -129,8 +133,8 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
         if (!map.getLayer(id)) map.addLayer(implementation, before);
       }
       restoring = false;
+      if (meshSize && map.terrain) map.terrain.meshSize = meshSize;
       if (phone) {
-        if (meshSize && map.terrain) map.terrain.meshSize = meshSize;
         const pool = map.painter?.renderToTexture?.pool;
         if (tileSize && pool && !pool._objects.length) pool._tileSize = tileSize;
       }

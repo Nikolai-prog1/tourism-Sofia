@@ -20,7 +20,7 @@ import { createFinder } from './finder.js';
 import { createObjLists } from './objlist.js';
 import { addOverview } from './overview.js';
 import { bindViewLink, readView, viewHash } from './view-link.js';
-import { phone, phoneView, restAfterTouch, tunePhoneMap } from './phone.js';
+import { phone, phoneView, restAfterTouch, tuneMap } from './phone.js';
 import { createVehicles } from './vehicles.js';
 import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js';
 
@@ -295,7 +295,7 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
       id: 'th-selected-icon', type: 'symbol', source: 'th-selected', filter: ['==', ['geometry-type'], 'Point'],
       layout: { 'icon-image': ['get', 'selectedIcon'], 'icon-size': 0.95, 'icon-allow-overlap': true },
     });
-  if (phone) tunePhoneMap(map);
+  tuneMap(map);
   updateTemples();
   applyLayerToggles();
   const band = () => [PLACES_ZOOM, ENTRANCES_ZOOM].filter((zoom) => map.getZoom() >= zoom).length;

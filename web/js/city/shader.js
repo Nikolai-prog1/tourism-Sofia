@@ -8,10 +8,14 @@
 // фасада: номер на оста и етаж; иначе метри), aExt (KIND + знаци, случайно число, ширина на оста и
 // височина на етажа в дециметри). uState е по един пиксел на сграда: височина на земята, видима ли е, и
 // средата ѝ.
+//
+// Нито един varying не е flat, макар повечето да са еднакви за цялото лице: в Chrome на Windows flat минава
+// през емулиран геометричен шейдър и сградите струват три пъти повече. Целите числа се закръглят.
 import * as THREE from 'three';
 import { BANDS, KIND, SHOP, STEP, YARD } from './pen.js';
 
 export const STATE_WIDTH = 64;
+export const SOLID = 0.72; // детайлите са плътни до тази част от разстоянието, на което изчезват
 
 /** Цвят от CSS като линеен vec3 за GLSL. */
 const c = (hex) => {
@@ -56,21 +60,22 @@ const VERTEX = /* glsl */`
 attribute vec4 aCol;
 attribute vec2 aUv;
 attribute vec4 aExt;
-varying vec3 cTone;
+varying vec4 vTone;   // цвят и етажи
+varying vec4 vPlace;  // място в сцената и метри в пиксел
+varying vec4 vExt;
 varying vec2 cUv;
-varying vec3 cWorld;
-varying float cMpp;
-flat varying vec4 cExt;
-flat varying float cFloors;
 ${VERTEX_PARS}`;
 
 const FRAGMENT_PARS = /* glsl */`
-varying vec3 cTone;
+varying vec4 vTone;
+varying vec4 vPlace;
+varying vec4 vExt;
 varying vec2 cUv;
-varying vec3 cWorld;
-varying float cMpp;
-flat varying vec4 cExt;
-flat varying float cFloors;
+#define cTone vTone.rgb
+#define cWorld vPlace.xyz
+#define cMpp vPlace.w
+vec4 cExt;
+float cFloors;
 uniform vec3 uEye;
 uniform vec3 uSun;
 uniform vec3 uHaze;
@@ -259,10 +264,12 @@ vec4 surface(vec3 tone, int kind, vec2 uv) {
 `;
 
 const TONE = /* glsl */`
+  cExt = floor(vExt + 0.5);
+  cFloors = floor(vTone.a + 0.5);
 #ifdef CITY_DETAIL
   {
     // Детайлите се появяват точка по точка, а не изведнъж.
-    float seen = uFade * (1.0 - smoothstep(0.72, 1.0, cMpp / uReach.z));
+    float seen = uFade * (1.0 - smoothstep(${SOLID.toFixed(2)}, 1.0, cMpp / uReach.z));
     if (seen < 0.999 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00583)))) > seen) discard;
   }
 #endif
@@ -320,12 +327,11 @@ export function cityMaterial(shared, own, { detail = false } = {}) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX}`)
       .replace('#include <begin_vertex>', /* glsl */`
-        vec3 transformed = cityPosition(cMpp);
-        cTone = pow(aCol.rgb, vec3(2.2));
-        cFloors = floor(aCol.a * 255.0 + 0.5);
-        cUv = aUv / 128.0;
-        cExt = aExt;
-        cWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+        vec3 transformed = cityPosition(vPlace.w);
+        vPlace.xyz = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vTone = vec4(pow(aCol.rgb, vec3(2.2)), aCol.a * 255.0);
+        vExt = aExt;
+        cUv = aUv / 128.0;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAGMENT_PARS}`)
       .replace('#include <color_fragment>', TONE)

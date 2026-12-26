@@ -4,7 +4,9 @@
 //   scene.add(city.group);
 //   await city.open();                 // чете data/city/models.json; грешка, ако няма как да се построят
 //   city.show(true);
-//   city.update({ matrix, width, now })  // преди всеки кадър; връща true, ако нещо се е променило
+//   city.update({ matrix, width, metresPerPixel, shades, now })   // преди всеки кадър; връща { built, shaded }:
+//                                      // сменили са се сградите; сменили са се сенките им. metresPerPixel е в
+//                                      // средата на изгледа, а shades(x, y, радиус) казва докъде стигат сенките
 //   city.omit([12, 30])                // на мястото на тези записи стоят подробни модели
 //   city.plain()                       // [{ rings, height }] в метри на сцената, за посочването (pick.js)
 //   city.reset()                       // GPU контекстът е загубен: всичко се зарежда наново
@@ -13,19 +15,20 @@
 // израстват от земята, към хоризонта потъват в нея, а детайлите избледняват според разстоянието.
 // Геометрията се строи в нишка (city-worker.js), после остава само в паметта на видеокартата.
 import * as THREE from 'three';
-import { cityMaterial, STATE_WIDTH } from './shader.js';
+import { cityMaterial, SOLID, STATE_WIDTH } from './shader.js';
 
 const GRID = 17;             // проби на релефа по страната на плочката
 const GROW_MS = 1100;
 const FADE_MS = 450;
 const LAND_MS = 3;           // толкова от кадъра може да заеме наместването върху релефа
 const PARTS = 16;            // квадрати с детайли в плочката
-// reach и detail са в метри на пиксел: докъде се виждат сградите и докъде детайлите им. keep е колко плочки
-// остават в паметта, upload е колко байта се качват на видеокартата в един кадър.
-const DESKTOP = { reach: 3.6, detail: 0.85, keep: 48, upload: 6e6, sparse: false,
+// reach и detail са в метри на пиксел: докъде се виждат сградите и докъде детайлите им. keep и parts са колко
+// плочки (около 1,5 MB) и квадрати с детайли (около 0,5 MB) остават в паметта: колкото да стигнат за едно
+// завъртане на картата, иначе сградите биха израствали наново. upload е колко байта се качват в един кадър.
+const DESKTOP = { reach: 3.6, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6, sparse: false,
   threads: Math.max(2, Math.min(4, Math.floor((globalThis.navigator?.hardwareConcurrency ?? 4) / 2))) };
-const PHONE = { reach: 2.5, detail: 0.6, keep: 18, upload: 1.5e6, sparse: true, threads: 1 };
-const DETAIL_SHADOWS = 0.4;  // метри в пиксел: по-отдалеч сянката на комин или балкон не личи
+const PHONE = { reach: 2.5, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6, sparse: true, threads: 1 };
+const DETAIL_SHADOWS = 0.55; // метри в пиксел в средата: по-отдалеч сянката на комин или балкон не личи
 
 const drop = function () { this.array = null; };
 
@@ -153,14 +156,27 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
     tile.state.needsUpdate = true;
   }
 
+  const heightOf = (tile, k) => terrain.heightNow(
+    tile.x + (k % GRID / (GRID - 1) - 0.5) * size, tile.y + (Math.floor(k / GRID) / (GRID - 1) - 0.5) * size);
+
+  /** Земята под плочката е същата. Пет проби стигат: плочките на релефа са по-големи от нашите. */
+  function stays(tile) {
+    const last = GRID * GRID - 1;
+    return Boolean(tile.grid) && [0, GRID - 1, last / 2, last - GRID + 1, last].every((k) => {
+      const height = heightOf(tile, k);
+      return height === null || Math.abs(height - tile.grid[k]) < 0.01;
+    });
+  }
+
   /** Стъпва върху релефа: проби през около 55 м, между тях плавно. Връща false, ако релефът го няма. */
   function land(tile) {
-    const grid = tile.grid ??= new Float32Array(GRID * GRID), step = size / (GRID - 1);
-    for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
-      const height = terrain.heightNow(tile.x - size / 2 + i * step, tile.y - size / 2 + j * step);
+    const grid = new Float32Array(GRID * GRID), step = size / (GRID - 1);
+    for (let k = 0; k < grid.length; k++) {
+      const height = heightOf(tile, k);
       if (height === null) return false;
-      grid[j * GRID + i] = height;
+      grid[k] = height;
     }
+    tile.grid = grid;
     const { middles, shown } = tile.data, values = tile.state.image.data;
     let sum = 0;
     for (let b = 0; b < shown.length; b++) {
@@ -243,12 +259,23 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
     }
   }
 
+  /** Освобождава детайлите, които най-отдавна не са били в изгледа, преди да дойдат нови. */
+  function makeRoom(now) {
+    const loaded = [...tiles.values()].flatMap((tile) => tile.parts ?? []).filter((part) => part.mesh);
+    const old = loaded.filter((part) => part.used < now - 1000).sort((a, b) => a.used - b.used);
+    for (const part of old.slice(0, Math.max(0, loaded.length + 1 - limits.parts))) {
+      discard(part.mesh);
+      part.mesh = null;
+      part.asked = false;
+    }
+  }
+
   /* ---------- преди всеки кадър ---------- */
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(), eye = new THREE.Vector4(), inverse = new THREE.Matrix4();
   let ground = 550, last = 0;
 
-  function update({ matrix, width, now = performance.now() }) {
-    if (!group.visible || !all.length) return false;
+  function update({ matrix, width, metresPerPixel = 0, shades = () => true, now = performance.now() }) {
+    if (!group.visible || !all.length) return { built: false, shaded: false };
     const e = matrix.elements;
     // Вятърът върви само докато картата се рисува, без да я кара да се рисува заради него.
     if (!still) shared.uTime.value += Math.min(0.05, Math.max(0, now - last) / 1000);
@@ -266,13 +293,14 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       const known = tiles.get(spot.key);
       sphere.center.set(spot.x, spot.y, known?.ground ?? ground);
       sphere.radius = size * 0.72;
-      if (!frustum.intersectsSphere(sphere)) continue;
       const depth = e[3] * spot.x + e[7] * spot.y + e[11] * sphere.center.z + e[15];
       const near = (depth - slope * size * 0.6) * pixel;
-      if (near < limits.reach) wanted.push({ spot, near, depth });
+      // Плочките встрани от изгледа остават в сцената: three.js не ги рисува, но сенките им влизат в кадъра.
+      if (known) known.close = near < limits.reach;
+      if (near < limits.reach && frustum.intersectsSphere(sphere)) wanted.push({ spot, near, depth });
     }
     wanted.sort((a, b) => a.depth - b.depth);
-    let loading = 0;
+    let loading = 0, order = 0;
     for (const tile of tiles.values()) if (!tile.data && !tile.failed) loading++;
     for (const { spot, near } of wanted) {
       let tile = tiles.get(spot.key);
@@ -285,9 +313,11 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       if (!tile) continue;
       tile.used = now;
       tile.near = near;
+      tile.order = ++order; // отпред назад: скритото зад близките сгради не се оцветява
     }
 
-    let changed = false, busy = false;
+    let built = false, shaded = false, busy = false;
+    const shade = (tile) => { shaded ||= shades(tile.x, tile.y, 0.72 * size); };
     // Релефът: всяка нова негова плочка мести земята, затова и сградите, в същия кадър.
     if (landed !== terrain.arrivals) { landed = terrain.arrivals; unlanded = true; for (const tile of tiles.values()) tile.landed = false; }
     if (unlanded) {
@@ -295,7 +325,8 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       unlanded = false;
       for (const tile of [...tiles.values()].filter((t) => t.cells && !t.landed).sort((a, b) => a.near - b.near)) {
         if (performance.now() > until) { unlanded = busy = true; break; }
-        if (land(tile)) { tile.landed = changed = true; ground = tile.ground; }
+        if (stays(tile)) tile.landed = true;
+        else if (land(tile)) { tile.landed = built = true; ground = tile.ground; shade(tile); }
       }
     }
 
@@ -306,7 +337,9 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       if (data) {
         if (!cell.asked) continue;
         left -= 3 * data.position.byteLength + data.index.byteLength;
+        makeRoom(now);
         cell.mesh = meshOf(data, tile.fine);
+        cell.mesh.name = 'details';
         if (!tile.detailed) { tile.detailed = now; tile.fade.value = 0; }
         lift(tile, cell.mesh);
         tile.group.add(cell.mesh);
@@ -320,7 +353,8 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
         tile.group.add(cell.mesh);
         if (!tile.group.parent) group.add(tile.group);
       }
-      changed = true;
+      built = true;
+      shade(tile);
     }
     if (arrivals.length) busy = true;
 
@@ -329,35 +363,40 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       if (tile.group.parent && tile.grow.value < 1) {
         tile.born ??= now;
         tile.grow.value = Math.min(1, (now - tile.born) / GROW_MS);
-        changed = busy = true;
+        busy = true;
+        shade(tile);
       }
       if (tile.detailed && tile.fade.value < 1) {
         tile.fade.value = still ? 1 : Math.min(1, (now - tile.detailed) / FADE_MS);
         busy = true;
       }
-      const seen = tile.used === now;
-      tile.group.visible = seen;
-      if (!seen) continue;
+      if (tile.group.visible !== tile.close) { tile.group.visible = tile.close; shade(tile); }
+      if (tile.used !== now) continue;
       const nearest = (x, y, z, radius) => (e[3] * (x + tile.x) + e[7] * (y + tile.y) + e[11] * z + e[15] - slope * radius) * pixel;
       for (const cell of tile.cells) {
         if (!cell?.mesh) continue;
-        const { center, radius } = cell.mesh.geometry.boundingSphere;
-        cell.mesh.geometry.setDrawRange(0, nearest(center.x, center.y, center.z, radius) > 0.5 * limits.reach ? cell.core : cell.full);
+        const { center, radius } = cell.mesh.geometry.boundingSphere, near = nearest(center.x, center.y, center.z, radius);
+        cell.mesh.geometry.setDrawRange(0, near > 0.5 * limits.reach ? cell.core : cell.full);
+        cell.mesh.renderOrder = tile.order;
       }
       for (const part of tile.parts) {
         const near = nearest(part.x, part.y, tile.ground, size / 8);
         if (near < limits.detail) {
           sphere.center.set(tile.x + part.x, tile.y + part.y, tile.ground);
           sphere.radius = size * 0.2;
-          if (!part.asked && tile.worker.busy < 6 && frustum.intersectsSphere(sphere)) detail(tile, part);
-        } else if (near > 1.6 * limits.detail && part.asked) {
-          discard(part.mesh);
-          part.mesh = null;
-          part.asked = false;
+          if (frustum.intersectsSphere(sphere)) {
+            part.used = now;
+            if (!part.asked && tile.worker.busy < 6) detail(tile, part);
+          }
         }
         if (part.mesh) {
+          // Сенките зависят от мащаба, а не от мястото в изгледа: иначе картата им би се рисувала при всяко въртене.
+          const casts = metresPerPixel < DETAIL_SHADOWS, far = near + 2 * slope * size / 8 * pixel;
           part.mesh.visible = near < limits.detail;
-          part.mesh.castShadow = near < DETAIL_SHADOWS;
+          // Плътните детайли минават без разреждането на пикселите: с него видеокартата не пропуска скритото зад други.
+          part.mesh.material = tile.fade.value === 1 && far < SOLID * limits.detail ? tile.base.material : tile.fine.material;
+          part.mesh.renderOrder = tile.order;
+          if (part.mesh.castShadow !== casts) { part.mesh.castShadow = casts; shade(tile); }
         }
       }
     }
@@ -367,7 +406,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       for (const tile of old.slice(0, tiles.size - limits.keep)) forget(tile);
     }
     if (busy) map.triggerRepaint();
-    return changed;
+    return { built, shaded };
   }
 
   /** Няма какво повече да дойде за този изглед; за проверките. */
@@ -389,7 +428,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       if (!group.visible) return [];
       const list = [];
       for (const tile of tiles.values()) {
-        if (!tile.group?.visible || !tile.data) continue;
+        if (tile.used !== last || !tile.data) continue;
         const { starts, rings, heights, models } = tile.data;
         const replaced = new Set(models.filter(([, model]) => hidden.has(model)).map(([i]) => i));
         for (let i = 0; i < heights.length; i++) {

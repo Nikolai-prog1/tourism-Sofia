@@ -46,12 +46,20 @@ test('Видимите превозни средства следват маща
   draw(() => [vehicle('bus'), vehicle('tram'), vehicle('trolley'), vehicle('metro'), vehicle('bus', 'v:TB5003')]);
   scene.onBeforeRender();
   assert.equal(calls, 1);
-  assert.equal(scene.children.length, 7);
+  assert.equal(scene.children.length, 8);
   for (const kind of ['bus', 'trolley', 'electric', 'front', 'middle', 'rear', 'joint']) {
     const mesh = scene.getObjectByName('gtfs-' + kind);
     assert.equal(mesh.count, kind === 'joint' ? 2 : 1);
     assert.ok(mesh.visible && mesh.material.isMeshStandardMaterial);
+    assert.equal(mesh.castShadow, false, 'иначе картата на сенките се рисува във всеки кадър');
   }
+  // Сянката: кутията на автобуса и изместеният ѝ покрив, по посоката на слънцето (addLights).
+  const shadows = scene.getObjectByName('gtfs-shadows');
+  assert.ok(shadows.visible && shadows.count === 8);
+  const at = shadows.geometry.attributes.position, bus = Array.from({ length: 6 }, (_, i) => [at.getX(i), at.getY(i), at.getZ(i)]);
+  const range = (k) => Math.max(...bus.map((p) => p[k])) - Math.min(...bus.map((p) => p[k]));
+  assert.ok(Math.abs(range(0) - (12 + 3.15 * 0.72 / 0.64)) < 0.01 && Math.abs(range(1) - (2.55 + 3.15 * 0.26 / 0.64)) < 0.01, `${bus}`);
+  assert.ok(bus.every(([, , z]) => Math.abs(z - 550.05) < 0.01));
   zoom = 14;
   scene.onBeforeRender();
   assert.ok(scene.children.every(m => !m.visible));
