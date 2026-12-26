@@ -29,7 +29,7 @@ uniform highp sampler2D uState;
 uniform float uGrow;
 uniform float uTime;
 uniform vec4 uDepth;   // разстоянието до камерата по оста на погледа: dot(uDepth.xyz, p) + uDepth.w
-uniform vec3 uReach;   // метри в пиксел на единица разстояние; докъде се виждат сградите и детайлите
+uniform vec4 uReach;   // метри в пиксел на единица разстояние; докъде се виждат сградите, детайлите и дърветата
 
 // Мястото на върха. Сградата израства от земята при зареждане, а към хоризонта се слива с нея.
 vec3 cityPosition(out float mpp) {
@@ -41,8 +41,8 @@ vec3 cityPosition(out float mpp) {
   float late = fract(float(id) * 0.618);
   float t = clamp(uGrow * 1.7 - late * 0.7, 0.0, 1.0) - 1.0;
   float grown = 1.0 + 2.1 * t * t * t + 1.1 * t * t;
-  // Отрицателно: барака (-1) или дърво (-2), които се сливат със земята два пъти по-рано.
-  float reach = state.y < 0.0 ? 0.5 * uReach.y : uReach.y;
+  // Отрицателно: барака (-1) или дърво (-2), които се сливат със земята по-рано.
+  float reach = state.y < 0.0 ? uReach.w : uReach.y;
   float height = min(abs(state.y), 1.0) * grown * (1.0 - smoothstep(0.78, 1.0, mpp / reach));
   if (height < 0.004) return vec3(0.0, 0.0, -5000.0);
   if (state.y < -1.5) {
@@ -81,7 +81,7 @@ uniform vec3 uSun;
 uniform vec3 uHaze;
 uniform vec3 uHazeAt;  // откъде до къде се слива с въздуха (метри в пиксел) и колко най-много
 uniform float uFade;
-uniform vec3 uReach;
+uniform vec4 uReach;
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);

@@ -22,11 +22,12 @@ const GROW_MS = 1100;
 const FADE_MS = 450;
 const LAND_MS = 3;           // толкова от кадъра може да заеме наместването върху релефа
 const PARTS = 16;            // квадрати с детайли в плочката
-// reach и detail са в метри на пиксел: докъде се виждат сградите и докъде детайлите им. keep и parts са колко
-// плочки (около 1,5 MB) и квадрати с детайли (около 0,5 MB) остават в паметта: колкото да стигнат за едно
-// завъртане на картата, иначе сградите биха израствали наново. upload е колко байта се качват в един кадър.
-const DESKTOP = { reach: 3.6, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6, sparse: false };
-const PHONE = { reach: 2.5, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6, sparse: true };
+// reach, small и detail са в метри на пиксел: докъде се виждат сградите, дърветата с бараките и детайлите.
+// На телефон small стига да е зелен и началният изглед. keep и parts са колко плочки (около 1,5 MB) и
+// квадрати с детайли (около 0,5 MB) остават в паметта: колкото да стигнат за едно завъртане на картата,
+// иначе сградите биха израствали наново. upload е колко байта се качват в един кадър.
+const DESKTOP = { reach: 3.6, small: 1.8, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6 };
+const PHONE = { reach: 2.5, small: 2, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6 };
 const LOADING = 8;           // толкова плочки се теглят наведнъж
 const RETRY_MS = 10000;      // след толкова паднала плочка се иска отново
 const DETAIL_SHADOWS = 0.55; // метри в пиксел в средата: по-отдалеч сянката на комин или балкон не личи
@@ -41,7 +42,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
   group.visible = false;
   const shared = {
     uDepth: { value: new THREE.Vector4() }, uEye: { value: new THREE.Vector3() },
-    uReach: { value: new THREE.Vector3(1, limits.reach, limits.detail) },
+    uReach: { value: new THREE.Vector4(1, limits.reach, limits.detail, limits.small) },
     uSun: { value: new THREE.Vector3(-0.72, -0.26, 0.64).normalize() },
     uTime: { value: 0 },
     uHaze: { value: new THREE.Color('#e6edf1') }, uHazeAt: { value: new THREE.Vector3(1.4, 4.2, 0.55) },
@@ -199,7 +200,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
   /* ---------- зареждане ---------- */
   async function load(tile) {
     try {
-      const data = await ask({ key: tile.key, url: tile.url, size, offset: [tile.x, tile.y], sparse: limits.sparse });
+      const data = await ask({ key: tile.key, url: tile.url, size, offset: [tile.x, tile.y] });
       if (tile.gone) return;
       tile.data = data;
       tile.state = stateOf(tile);
@@ -370,7 +371,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       for (const cell of tile.cells) {
         if (!cell?.mesh) continue;
         const { center, radius } = cell.mesh.geometry.boundingSphere, near = nearest(center.x, center.y, center.z, radius);
-        cell.mesh.geometry.setDrawRange(0, near > 0.5 * limits.reach ? cell.core : cell.full);
+        cell.mesh.geometry.setDrawRange(0, near > limits.small ? cell.core : cell.full);
         cell.mesh.renderOrder = tile.order;
       }
       for (const part of tile.parts) {

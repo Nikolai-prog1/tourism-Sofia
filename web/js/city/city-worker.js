@@ -1,7 +1,6 @@
 // Нишка, която строи обикновените сгради: взима плочка, разчита я и връща готови масиви за GPU.
 //
-//   { id, key, url, size, offset, sparse } → { id, result }   плочката: четири четвърти и данни за сградите;
-//                                              sparse оставя всяко второ дърво (телефон)
+//   { id, key, url, size, offset }   → { id, result }   плочката: четири четвърти и данни за сградите
 //   { id, key, cell }                → { id, result }   детайлите на един от 16-те квадрата
 //   { drop: key }                    плочката вече не трябва
 //   { id }                           → { id }   нишката е тръгнала
@@ -35,12 +34,12 @@ function sphere(position, step) {
 
 const buffers = (mesh) => [mesh.position, mesh.normal, mesh.color, mesh.uv, mesh.extra, mesh.index].map((a) => a.buffer);
 
-async function tile({ key, url, size, offset, sparse }) {
+async function tile({ key, url, size, offset }) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Плочка ${key}: HTTP ${response.status}`);
-  const { buildings, trees: all } = decode(await response.arrayBuffer(), size);
+  const { buildings, trees: found } = decode(await response.arrayBuffer(), size);
   // Дърветата са след сградите: номерът им продължава техните.
-  const trees = all.filter((_, i) => !sparse || i % 2 === 0).map((tree, i) => [buildings.length + i, tree]);
+  const trees = found.map((tree, i) => [buildings.length + i, tree]);
   tiles.set(key, { buildings, trees, offset });
   const n = buildings.length + trees.length, count = buildings.length;
   const starts = new Uint32Array(count + 1), middles = new Float32Array(2 * n), heights = new Float32Array(count);
