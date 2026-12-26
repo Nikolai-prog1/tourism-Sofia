@@ -1,10 +1,10 @@
 // Софийската опера: колонадата към ул. „Врабча“ – йонийските колони, фризът с фигурите, щитовете
 // с театралните маски, вратите и стълбището. Мерките са от снимките, описани в opera.js.
 import * as THREE from 'three';
-import { lathe } from './kit.js?v=34edf107';
-import { atticBase, fuse, glaze, ionic, pierced, sweep, trim, tube } from './facade-parts.js?v=34edf107';
-import { relief, wallFlag } from './facade-ornament.js?v=34edf107';
-import { FLOOR, MAIN, X, Y } from './opera.js?v=34edf107';
+import { lathe } from './kit.js?v=4eeb4dbc';
+import { atticBase, fuse, glaze, ionic, pierced, sweep, trim, tube } from './facade-parts.js?v=4eeb4dbc';
+import { relief, wallFlag } from './facade-ornament.js?v=4eeb4dbc';
+import { FLOOR, MAIN, X, Y } from './opera.js?v=4eeb4dbc';
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const ball = new THREE.SphereGeometry(1, 8, 6);

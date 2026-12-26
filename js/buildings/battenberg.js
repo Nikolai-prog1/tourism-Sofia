@@ -3,8 +3,8 @@
 // камера при кадастрална ширина 8,5 м: корниз на 7,95 м, върхове на арките на 10,4 м, купол до 14,2 м и кръст на 16,5 м.
 // Публикуваните 11 м не отговарят на тези пропорции за цялата сграда. Задната фасада е приета като страничните.
 import * as THREE from 'three';
-import { building, lathe } from './kit.js?v=34edf107';
-import { casting } from './casting.js?v=34edf107';
+import { building, lathe } from './kit.js?v=4eeb4dbc';
+import { casting } from './casting.js?v=4eeb4dbc';
 
 const AXIS = -42.4;
 const CX = -3.7, CY = 0.25; // средата на тялото в оста на контура
@@ -25,7 +25,7 @@ const palette = {
   glass: { color: '#2b353b', roughness: 0.25, metalness: 0.2 },
 };
 
-const cast = casting(new URL('./clay/battenberg.js?v=34edf107', import.meta.url));
+const cast = casting(new URL('./clay/battenberg.js?v=4eeb4dbc', import.meta.url));
 export const { prepare } = cast;
 
 const arc = (r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [r * Math.cos(a), BAND + r * Math.sin(a)]; });

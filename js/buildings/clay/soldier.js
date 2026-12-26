@@ -1,9 +1,9 @@
 // Бронзът при Незнайния воин: чинията на вечния огън с войнишките ножове („flame“), двата лаврови венеца
 // („wreaths“) и лъвът на Андрей Николов („lion“). +Y е напред; лъвът лежи напред и е извърнал глава наляво (−X).
 import * as THREE from '../../../vendor/three/three.module.js';
-import { berry, lay, leaf, lock, wreath } from './ornament.js?v=34edf107';
-import { SIDES } from './people.js?v=34edf107';
-import { BRONZE, Cast, Clay, ball, block, both, chain, ellipsoid, half, limb, loft, placed, pose, smooth, torus } from './sculpt.js?v=34edf107';
+import { berry, lay, leaf, lock, wreath } from './ornament.js?v=4eeb4dbc';
+import { SIDES } from './people.js?v=4eeb4dbc';
+import { BRONZE, Cast, Clay, ball, block, both, chain, ellipsoid, half, limb, loft, placed, pose, smooth, torus } from './sculpt.js?v=4eeb4dbc';
 
 const DARK = { ...BRONZE, deep: '#0d0f10', base: '#2d3133', high: '#666b6b', patina: '#4c5a58', amount: 0.2 };
 const GREEN = { ...BRONZE, deep: '#1c2622', base: '#4f5f55', high: '#93a596', patina: '#83a08e', amount: 0.5, roughness: 0.55 };

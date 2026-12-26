@@ -1,10 +1,10 @@
 // БНБ: портикът със стълбището, пилонът със скулптурната група, балконът-фенер, ъгловият вход
 // на кулата със статуята на св. Николай и часовникът. Мерките са от снимките, описани в bnb.js.
 import * as THREE from 'three';
-import { lathe } from './kit.js?v=34edf107';
-import { contour, corona, fuse, glaze, pierced, sweep, trim, tube, walls } from './facade-parts.js?v=34edf107';
-import { cartouche, crest, medallion, recliner, saint } from './facade-ornament.js?v=34edf107';
-import { stoneWindow } from './bnb.js?v=34edf107';
+import { lathe } from './kit.js?v=4eeb4dbc';
+import { contour, corona, fuse, glaze, pierced, sweep, trim, tube, walls } from './facade-parts.js?v=4eeb4dbc';
+import { cartouche, crest, medallion, recliner, saint } from './facade-ornament.js?v=4eeb4dbc';
+import { stoneWindow } from './bnb.js?v=4eeb4dbc';
 
 const PL = 2.82, Y = 42.3, BACK = 39.7;
 const M = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);

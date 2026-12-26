@@ -2,9 +2,9 @@
 // на запад, към площадката (регистър на паметниците на София и спътникова снимка). Дялането по височина и
 // украсата са по снимки; храстите и канделабрите са поставени по спътниковата снимка.
 import * as THREE from 'three';
-import { Parts } from './kit.js?v=34edf107';
-import { casting } from './casting.js?v=34edf107';
-import { lettering, side } from './clay/ornament.js?v=34edf107';
+import { Parts } from './kit.js?v=4eeb4dbc';
+import { casting } from './casting.js?v=4eeb4dbc';
+import { lettering, side } from './clay/ornament.js?v=4eeb4dbc';
 
 const FACE = 268;
 const LAMP = 6.9; // като в clay/levski.js
@@ -23,7 +23,7 @@ const palette = {
   glass: { color: '#eef0e6', roughness: 0.35, transparent: true, opacity: 0.55 },
 };
 
-const cast = casting(new URL('./clay/levski.js?v=34edf107', import.meta.url));
+const cast = casting(new URL('./clay/levski.js?v=4eeb4dbc', import.meta.url));
 export const { prepare } = cast;
 
 const INSCRIPTIONS = [

@@ -1,10 +1,10 @@
 // Петко и Пенчо Славейкови на пейката на пл. „Славейков“ (Георги Чапкънов, 1998). Фигурите са в естествен
 // ръст; сянката им е излята от месинг и лежи в паважа. Размерите на пейката са по снимки.
 import * as THREE from 'three';
-import { Parts } from './kit.js?v=34edf107';
-import { casting } from './casting.js?v=34edf107';
+import { Parts } from './kit.js?v=4eeb4dbc';
+import { casting } from './casting.js?v=4eeb4dbc';
 
-const FACE = 236; // с гръб към трамвайната линия (OSM)
+const FACE = 184; // с гръб към ул. „Солунска“ (оста на улицата е от OSM)
 
 export const view = { bearing: 328, pitch: 52, zoom: 20.8 };
 
@@ -14,7 +14,7 @@ const palette = {
   rim: { color: '#c3a565', roughness: 0.35, metalness: 0.5 },
 };
 
-const cast = casting(new URL('./clay/slaveykovi.js?v=34edf107', import.meta.url));
+const cast = casting(new URL('./clay/slaveykovi.js?v=4eeb4dbc', import.meta.url));
 export const { prepare } = cast;
 
 // Сянката тръгва от краката на пейката и нозете и свършва с вълнист край: [x, y] в метри.

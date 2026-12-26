@@ -1,7 +1,7 @@
 // Покриви по въздушната снимка и разрез А–А от заданието на Софияплан.
 import * as THREE from 'three';
-import { band, lathe } from './kit.js?v=34edf107';
-import { aperture, glazed, roundel } from './mineral-bath-facades.js?v=34edf107';
+import { band, lathe } from './kit.js?v=4eeb4dbc';
+import { aperture, glazed, roundel } from './mineral-bath-facades.js?v=4eeb4dbc';
 
 const IDENTITY = new THREE.Matrix4();
 const TAU = Math.PI * 2;

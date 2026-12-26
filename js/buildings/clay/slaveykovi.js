@@ -2,8 +2,8 @@
 // „iron“ са чугунените страници на пейката. Начало е паважът под средата на пейката, +Y е напред към площада;
 // Петко е отдясно на композицията (+X), мястото до Пенчо е свободно.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { SIDES, foot, grip, hand, head, leg, mantle, ridge, shoe, sitting, sleeve, suit, within } from './people.js?v=34edf107';
-import { BRONZE, Cast, Clay, chain, curve, ellipsoid, limb, pose, smooth } from './sculpt.js?v=34edf107';
+import { SIDES, foot, grip, hand, head, leg, mantle, ridge, shoe, sitting, sleeve, suit, within } from './people.js?v=4eeb4dbc';
+import { BRONZE, Cast, Clay, chain, curve, ellipsoid, limb, pose, smooth } from './sculpt.js?v=4eeb4dbc';
 
 const LOOK = { ...BRONZE, deep: '#120f0b', base: '#3a332a', high: '#76684c', patina: '#5a5a48', amount: 0.1, roughness: 0.36, metalness: 0.45 };
 const IRON = { deep: '#0b0b0c', base: '#1d1e20', high: '#393a3d', patina: '#2a2b2c', amount: 0.05, roughness: 0.5, metalness: 0.3 };

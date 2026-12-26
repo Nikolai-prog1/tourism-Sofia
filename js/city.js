@@ -1,8 +1,8 @@
 // Кадастърът се зарежда на векторни плочки от КАИС, по видимия обхват на картата.
-import { insideRing } from './geom.js?v=34edf107';
-import { tr } from './i18n.js?v=34edf107';
-import { cityShade } from './city-shade.js?v=34edf107';
-import { addCityLook, FACADE_SCALE, ROOF } from './city-look.js?v=34edf107';
+import { insideRing } from './geom.js?v=4eeb4dbc';
+import { tr } from './i18n.js?v=4eeb4dbc';
+import { cityShade } from './city-shade.js?v=4eeb4dbc';
+import { addCityLook, FACADE_SCALE, ROOF } from './city-look.js?v=4eeb4dbc';
 
 const partPointsByMap = new WeakMap();
 

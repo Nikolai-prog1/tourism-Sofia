@@ -1,10 +1,10 @@
 // „Св. Седмочисленици“: ос от кадастралния контур, +x към олтара, +z нагоре.
 // Метрите са от представителната точка в кадастралния атлас.
 import * as THREE from 'three';
-import { Parts, band, lathe, localPlan, outline, spread } from './kit.js?v=34edf107';
-import { arcBand, archPoints, cross, ring, turn } from './nevsky-domes.js?v=34edf107';
-import { metresFrom } from '../frame.js?v=34edf107';
-import { colors, height as mosaicHeight, pixels, width as mosaicWidth } from './sedmochislenitsi-mosaic.js?v=34edf107';
+import { Parts, band, lathe, localPlan, outline, spread } from './kit.js?v=4eeb4dbc';
+import { arcBand, archPoints, cross, ring, turn } from './nevsky-domes.js?v=4eeb4dbc';
+import { metresFrom } from '../frame.js?v=4eeb4dbc';
+import { colors, height as mosaicHeight, pixels, width as mosaicWidth } from './sedmochislenitsi-mosaic.js?v=4eeb4dbc';
 
 const AXIS = -44.1;
 const ANCHOR = [23.3275998, 42.6899305];

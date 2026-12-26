@@ -8,9 +8,9 @@
 //
 // Обект = { key, text, subtitle, icon, color, photo, pick }. index е data/search.json,
 // needle е заявката, вече минала през norm.
-import { lang, tr } from './i18n.js?v=34edf107';
-import { FAITH } from './details.js?v=34edf107';
-import { colorOf, iconOf, isClosed, isUnderground, norm } from './layers.js?v=34edf107';
+import { lang, tr } from './i18n.js?v=4eeb4dbc';
+import { FAITH } from './details.js?v=4eeb4dbc';
+import { colorOf, iconOf, isClosed, isUnderground, norm } from './layers.js?v=4eeb4dbc';
 
 const words = { temple: tr('храм'), scan: tr('3d сканиране') }; // думи, по които се търси освен името
 const byName = (a, b) => a.name.localeCompare(b.name, lang);

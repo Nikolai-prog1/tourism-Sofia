@@ -1,8 +1,8 @@
 // „На българския летец“ (Георги Коцев, 1941): крачещ авиатор с кожен шлем, дясната ръка е свита в юмрук
 // напред, лявата придържа изправен пропелер. Мерките са снети от снимка отпред.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { SIDES, boot, flap, grip, hand, head, ridge, sleeve } from './people.js?v=34edf107';
-import { BRONZE, Cast, Clay, along, bell, block, chain, ellipsoid, girdle, limb, loft, placed, pose, smooth, torus } from './sculpt.js?v=34edf107';
+import { SIDES, boot, flap, grip, hand, head, ridge, sleeve } from './people.js?v=4eeb4dbc';
+import { BRONZE, Cast, Clay, along, bell, block, chain, ellipsoid, girdle, limb, loft, placed, pose, smooth, torus } from './sculpt.js?v=4eeb4dbc';
 
 const SCALE = 1.4;
 const LOOK = { ...BRONZE, deep: '#100d0e', base: '#3a3234', high: '#6c5f5f', patina: '#5d6b66', amount: 0.12, roughness: 0.42, metalness: 0.35 };

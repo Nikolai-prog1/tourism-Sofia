@@ -1,8 +1,8 @@
 // Джон Атанасов: портрет-маска пред корона от кубчета с отвори, като чипове и листа на дърво, върху два
 // стълба с тесен процеп между тях. Начало е горното стъпало, +Y е напред. Мерките са от снимка отпред.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { SIDES, daub, head } from './people.js?v=34edf107';
-import { BRONZE, Cast, Clay, block, both, chain, half, placed, pose, relief, smooth } from './sculpt.js?v=34edf107';
+import { SIDES, daub, head } from './people.js?v=4eeb4dbc';
+import { BRONZE, Cast, Clay, block, both, chain, half, placed, pose, relief, smooth } from './sculpt.js?v=4eeb4dbc';
 
 const LOOK = { ...BRONZE, deep: '#0d0f12', base: '#33373b', high: '#62676a', patina: '#54685f', amount: 0.12, roughness: 0.6 };
 const CENTRE = [0, 3.28], CELL = 0.205;

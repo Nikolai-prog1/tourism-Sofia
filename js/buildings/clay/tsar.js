@@ -2,9 +2,9 @@
 // горелефа, отпред Нике и войниците, отстрани големите ездачи, отзад посрещачите. „panels“: релефните плочи и
 // венецът, „laurel“: каменната лаврова лента. Рамката е на tsar.js: +Y е лицето, +X е вляво за зрителя отпред.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { garland, lay, leaf, lock, mini, part, side, wreath } from './ornament.js?v=34edf107';
-import { SIDES, boot, button, grip, hand, head, horse, leg, pleats, ridge, robe, sleeve } from './people.js?v=34edf107';
-import { BRONZE, Cast, Clay, along, ball, bell, block, both, chain, ellipsoid, girdle, half, limb, loft, placed, chainTube, curve, pose, smooth, torus } from './sculpt.js?v=34edf107';
+import { garland, lay, leaf, lock, mini, part, side, wreath } from './ornament.js?v=4eeb4dbc';
+import { SIDES, boot, button, grip, hand, head, horse, leg, pleats, ridge, robe, sleeve } from './people.js?v=4eeb4dbc';
+import { BRONZE, Cast, Clay, along, ball, bell, block, both, chain, ellipsoid, girdle, half, limb, loft, placed, chainTube, curve, pose, smooth, torus } from './sculpt.js?v=4eeb4dbc';
 
 const RIDER = { ...BRONZE, deep: '#120f0c', base: '#3d352d', high: '#77695a', patina: '#4e6a5f', amount: 0.22, roughness: 0.42, metalness: 0.4 };
 const FRIEZE = { ...BRONZE, deep: '#0e1413', base: '#38463f', high: '#75897b', patina: '#64907f', amount: 0.36, roughness: 0.5, metalness: 0.3 };

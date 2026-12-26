@@ -1,10 +1,10 @@
 // Министерският съвет: гранитната аркада с галерията, порталът, йонийският портик с фронтона,
 // корнизът със зъбчета, лоджията на горния ред, дворните стени и скатните покриви.
 import * as THREE from 'three';
-import { spread } from './kit.js?v=34edf107';
-import { atticBase, contour, dentils, fuse, glaze, ionic, pierced, quad, shaftOf, slope, sweep, trim, tube } from './facade-parts.js?v=34edf107';
-import { crest, leaf, recliner } from './facade-ornament.js?v=34edf107';
-import { M, RY, RZ, S, carvedWindow, letters, plainWindow, rosette, rowOf, rustic, skin, vault, wedges } from './largo-parts.js?v=34edf107';
+import { spread } from './kit.js?v=4eeb4dbc';
+import { atticBase, contour, dentils, fuse, glaze, ionic, pierced, quad, shaftOf, slope, sweep, trim, tube } from './facade-parts.js?v=4eeb4dbc';
+import { crest, leaf, recliner } from './facade-ornament.js?v=4eeb4dbc';
+import { M, RY, RZ, S, carvedWindow, letters, plainWindow, rosette, rowOf, rustic, skin, vault, wedges } from './largo-parts.js?v=4eeb4dbc';
 
 export const PLINTH = 0.78, SPRING = 4.9, BASE = 9.2, DECK = 22.45, CAP = 27.85, EAVE = 31.1, RADIUS = 2.1;
 export const FLOORS = { two: { z: 10.2, h: 2.36 }, three: { z: 14.78, h: 1.92 }, four: { z: 18.76, h: 1.86 }, five: { z: 22.87, h: 1.5 }, six: { z: 25.92, h: 1.62 } };

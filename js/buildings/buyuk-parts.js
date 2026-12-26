@@ -1,9 +1,9 @@
 // Буюк джамия: клетъчната зидария, островърхите прозорци с решетки, порталът с обкованата врата
 // и лапидариумът пред фасадата. Мерките са от снимките, описани в buyuk-mosque.js.
 import * as THREE from 'three';
-import { lathe } from './kit.js?v=34edf107';
-import { fuse, tube } from './facade-parts.js?v=34edf107';
-import { relief } from './facade-ornament.js?v=34edf107';
+import { lathe } from './kit.js?v=4eeb4dbc';
+import { fuse, tube } from './facade-parts.js?v=4eeb4dbc';
+import { relief } from './facade-ornament.js?v=4eeb4dbc';
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const ball = new THREE.SphereGeometry(1, 10, 7);

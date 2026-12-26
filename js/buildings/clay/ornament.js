@@ -1,7 +1,7 @@
 // Лята украса за паметниците: лаврови венци, гирлянди и релефни пана. Листата са готови малки мрежи,
 // които се повтарят в отливката (Cast), а релефите се моделират в глина (Clay) с дълбочина по y.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { Clay, ball, block, chain, chainTube, curve, ellipsoid, limb, placed, pose } from './sculpt.js?v=34edf107';
+import { Clay, ball, block, chain, chainTube, curve, ellipsoid, limb, placed, pose } from './sculpt.js?v=4eeb4dbc';
 
 const V = (...v) => new THREE.Vector3(...v);
 
