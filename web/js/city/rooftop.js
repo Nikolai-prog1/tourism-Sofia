@@ -62,7 +62,7 @@ function hutsOf(b, d) {
 
 export function addHuts(pen, b, d) {
   const { deck, huts } = hutsOf(b, d);
-  const wall = mix(d.wall, d.fresh ? d.accent : WHITE, 0.3), top = [mix(d.deck, WHITE, 0.35), KIND.gravel];
+  const wall = mix(d.wall, d.fresh ? d.accent : WHITE, 0.3), top = [mix(d.lawn ? PLANT : d.deck, WHITE, 0.35), KIND.gravel];
   for (const { u, v, l, w, height, wide } of huts) {
     pen.paint(wide ? mix(wall, METAL, 0.35) : wall, KIND.trim);
     pen.box(deck.place(u, v), deck.dir, l, w, b.h, b.h + height, top);
