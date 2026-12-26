@@ -529,7 +529,8 @@ export function chainTube(path, k = 1, sides = 7) {
   return { position, normal, light, tone, index };
 }
 
-/** Цветовете на повърхността: дъно на гънките, обичаен метал, протрити изпъкнали места и патина. */
+/** Цветовете на повърхността: дъно на гънките, обичаен метал, протрити изпъкнали места и патина.
+ * streak(x, y, z) по избор добавя патина от 0 до 1 на място. */
 export const BRONZE = { deep: '#17150f', base: '#4a4436', high: '#7d7358', patina: '#5b7466', amount: 0.28, roughness: 0.5, metalness: 0.28 };
 
 const blot = (x, y, z) => 0.5 + 0.25 * (Math.sin(1.7 * x + 2.3 * z) + Math.sin(2.9 * y - 1.3 * z + 1.1) * Math.cos(2.1 * x + 0.7));
@@ -569,6 +570,7 @@ export class Cast {
         c.copy(deep).lerp(base, smooth(0.05, 0.75, open)).lerp(high, 0.55 * smooth(0.82, 1, open));
         // Дъждът оставя патина по местата, които гледат нагоре.
         c.lerp(patina, look.amount * smooth(-0.1, 0.9, q.z) * blot(p.x, p.y, p.z) * 1.6);
+        if (look.streak) c.lerp(patina, look.streak(p.x, p.y, p.z) * smooth(0.1, 0.7, open));
         c.multiplyScalar(tone * mesh.tone[i]).toArray(color, k);
       }
       first += mesh.light.length;
