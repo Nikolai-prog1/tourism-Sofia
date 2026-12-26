@@ -25,9 +25,9 @@ const PARTS = 16;            // квадрати с детайли в плочк
 // reach и detail са в метри на пиксел: докъде се виждат сградите и докъде детайлите им. keep и parts са колко
 // плочки (около 1,5 MB) и квадрати с детайли (около 0,5 MB) остават в паметта: колкото да стигнат за едно
 // завъртане на картата, иначе сградите биха израствали наново. upload е колко байта се качват в един кадър.
-const DESKTOP = { reach: 3.6, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6, sparse: false,
-  threads: Math.max(2, Math.min(4, Math.floor((globalThis.navigator?.hardwareConcurrency ?? 4) / 2))) };
-const PHONE = { reach: 2.5, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6, sparse: true, threads: 1 };
+const DESKTOP = { reach: 3.6, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6, sparse: false };
+const PHONE = { reach: 2.5, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6, sparse: true };
+const LOADING = 8;           // толкова плочки се теглят наведнъж
 const DETAIL_SHADOWS = 0.55; // метри в пиксел в средата: по-отдалеч сянката на комин или балкон не личи
 
 const drop = function () { this.array = null; };
@@ -51,9 +51,10 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
   const arrivals = [];
 
   /* ---------- нишката ---------- */
-  const workers = [], waiting = new Map();
-  let nextId = 0;
-  function ask(worker, message) {
+  // Само една: строи плочка за около 20 ms, а повече нишки отнемат процесора от рисуването, докато картата се върти.
+  const waiting = new Map();
+  let worker = null, nextId = 0;
+  function ask(message) {
     const id = ++nextId;
     return new Promise((resolve, reject) => {
       waiting.set(id, { resolve, reject });
@@ -61,23 +62,19 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
     });
   }
   function start() {
-    for (let i = 0; i < limits.threads; i++) {
-      const worker = new Worker(new URL('./city-worker.js', import.meta.url), { type: 'module' });
-      worker.busy = 0;
-      worker.onmessage = ({ data: { id, result, error } }) => {
-        const request = waiting.get(id);
-        waiting.delete(id);
-        if (error !== undefined) request?.reject(new Error(error));
-        else request?.resolve(result);
-        map.triggerRepaint();
-      };
-      worker.onerror = (event) => {
-        event.preventDefault();
-        for (const request of waiting.values()) request.reject(new Error(event.message || 'Нишката на града спря.'));
-        waiting.clear();
-      };
-      workers.push(worker);
-    }
+    worker = new Worker(new URL('./city-worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data: { id, result, error } }) => {
+      const request = waiting.get(id);
+      waiting.delete(id);
+      if (error !== undefined) request?.reject(new Error(error));
+      else request?.resolve(result);
+      map.triggerRepaint();
+    };
+    worker.onerror = (event) => {
+      event.preventDefault();
+      for (const request of waiting.values()) request.reject(new Error(event.message || 'Нишката на града спря.'));
+      waiting.clear();
+    };
   }
 
   async function open() {
@@ -132,7 +129,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
   function forget(tile) {
     tiles.delete(tile.key);
     tile.gone = true;
-    tile.worker?.postMessage({ drop: tile.key });
+    worker.postMessage({ drop: tile.key });
     for (const cell of tile.cells ?? []) discard(cell?.mesh);
     for (const part of tile.parts ?? []) discard(part.mesh);
     tile.group?.removeFromParent();
@@ -199,10 +196,8 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
 
   /* ---------- зареждане ---------- */
   async function load(tile) {
-    const worker = tile.worker = workers.reduce((a, b) => (b.busy < a.busy ? b : a));
-    worker.busy++;
     try {
-      const data = await ask(worker, { key: tile.key, url: tile.url, size, offset: [tile.x, tile.y], sparse: limits.sparse });
+      const data = await ask({ key: tile.key, url: tile.url, size, offset: [tile.x, tile.y], sparse: limits.sparse });
       if (tile.gone) return;
       tile.data = data;
       tile.state = stateOf(tile);
@@ -225,7 +220,6 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       tile.failed = true;
       console.warn('Сградите:', error);
     } finally {
-      worker.busy--;
       map.triggerRepaint();
     }
   }
@@ -247,15 +241,12 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
 
   async function detail(tile, part) {
     part.asked = true;
-    tile.worker.busy++;
     try {
-      const data = await ask(tile.worker, { key: tile.key, cell: part.cell });
+      const data = await ask({ key: tile.key, cell: part.cell });
       if (tile.gone || !part.asked) return;
       if (data) arrivals.push({ tile, cell: part, data });
     } catch (error) {
       console.warn('Детайлите:', error);
-    } finally {
-      tile.worker.busy--;
     }
   }
 
@@ -304,7 +295,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
     for (const tile of tiles.values()) if (!tile.data && !tile.failed) loading++;
     for (const { spot, near } of wanted) {
       let tile = tiles.get(spot.key);
-      if (!tile && loading < 2 * workers.length) {
+      if (!tile && loading < LOADING) {
         tile = { ...spot };
         tiles.set(spot.key, tile);
         loading++;
@@ -386,7 +377,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
           sphere.radius = size * 0.2;
           if (frustum.intersectsSphere(sphere)) {
             part.used = now;
-            if (!part.asked && tile.worker.busy < 6) detail(tile, part);
+            if (!part.asked && waiting.size < 6) detail(tile, part);
           }
         }
         if (part.mesh) {
