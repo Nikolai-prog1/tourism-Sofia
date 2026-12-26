@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 
-const FACE = 236; // с гръб към трамвайната линия (OSM)
+const FACE = 184; // с гръб към ул. „Солунска“ (оста на улицата е от OSM)
 
 export const view = { bearing: 328, pitch: 52, zoom: 20.8 };
 
