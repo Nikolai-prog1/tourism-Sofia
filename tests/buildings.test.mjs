@@ -310,20 +310,21 @@ for (const [key, load] of Object.entries(detailed)) {
     const module = await load();
     assert.equal(typeof module.build, 'function', 'няма build');
     if (module.view) {
-      const { bearing, pitch, maxZoom } = module.view;
+      const { bearing, pitch, maxZoom = module.view.zoom } = module.view; // без контур мащабът е zoom
       assert.ok(bearing >= 0 && bearing < 360, `view.bearing ${bearing}`);
       assert.ok(pitch >= 0 && pitch <= 85, `view.pitch ${pitch}`);
       assert.ok(maxZoom >= 15 && maxZoom <= 22, `view.maxZoom ${maxZoom}`);
     }
 
     const footprint = place.footprint ?? { at: [23.32, 42.69], rings: null };
+    await module.prepare?.();
     const model = module.build(footprint, metresFrom(footprint.at));
     assert.ok(model?.isObject3D, 'build не върна група');
     let meshes = 0;
     model.traverse((o) => { if (o.isMesh) meshes++; });
     assert.ok(meshes > 0 && meshes <= MAX_MESHES, `${meshes} меша`);
     const box = new THREE.Box3().setFromObject(model);
-    assert.ok(box.max.z > 2, `височина ${box.max.z}`);
+    assert.ok(box.max.z > (key === 'pametnici:3' ? 1.3 : 2), `височина ${box.max.z}`); // Славейкови са на пейка
 
     // Моделът трябва да стои върху контура си: при сбъркана ос или място части от него излизат.
     if (!footprint.rings) return;

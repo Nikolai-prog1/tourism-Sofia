@@ -16,7 +16,7 @@ const palette = {
   wall: '#dcd4c2', ivory: '#eee8db', stone: '#d0c3ad', shade: '#9a8b76', base: '#b3a38b',
   roof: '#555b59', copper: { color: '#78a79b', roughness: 0.65, metalness: 0.1 },
   seam: '#54786f', glass: '#313636', sash: '#928e81', door: '#483b2e', metal: '#343b39',
-  bronze: '#40453c', flagWhite: '#f0efea', flagGreen: '#337454', flagRed: '#af393b',
+  flagWhite: '#f0efea', flagGreen: '#337454', flagRed: '#af393b',
   granite: '#8a8073', flashing: '#424d49', skylight: '#678381',
 };
 
@@ -122,30 +122,6 @@ function entranceColumn(f, u) {
   f.box('ivory', u, 0.67, 17.46, 1.60, 1.50, 0.30);
 }
 
-function donor(f, mirrored) {
-  const u = f.length / 2, s = mirrored ? -1 : 1;
-  f.box('granite', u, 1.12, 0.12, 2.00, 1.66, 1.99);
-  f.box('stone', u, 1.12, 2.11, 2.12, 1.78, 0.15);
-  f.box('bronze', u, 0.91, 2.26, 1.36, 1.25, 0.075);
-  f.box('bronze', u, 0.71, 2.33, 1.12, 0.58, 0.82);
-  stroke(f, 'bronze', [[u, 0.91, 3.03, 0.45], [u, 0.83, 3.35, 0.46],
-    [u + s * 0.06, 0.79, 3.68, 0.48], [u + s * 0.10, 0.81, 3.83, 0.24]], 15, 5);
-  f.sphere('bronze', u + s * 0.10, 0.85, 4.02, 0.20, 0.20, 0.26);
-  f.sphere('bronze', u + s * 0.14, 1.01, 3.92, 0.124, 0.102, mirrored ? 0.16 : 0.105);
-  f.sphere('bronze', u + s * 0.15, 1.045, 4.045, 0.046, 0.049, 0.062);
-  for (const side of [-1, 1]) {
-    const knee = 0.31 + side * s * 0.04, hand = side === s ? 0.27 : 0.57;
-    stroke(f, 'bronze', [[u + side * 0.23, 0.93, 3.12, 0.245], [u + side * knee, 1.42, 3.04, 0.218],
-      [u + side * knee, 1.43, 2.73, 0.18], [u + side * (knee + 0.035), 1.44, 2.48, 0.116]], 12, 5);
-    f.sphere('bronze', u + side * (knee + 0.037), 1.53, 2.405, 0.127, 0.21, 0.075);
-    stroke(f, 'bronze', [[u + side * 0.37, 0.81, 3.71, 0.19], [u + side * 0.54, 1.02, 3.36, 0.143],
-      [u + side * hand, 1.38, 3.18 + s * side * 0.085, 0.076]], 10, 4);
-    f.sphere('bronze', u + side * hand, 1.41, 3.18 + s * side * 0.085, 0.069, 0.112, 0.049);
-    stroke(f, 'bronze', [[u + s * 0.09, 1.0, 3.77, 0.039], [u + side * 0.18, 1.13, 3.64, 0.049],
-      [u + side * 0.15, 1.22, 3.41, 0.023], [u + side * 0.08, 1.26, 3.30, 0.012]], 6);
-  }
-}
-
 function entrance(P) {
   const from = FACE - 34, to = FACE + 34;
   // Непрекъснати корнизи и стъпала по дъгата пред трите портала.
@@ -187,8 +163,6 @@ function entrance(P) {
     balcony(f, u, 7.48, 3.4);
     tallWindow(f, u, 8.29, 2.94, 8.08);
   }
-  donor(tangent(P, CENTRE, FACE - 35.5, RADIUS + 0.85, 2.5), false);
-  donor(tangent(P, CENTRE, FACE + 35.5, RADIUS + 0.85, 2.5), true);
 }
 
 function dormer(f, u, z, size) {

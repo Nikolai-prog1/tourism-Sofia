@@ -213,7 +213,8 @@
     { "features": ["pametnici:10"] },
     { "features": ["pametnici:11"] },
     { "features": ["pametnici:9"] },
-    { "features": ["pametnici:14"] }
+    { "features": ["pametnici:14"] },
+    { "features": ["pametnici:16"], "marker": [23.324031, 42.694048] }
   ],
   "fields": {
     "opening_hours": "Работно време",

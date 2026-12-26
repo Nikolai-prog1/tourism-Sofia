@@ -15,7 +15,7 @@ export const view = { bearing: 102, pitch: 60, maxZoom: 18.7 };
 const palette = {
   wall: '#ddd8cb', trim: '#ebe7dc', shade: '#c6c0b2', base: '#b9b2a4', roof: '#8d8f8c',
   glass: { color: '#43525a', roughness: 0.35 }, wood: '#7a4a2c', woodDark: '#4e2f1c', dark: '#2e2a25',
-  granite: '#a19d96', bronze: { color: '#5a5f52', roughness: 0.55, metalness: 0.3 },
+  granite: '#a19d96',
   leaf: { color: '#4f8a2f', roughness: 0.92 },
 };
 
@@ -34,8 +34,6 @@ const ENT = SHAFT_TOP + 1.45; // архитравът (12,05 м) върху ка
 const shaft = lathe([[0.46, 0], [0.44, 0.5], [0.45, 0.92], [0.46, 1]], 28);
 const base = lathe([[0.64, 0], [0.66, 0.08], [0.6, 0.14], [0.56, 0.22], [0.62, 0.3], [0.52, 0.36], [0.47, 0.4], [0.46, 0.45]], 24);
 const bell = lathe([[0.48, 0], [0.5, 0.1], [0.56, 0.2], [0.64, 0.5], [0.7, 0.8], [0.68, 1.0], [0.6, 1.2], [0, 1.2]], 24);
-const headGeometry = new THREE.SphereGeometry(1, 12, 9);
-const handGeometry = new THREE.SphereGeometry(1, 8, 6);
 
 // Акантов лист: силует с пет дяла, изваян с фаска (ExtrudeGeometry). Дълъг 1 м по +Y, в центъра по z.
 const leafGeometry = (() => {
@@ -106,33 +104,6 @@ function door(f, u) {
   f.gable('trim', u, BASE + 3.65, 2.5, 0.5, 0.1, 0.3);
 }
 
-// Фигура на светите братя: расо със свободни гънки и широки рамене, глава с качулка, ръце и брада при втория.
-function figure(P, x, y, z0, beard) {
-  const robe = [[0, 0.78], [0.8, 0.74], [1.8, 0.64], [2.6, 0.56], [3.0, 0.5], [3.3, 0.4], [3.55, 0.3]];
-  const profile = (z) => {
-    const k = robe.findIndex(([h]) => h >= z);
-    if (k <= 0) return robe[0][1];
-    const [z1, r1] = robe[k - 1], [z2, r2] = robe[k];
-    return r1 + (r2 - r1) * (z - z1) / (z2 - z1);
-  };
-  // Расото: 24 сечения по височината, гънки по обиколката.
-  stroke(P.world, 'bronze', Array.from({ length: 25 }, (_, i) => {
-    const z = 3.55 * i / 24;
-    return [x, y, z0 + z, profile(z)];
-  }), 16, 7);
-  // Дълбоки гънки по предната страна на расото (към зрителя, −Y).
-  for (const k of [-0.28, 0, 0.28]) {
-    stroke(P.world, 'bronze', Array.from({ length: 16 }, (_, i) => {
-      const z = 0.3 + 3.0 * i / 15;
-      return [x + k + 0.04 * Math.sin(3 * z), y - profile(z) * 0.9, z0 + z, 0.05];
-    }), 6);
-  }
-  P.at('bronze', headGeometry, x, y, z0 + 3.78, [0.22, 0.23, 0.26]);
-  P.at('bronze', headGeometry, x, y + 0.04, z0 + 3.95, [0.25, 0.26, 0.24]); // качулката
-  if (beard) P.at('bronze', headGeometry, x, y - 0.14, z0 + 3.6, [0.18, 0.15, 0.22]);
-  for (const dx of [-0.3, 0.3]) P.at('bronze', handGeometry, x + dx, y - 0.4, z0 + 2.8, 0.11);
-}
-
 function draw(P, cadastre) {
   const plan = cadastre.map((ring) => ring.map(([x, y]) => [x, Math.max(y, FRONT)]));
 
@@ -196,22 +167,11 @@ function draw(P, cadastre) {
     front.sphere('leaf', u + 0.5, 3.0, 2.7, 0.5, 0.5, 0.45);
   }
 
-  // Постаментът: две стъпала и тяло; фигурите стоят на 2,6 м, висят около 4 м.
-  const [mx, my] = front.point(mid, 10.5);
-  P.box('granite', mx, my, 0, 6.4, 4.2, 0.25);
-  P.box('granite', mx, my, 0.25, 5.8, 3.8, 0.25);
-  P.box('granite', mx, my, 0.5, 5.0, 2.4, 1.8);
-  P.box('granite', mx, my, 2.3, 5.4, 2.7, 0.3);
-  figure(P, mx - 0.85, my, 2.6, false);
-  figure(P, mx + 0.85, my, 2.6, true);
-  P.box('bronze', mx, my - 0.55, 4.7, 0.9, 0.2, 0.7);
+  // Паметникът на светите братя пред стълбището е отделен модел: kiril.js.
 
   return (body) => {
     inscription(body, front, 'НАРОДНА БИБЛИОТЕКА КИРИЛ И МЕТОДИЙ', mid, 1.68, 13.0, 38, 1.0, '#4b4a44',
       'bold 54px "Trebuchet MS", sans-serif');
-    inscription(body, front, 'пресветите братя първоучители', mid, 11.75, 1.85, 3.6, 0.36, '#2b2a26',
-      'bold 54px "Trebuchet MS", sans-serif');
-    inscription(body, front, 'КИРИЛ И МЕТОДИЙ', mid, 11.75, 1.3, 3.6, 0.42, '#2b2a26');
   };
 }
 
