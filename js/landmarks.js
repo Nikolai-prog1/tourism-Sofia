@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { insideRing } from './geom.js?v=6f12f868';
-import { ringsAround } from './frame.js?v=6f12f868';
-import { buildTemple } from './temple.js?v=6f12f868';
-import { placeOf } from './layers.js?v=6f12f868';
-import { architecture, monuments } from './landmark-designs.js?v=6f12f868';
-import { templeViews } from './models.js?v=6f12f868';
-import { detailed } from './buildings/registry.js?v=6f12f868';
+import { insideRing } from './geom.js?v=34edf107';
+import { ringsAround } from './frame.js?v=34edf107';
+import { buildTemple } from './temple.js?v=34edf107';
+import { placeOf } from './layers.js?v=34edf107';
+import { architecture, monuments } from './landmark-designs.js?v=34edf107';
+import { templeViews } from './models.js?v=34edf107';
+import { detailed } from './buildings/registry.js?v=34edf107';
 
 const modules = Object.fromEntries(await Promise.all(Object.entries(detailed).map(async ([key, load]) => {
   try {
@@ -19,6 +19,18 @@ const modules = Object.fromEntries(await Promise.all(Object.entries(detailed).ma
 // Кой модел има записът, решава sites.js; тук само се строи.
 const modelOf = (layer, feature, atlas) => placeOf(atlas, layer, feature).model;
 const detailedModule = (model) => model?.kind === 'detailed' ? modules[model.key] : null;
+
+// Скулптурите се моделират в отделна нишка (buildings/casting.js) и моделът се строи, щом са готови.
+const waiting = new Map(Object.entries(modules).filter(([, module]) => module?.prepare));
+
+/** Обещание, че моделът на записа е готов за строеж, или null, ако няма какво да се чака. */
+export function prepareLandmark(layer, feature, atlas, options) {
+  const { key } = modelOf(layer, feature, atlas) ?? {};
+  return waiting.get(key)?.prepare(options).then(
+    () => { waiting.delete(key); },
+    (error) => console.warn(`Модел ${key}:`, error),
+  ) ?? null;
+}
 
 const block = new THREE.BoxGeometry(1, 1, 1);
 const sphere = new THREE.SphereGeometry(0.5, 12, 8);
@@ -791,8 +803,10 @@ function monument(spec) {
   return group;
 }
 
+/** Моделът, null (няма такъв) или false (още не е подготвен, вж. prepareLandmark). */
 export function buildLandmark(layer, feature, atlas, project, footprint) {
   let model = modelOf(layer, feature, atlas);
+  if (model?.kind === 'detailed' && waiting.has(model.key)) return false;
   const custom = detailedModule(model);
   if (model?.kind === 'detailed') model = model.fallback;
   if (custom) {

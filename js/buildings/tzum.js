@@ -5,7 +5,7 @@
 // прозорците на долепения Министерски съвет: гранит до 9,2 м, среден корниз на 22,5 м и стреха на
 // 31,1 м, в една линия с неговите. По преценка са котите към двора и към Банския площад.
 import * as THREE from 'three';
-import { Parts, band, bays, inscription, outline, spread, window } from './kit.js?v=6f12f868';
+import { Parts, band, bays, inscription, outline, spread, window } from './kit.js?v=34edf107';
 
 const AXIS = -12.7;
 export const view = { bearing: 49, pitch: 59, maxZoom: 18.1 };

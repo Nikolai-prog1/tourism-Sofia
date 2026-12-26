@@ -1,7 +1,7 @@
 // Версията на изданието: при публикуване scripts/stamp.mjs добавя ?v=<commit> към всеки импорт,
 // включително към този модул. Същата версия отива и към данните, за да се сменят заедно с кода.
 // Локално (scripts/serve.py, без кеш) версия няма.
-import { localize } from './i18n.js?v=6f12f868';
+import { localize } from './i18n.js?v=34edf107';
 
 const version = new URL(import.meta.url).searchParams.get('v');
 export const versioned = (path) => version ? `${path}${path.includes('?') ? '&' : '?'}v=${version}` : path;

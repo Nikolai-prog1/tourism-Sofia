@@ -2,9 +2,9 @@
 // ъгловите кулички на залата и северният вход с дорийските двойки колони.
 // Мерките на портала са от фронтална снимка, мащабирана по ширината му от кадастъра (15,4 м).
 import * as THREE from 'three';
-import { lathe } from './kit.js?v=6f12f868';
-import { contour, corona, glaze, panelled, pediment, pierced, slab, slope, string, sweep, torus, trim, walls, shaftOf, sill } from './facade-parts.js?v=6f12f868';
-import { amphora, crest, keystone, lamppost, leaf, leafDoor, medallion, wallFlag } from './facade-ornament.js?v=6f12f868';
+import { lathe } from './kit.js?v=34edf107';
+import { contour, corona, glaze, panelled, pediment, pierced, slab, slope, string, sweep, torus, trim, walls, shaftOf, sill } from './facade-parts.js?v=34edf107';
+import { amphora, crest, keystone, lamppost, leaf, leafDoor, medallion, wallFlag } from './facade-ornament.js?v=34edf107';
 
 const FLOOR = 1.42; // нивото на вратите
 const Y = -37.1, HALF = 7.7, CORNICE = 8.98, TOP = 10.62;
