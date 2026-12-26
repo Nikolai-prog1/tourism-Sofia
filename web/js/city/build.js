@@ -15,6 +15,7 @@ import { BANDS, KIND, Pen, SHOP, YARD } from './pen.js';
 import { lengthOf } from './props.js';
 import { addHuts } from './rooftop.js';
 import { area, skeleton } from './skeleton.js';
+import { addTemple } from './temple.js';
 import { addLeaves, addTree } from './trees.js';
 
 const FOOT = 9;           // м под земята: на наклон стената стига до нея и от ниската страна
@@ -41,27 +42,28 @@ function gableEnds(ring, party) {
 /** Скатовете над контура или null, ако сградата остава с плосък покрив. */
 export function roofOf({ ring, walls, h }, d) {
   if (!d.pitched) return null;
-  const party = walls.map((wall) => wall === PARTY);
+  const party = walls.map((wall) => wall === PARTY && d.type !== 'temple');
   const ends = d.gable ? gableEnds(ring, party) : null;
   const eave = d.mansard ? 0.12 : d.eave;
-  const attempts = [];
-  if (ends?.some(Boolean)) attempts.push(party.map((p, i) => p || ends[i]));
-  if (party.some(Boolean)) attempts.push(party);
-  attempts.push(party.map(() => false));
+  const attempts = [], none = party.map(() => false);
+  if (ends?.some(Boolean)) attempts.push([party.map((p, i) => p || ends[i]), eave]);
+  if (party.some(Boolean)) attempts.push([party, eave]);
+  // При ситно начупен контур понякога пречи само стрехата.
+  attempts.push([none, eave], [none, 0]);
   const limit = d.mansard ? MANSARD + 6 : WIDE;
-  for (const still of attempts) {
+  for (const [still, out] of attempts) {
     if (still.every(Boolean)) continue;
-    const base = grow(ring, still.map((s, i) => (s || party[i] ? 0 : eave)));
+    const base = grow(ring, still.map((s, i) => (s || party[i] ? 0 : out)));
     const shape = base && skeleton(base, still.map((s) => (s ? 0 : 1)), limit);
     if (!shape || shape.height < 0.6) continue;
-    if (shape.height > HALL && d.type !== 'hall') return null; // молове и зали: керемиди там няма
+    if (shape.height > HALL && !d.wide) return null; // молове и зали: керемиди там няма
     // Широката сграда е с по-полегат покрив, а не с по-висок.
     const tan = d.mansard ? SHALLOW : Math.max(FLATTEST, Math.min(d.tan, d.rise / shape.height));
-    const low = h - eave * (d.mansard ? STEEP : tan);
+    const low = h - out * (d.mansard ? STEEP : tan);
     const z = d.mansard
       ? (t) => low + Math.min(t, MANSARD) * STEEP + Math.max(0, t - MANSARD) * SHALLOW
       : (t) => low + t * tan;
-    return { ...shape, ring: base, still, z, low, eave, tan: d.mansard ? STEEP : tan, top: z(shape.height) };
+    return { ...shape, ring: base, still, z, low, eave: out, tan: d.mansard ? STEEP : tan, top: z(shape.height) };
   }
   return null;
 }
@@ -172,6 +174,7 @@ function raise(pen, b, centre) {
     // Под фронтона стената свършва при стрехата; останалото е лицето на фронтона.
     facades(pen, b, d, b.ring, b.walls, -FOOT, b.walls.map((_, i) => (roof.still[i] ? roof.low : b.h)), d.style);
     slopes(pen, b, d, roof);
+    if (d.type === 'temple') addTemple(pen, b, d, roof);
     return;
   }
   const z = d.upper ? d.upper.z : b.h;

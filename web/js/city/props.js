@@ -21,6 +21,25 @@ export function frame(ring, i) {
   return { a, b, length, dx, dy, at: (s, out = 0) => [a[0] + dx * s + dy * out, a[1] + dy * s - dx * out] };
 }
 
+/** Широчината на страната на правилен многоъгълник с радиус r до ъгъла. */
+export const sideOf = (r, sides) => 2 * r * Math.sin(Math.PI / sides);
+
+/**
+ * Многостенно тяло около оста през точката: сечения [радиус до ъгъла, височина над z] отдолу нагоре.
+ * turn е завъртането в части от пълен оборот; без него стените гледат по осите. v е обхватът на uv по височина.
+ */
+export function lathe(pen, [x, y], z, profile, sides = 8, turn = 0, v = [0, 1]) {
+  const point = (j, radius) => {
+    const angle = ((j + 0.5) / sides + turn) * 2 * Math.PI;
+    return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
+  };
+  for (let k = 0; k + 1 < profile.length; k++) for (let j = 0; j < sides; j++) {
+    const [r0, h0] = profile[k], [r1, h1] = profile[k + 1];
+    pen.quad([...point(j, r0), z + h0], [...point(j + 1, r0), z + h0], [...point(j + 1, r1), z + h1], [...point(j, r1), z + h1],
+      [j, v[0]], [j + 1, v[0]], [j + 1, v[1]], [j, v[1]]);
+  }
+}
+
 /** Храст: ниска петостенна топка. */
 export function bush(pen, [x, y], z, r) {
   const ring = (radius, up) => Array.from({ length: 6 }, (_, i) => [x + radius * Math.cos(i * 1.2566), y + radius * Math.sin(i * 1.2566), z + up]);

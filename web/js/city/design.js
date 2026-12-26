@@ -5,6 +5,7 @@
 // Кадастърът не знае как изглежда сградата. Знае какво е тя, колко етажа има и кои стени са към
 // улицата. Останалото се тегли от номера ѝ: винаги едно и също за нея, но различно за съседите.
 // centre е разстоянието до пл. „Св. Неделя“ в метри: старите къщи и фасади са в центъра.
+import { TEMPLES } from './format.js';
 import { KIND } from './pen.js';
 import { area } from './skeleton.js';
 
@@ -23,11 +24,13 @@ const STONE = list('#f2e4c4 #ecdab4 #f5ead0 #ead7b4 #f3d9a6 #e8dfcc');
 const MODERN = list('#f8f2e6 #f3ead8 #efe4d2 #e9e7e0 #f6ecd9 #e6dccd');
 const GLASS = list('#a9c4cc #b4cbc4 #9dbac8 #bccbd0 #a8c4b8 #b2bfcc');
 const SHEDS = list('#e3e2da #eadfc9 #d2dce0 #dbe0cf #ece6d6 #dfd0b8');
+const TEMPLE = list('#f7eedb #f3e0b9 #f9f4ea #efd8b2 #f1e4cc #ecd0a6');
 const YARDS = list('#ecdfc8 #dfd2bc #ead6b2 #dcd7ca #ebcba8 #d6cbb8');
 
 const TILES = list('#c96947 #bf5e3f #d27b52 #b75f45 #cd7348 #c47355 #ab5b47 #d68d63 #bb7054 #c66441 #cd8a69');
 const SLATE = list('#5b6672 #67717c #525d6a #75797f');
 const COPPER = list('#76a78f #689c87 #82b199');
+const DOMES = list('#6d9f8a #7daf98 #5f938b #8b98a0 #7f8d98 #ddb45e');
 const DECKS = list('#ddd1bb #d5ccba #e6dcc6 #d2cfc6 #e2c6aa #d3d8d6 #dfbf9f #d8d9c4 #e8d3b4 #d99f7c');
 const LAWNS = list('#b5c283 #a9bb7c #c0c98d'); // озеленени покриви
 const METAL = list('#b9c1c5 #a8b4bb #c8c4b9 #9fada8 #b98268 #aebbc4');
@@ -49,7 +52,7 @@ const DARK = [66, 60, 62];
  * сграда, а същото предназначение край Околовръстното е стъклен блок.
  *   town   стара градска къща до 4 етажа       flats  кооперация с еркери и керемиди
  *   fresh  нова сграда с тераси                tower  стъклена фасада
- *   public училище, болница, министерство      villa, panel, hall, shed
+ *   public училище, болница, министерство      villa, panel, hall, shed, temple
  */
 function typeOf({ kind, floors }, old, chance) {
   const one = (...shares) => {
@@ -57,6 +60,7 @@ function typeOf({ kind, floors }, old, chance) {
     for (let i = 0; i < shares.length; i += 2) { if (left < shares[i + 1]) return shares[i]; left -= shares[i + 1]; }
     return shares[0];
   };
+  if (TEMPLES.includes(kind)) return 'temple';
   if (kind === 'panel') return 'panel';
   if (kind === 'house') return 'villa';
   if (kind === 'industrial') return 'hall';
@@ -89,8 +93,8 @@ export function design(building, centre = 0) {
     type, size, seed: seed >> 8 ^ seed & 255, storey: floors ? h / floors : 3,
     wall: null, trim: null, stone: null, roof: tiles, roofKind: KIND.tile, deck: tint(pick(DECKS, 2), 3), accent: pick(ACCENT, 5),
     style: KIND.modern, bay: 3.2, shop: false,
-    // Покрив: наклон, колко най-много се издига, стреха, фронтони на късите страни.
-    pitched: false, tan: 0.6, rise: 4.6, eave: 0.45, gable: false, mansard: false,
+    // Покрив: наклон, колко най-много се издига, стреха, фронтони на късите страни; wide: скатен е и много широкият.
+    pitched: false, tan: 0.6, rise: 4.6, eave: 0.45, gable: false, mansard: false, wide: false,
     parapet: 0.7, setback: 0,
     // Вероятности или бройки за details.js.
     balconies: 0, bays: 0, turret: false, dormers: 0, chimneys: 0, awnings: 0, plant: 0, terrace: 0,
@@ -182,11 +186,25 @@ export function design(building, centre = 0) {
     d.balconies = 0.9;
     d.plant = 1;
     d.parapet = 0.8;
+  } else if (type === 'temple') {
+    d.wall = tint(pick(TEMPLE, 8), 9);
+    d.style = KIND.classic;
+    d.bands = true; // сводести прозорци
+    d.bay = 3 + 0.6 * r(13);
+    d.pitched = d.wide = true;
+    d.tan = 0.42 + 0.14 * r(4);
+    d.rise = 5;
+    d.eave = 0.4;
+    d.gable = r(18) < 0.4;
+    d.dome = tint(pick(DOMES, 20), 21);
+    d.spire = r(22) < 0.3;
+    if (r(19) < 0.4) { d.roof = d.dome; d.roofKind = KIND.seam; }
   } else if (type === 'hall') {
     d.wall = tint(pick(SHEDS, 8), 9);
     d.style = KIND.shed;
     d.bay = 4.5;
     d.pitched = r(14) < 0.6;
+    d.wide = true;
     d.tan = 0.14 + 0.1 * r(4);
     d.rise = 3.4;
     d.eave = 0.2;

@@ -18,7 +18,8 @@ export const KIND = {
   plain: 0, classic: 1, modern: 2, panel: 3, glass: 4, house: 5, shed: 6, party: 7,
   tile: 8, seam: 9, gravel: 10, trim: 11, rail: 12, awning: 13, pane: 14, solar: 15, green: 16, planks: 17, closed: 18, flue: 19, leaf: 20,
 };
-export const SHOP = 32, YARD = 64, BANDS = 128; // към вида на фасадата: магазини долу; към вътрешен двор; цветни оси
+// Към вида на фасадата: магазини долу; към вътрешен двор; цветни оси, а при classic сводести прозорци (храм).
+export const SHOP = 32, YARD = 64, BANDS = 128;
 
 function grown(array, length) {
   const next = new array.constructor(length);

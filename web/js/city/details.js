@@ -9,7 +9,7 @@ import { mix, WHITE } from './design.js';
 import { COURT, PARTY, STREET } from './format.js';
 import { insideRing } from './inside.js';
 import { KIND } from './pen.js';
-import { bush, CLOTH, dice, frame, lengthOf, umbrella } from './props.js';
+import { bush, CLOTH, dice, frame, lathe, lengthOf, umbrella } from './props.js';
 import { addRooftop } from './rooftop.js';
 
 const BRICK = [184, 104, 78], CAP = [226, 216, 200], COPPER = [122, 172, 150], SLATE = [92, 104, 118];
@@ -170,11 +170,7 @@ function turret(pen, b, d, roof, next) {
     const dome = next() < 0.55 ? [[1.13, 0], [1.02, 0.45], [0.72, 1.0], [0.3, 1.35], [0.1, 1.5], [0.05, 2.3]] : [[1.15, 0], [0.62, 0.9], [0.05, 2.5]];
     const roofed = next() < 0.45 ? COPPER : next() < 0.6 ? SLATE : d.roof ?? SLATE;
     pen.paint(roofed, KIND.trim);
-    for (let k2 = 0; k2 + 1 < dome.length; k2++) for (let j = 0; j < sides; j++) {
-      const [r0, h0] = dome[k2], [r1, h1] = dome[k2 + 1];
-      pen.quad([...point(angle(j), r * r0), z1 + 0.3 + r * h0], [...point(angle(j + 1), r * r0), z1 + 0.3 + r * h0],
-        [...point(angle(j + 1), r * r1), z1 + 0.3 + r * h1], [...point(angle(j), r * r1), z1 + 0.3 + r * h1]);
-    }
+    lathe(pen, [cx, cy], z1 + 0.3, dome.map(([out, up]) => [r * out, r * up]), sides);
     return;
   }
 }

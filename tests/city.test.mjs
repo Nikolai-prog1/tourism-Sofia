@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { buildBase, buildDetails, plan } from '../web/js/city/build.js';
-import { decode, encode, FORMAT, KINDS, OPEN, PARTY, STREET, treeLook, UNITS } from '../web/js/city/format.js';
+import { decode, encode, FORMAT, KINDS, OPEN, PARTY, STREET, TEMPLES, treeLook, UNITS } from '../web/js/city/format.js';
 import { insideRing } from '../web/js/city/inside.js';
 import { grow, outline } from '../web/js/city/outline.js';
 import { STEP } from '../web/js/city/pen.js';
 import { area, skeleton } from '../web/js/city/skeleton.js';
+import { wallOf } from '../web/js/city/temple.js';
 
 const data = new URL('../web/data/city/', import.meta.url);
 const json = (path) => JSON.parse(readFileSync(new URL(path, data), 'utf8'));
@@ -105,7 +106,7 @@ test('геометрията стои при сградите си: без из�
         const [cx, cy] = b ? b.ring[0] : [tree.x, tree.y];
         const far = b ? Math.max(...b.ring.map(([px, py]) => Math.hypot(px - cx, py - cy))) + 4 : 0.6 * tree.height + 2;
         reach = Math.max(reach, Math.hypot(x * STEP - cx, y * STEP - cy) - far);
-        const top = b ? b.h + 16 : 1.3 * tree.height;
+        const top = b ? b.h + (TEMPLES.includes(b.kind) ? 28 : 16) : 1.3 * tree.height;
         assert.ok(z * STEP > -9.1 && z * STEP < top, `${key} ${name}: ${z * STEP} м при сграда ${b?.h} м`);
       }
     }
@@ -122,6 +123,30 @@ test('сградите не са еднакви: покриви, цветове 
   assert.ok(pitched > 0.3 && pitched < 0.95, `скатни са ${Math.round(100 * pitched)} %`);
   assert.deepEqual(plans.map(({ d }) => d.wall), buildings.filter((b) => b.kind !== 'annex').map((b) => plan(b, 500).d.wall), 'изгледът зависи само от сградата');
   for (const b of buildings) assert.ok(KINDS.includes(b.kind));
+});
+
+test('храмът е с купол над покрива, а не едноетажна кутия', () => {
+  const { buildings: listed } = JSON.parse(readFileSync(new URL('../scripts/temples.json', import.meta.url), 'utf8'));
+  assert.ok(Object.keys(listed).length > 150 && Object.values(listed).every((kind) => TEMPLES.includes(kind)));
+  const centre = read('15/18506/12078', SIZE).buildings.filter((b) => TEMPLES.includes(b.kind));
+  assert.ok(centre.length > 8 && centre.every((b) => b.floors === 1 && b.h > 3.5), 'храмовете в центъра са в плочката');
+
+  const cross = [[0, 5], [8, 5], [8, 0], [16, 0], [16, 5], [30, 5], [30, 14], [16, 14], [16, 19], [8, 19], [8, 14], [0, 14]];
+  // Един от храмовете е долепен до съсед: куполът пак е в средата, а не при калкана.
+  for (const kind of TEMPLES) for (const ring of [box(3, 2.6), box(13, 8), cross, box(38, 34)]) for (const seed of [1, 700, 40000]) {
+    const walls = ring.map((_, i) => (i === 1 && seed === 700 ? PARTY : OPEN));
+    const b = { ring, walls, blind: walls.map((wall) => (wall === PARTY ? 9 : 0)), h: wallOf(ring), floors: 1, kind, seed, model: 0 };
+    const { roof } = plan(b, 500), mesh = buildBase([b]), name = `${kind} ${Math.round(area(ring))} м²`;
+    assert.ok(roof, `${name}: без покрив`);
+    let top = 0;
+    for (let i = 0; i < mesh.position.length; i += 4) {
+      const [x, y, z] = [0, 1, 2].map((k) => mesh.position[i + k] * STEP);
+      if (z > roof.top + 0.1) assert.ok(insideRing(x, y, grow(ring, ring.map(() => 1))), `${name}: купол извън сградата`);
+      top = Math.max(top, z);
+    }
+    assert.ok(top > roof.top + 2 && top < 45, `${name}: ${top.toFixed(1)} м`);
+    assert.ok(mesh.index.length / 3 < 1100, `${name}: ${mesh.index.length / 3} триъгълника`);
+  }
 });
 
 test('дърветата не растат в сградите', () => {

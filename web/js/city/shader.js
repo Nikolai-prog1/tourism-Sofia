@@ -107,7 +107,7 @@ const vec4 OPENING[7] = vec4[7](vec4(0.0), vec4(0.32, 0.68, 0.27, 0.86), vec4(0.
 const vec3 PATCHES[6] = vec3[6](${['#f1d79f', '#f0c09c', '#cfe0c8', '#bfd7e6', '#e9c4ba', '#f6efdf'].map(c).join(', ')});
 const vec3 SIGNS[6] = vec3[6](${['#c4574a', '#4f7f6a', '#d9a04c', '#496f92', '#7b5668', '#5c5a58'].map(c).join(', ')});
 const vec3 FIELDS[6] = vec3[6](${['#e0925a', '#d98268', '#8fb79f', '#86aecb', '#e6bd62', '#b98a78'].map(c).join(', ')});
-const vec3 GLASS_DARK = ${c('#5c7286')}, GLASS_LIGHT = ${c('#97b0c0')}, CURTAIN = ${c('#e9dcc3')}, IRON = ${c('#4c5058')};
+const vec3 GLASS_DARK = ${c('#5c7286')}, GLASS_LIGHT = ${c('#97b0c0')}, CURTAIN = ${c('#e9dcc3')}, IRON = ${c('#4c5058')}, BRICK = ${c('#b8694c')};
 
 // Окачена фасада: стъкло на цялата стена, тънки профили и по-плътна ивица при плочата.
 vec4 curtain(vec3 wall, vec2 uv) {
@@ -127,7 +127,7 @@ vec4 curtain(vec3 wall, vec2 uv) {
 // Стена с прозорци. uv е в оси и етажи; връща цвета и колко от пиксела е стъкло.
 vec4 facade(vec3 wall, int code, vec2 uv) {
   int kind = code & 31;
-  bool shop = (code & ${SHOP}) != 0;
+  bool shop = (code & ${SHOP}) != 0, arched = kind == ${KIND.classic} && (code & ${BANDS}) != 0;
   float seed = cExt.y, bay = cExt.z * 0.1, storey = cExt.w * 0.1, glass = 0.0;
   vec2 w = max(fwidth(uv), vec2(1e-4)), cell = floor(uv), m = vec2(1.0 / bay, 1.0 / storey);
   float close = 1.0 - smoothstep(0.3, 1.0, max(w.x, w.y)); // отделните прозорци се различават
@@ -151,7 +151,9 @@ vec4 facade(vec3 wall, int code, vec2 uv) {
     float line = band(uv.y, 1.0 - 0.13 * m.y, 1.0 + 0.13 * m.y, w.y) + band(uv.y, cFloors - 0.55 * m.y, cFloors, w.y);
     color = mix(color, trim, clamp(line, 0.0, 1.0));
     color *= 1.0 - 0.16 * band(uv.y, cFloors - 0.8 * m.y, cFloors - 0.55 * m.y, w.y);
-    if (k > 0.5) color *= 1.0 - 0.1 * band(uv.y, 0.0, 1.0, w.y) * pulse(uv.y * storey / 0.55, 0.0, 0.14, w.y * storey / 0.55);
+    // Храм: при част от тях с тухлени пояси. Другите стари фасади са с фуги по партера.
+    if (arched) color = mix(color, BRICK, k > 0.55 ? 0.42 * pulse(uv.y * storey / 1.15, 0.0, 0.32, w.y * storey / 1.15) : 0.0);
+    else if (k > 0.5) color *= 1.0 - 0.1 * band(uv.y, 0.0, 1.0, w.y) * pulse(uv.y * storey / 0.55, 0.0, 0.14, w.y * storey / 0.55);
   } else if ((code & ${BANDS}) != 0) {
     // Част от осите са в друг цвят по цялата височина.
     float own = step(hash(vec2(cell.x, seed)), 0.3);
@@ -165,6 +167,13 @@ vec4 facade(vec3 wall, int code, vec2 uv) {
   float half_ = 0.5 * (o.y - o.x) * mix(0.84, 1.16, a);
   o.x = 0.5 - half_; o.y = 0.5 + half_;
   o.z += 0.05 * (b - 0.5);
+  float entrance = floor(b * 3.0) + 1.0; // вратата е на една от осите, различна за всяка сграда
+  if (arched) {
+    // Над вратата прозорецът е къс. Дъгата му: колкото по-далеч от средата, толкова по-ниско.
+    if (cell.x == entrance && cell.y == 0.0) o.z = max(o.z, 3.1 * m.y);
+    float q = min(abs(uv.x - cell.x - 0.5) / half_, 1.0);
+    o.w -= half_ * bay / storey * (1.0 - sqrt(1.0 - q * q));
+  }
   float ground = band(uv.y, 0.0, 1.0, w.y) * (shop ? 1.0 : 0.0);
   float body = band(uv.y, 0.0, cFloors, w.y) * (1.0 - ground);
   float open = pulse(uv.x, o.x, o.y, w.x) * pulse(uv.y, o.z, o.w, w.y) * body;
@@ -201,8 +210,6 @@ vec4 facade(vec3 wall, int code, vec2 uv) {
     color = mix(color, mix(SIGNS[int(sign_ / 0.72 * 5.99)], wall, 0.25), board);
     glass = max(glass, window * 0.7);
   } else if (kind != ${KIND.shed}) {
-    // Врата на една от осите, различна за всяка стена.
-    float entrance = floor(b * 3.0) + 1.0;
     float door = band(uv.x, entrance + 0.5 - 0.6 * m.x, entrance + 0.5 + 0.6 * m.x, w.x) * band(uv.y, 0.0, 2.3 * m.y, w.y);
     color = mix(color, mix(SIGNS[int(k * 5.99)], ${c('#6d4d3a')}, 0.6), door);
     glass *= 1.0 - door;

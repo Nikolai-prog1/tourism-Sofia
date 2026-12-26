@@ -12,6 +12,7 @@
 //   walls   за стена i (от точка i до i + 1): 0 към улица, 1 свободна, 2 калкан, 3 към вътрешен двор
 //   blind   за калкана: докъде стига съседът, в метри (за другите стени 0)
 //   h       височина в метри, floors етажи, kind вид (KINDS), seed 0–65535 от кадастралния номер
+//           за храм h е по широчината му (wallOf в temple.js): кадастърът го води като един етаж от 3 м
 //   model   номерът на записа в атласа, чийто 3D модел стои на това място, или 0
 //   cell    (само от decode) квадратът от 225 м, в който е сградата; cell >> 2 е четвъртта на плочката
 //
@@ -20,7 +21,8 @@
 // Записът е поток от байтове: числата са varint, а координатите са разлики от предишната точка.
 export const FORMAT = 2;
 export const UNITS = 16384;
-export const KINDS = ['panel', 'urban', 'block', 'house', 'office', 'civic', 'industrial', 'annex', 'neutral'];
+export const TEMPLES = ['church', 'mosque', 'synagogue'];
+export const KINDS = ['panel', 'urban', 'block', 'house', 'office', 'civic', 'industrial', 'annex', 'neutral', ...TEMPLES];
 export const STREET = 0, OPEN = 1, PARTY = 2, COURT = 3;
 export const ROUND = 0, OVAL = 1, CONIFER = 2, BLOSSOM = 3;
 
