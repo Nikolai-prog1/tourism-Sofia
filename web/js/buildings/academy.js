@@ -1,6 +1,6 @@
 // Централна сграда на БАН: южно крило на Херман Майер (1892) и разширение
 // на Йордан Йорданов и Сава Овчаров (1929). Площадът е към +X в тази ос.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { band, bays, inscription, lathe, localPlan, outline, Parts, spread } from './kit.js';
 import { balustrade, cartouche, cornice, facade, oculus, pilaster, wing } from './academy-facade.js';
 import { roofs } from './academy-roofs.js';

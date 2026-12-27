@@ -95,12 +95,15 @@ export function vehicleGeometry(kind) {
   return geometry;
 }
 
-// Един атлас за целия парк. Всяко табло избира клетката си чрез атрибут на копието.
-export function destinationBoards() {
+/**
+ * Един атлас за целия парк. Всяко табло избира клетката си чрез атрибут на копието. Линиите се рисуват
+ * предварително и наведнъж: всяка нова би качила наново целия атлас и видеокартата би спряла за 40–60 мс.
+ */
+export function destinationBoards(lines) {
   const canvas = document.createElement('canvas');
   canvas.width = 2048;
   canvas.height = 1024;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }); // в паметта: оттам качването е по-бързо
   ctx.fillStyle = '#090e12';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.font = 'bold 50px monospace';
@@ -114,19 +117,14 @@ export function destinationBoards() {
     shader.vertexShader = 'attribute float cell;\n' + shader.vertexShader.replace('#include <uv_vertex>',
       '#include <uv_vertex>\n vMapUv = (vMapUv + vec2(mod(cell,16.), 15.-floor(cell/16.))) / 16.;');
   };
-  const labels = new Map();
+  const labels = new Map(lines.slice(0, 256).map((line, i) => [line, i]));
+  for (const [line, i] of labels) ctx.fillText(line, i % 16 * 128 + 64, Math.floor(i / 16) * 64 + 34, 116);
   const geometry = new THREE.PlaneGeometry(1.05, 0.42);
   const cells = new THREE.InstancedBufferAttribute(new Float32Array(3072), 1);
   geometry.setAttribute('cell', cells);
   const mesh = new THREE.InstancedMesh(geometry, material, cells.count);
   function add(matrix, line) {
-    if (!labels.has(line)) {
-      const i = labels.size;
-      if (i >= 256) return;
-      labels.set(line, i);
-      ctx.fillText(line, i % 16 * 128 + 64, Math.floor(i / 16) * 64 + 34, 116);
-      texture.needsUpdate = true;
-    }
+    if (!labels.has(line)) return;
     cells.setX(mesh.count, labels.get(line));
     mesh.setMatrixAt(mesh.count++, matrix);
   }

@@ -7,7 +7,7 @@
 // 9 м, капителите на колоните свършват на 25,7 м, корнизът на портика на 30,2 м. Кулата е 15,8 м
 // в план (±1 м) с корниз на 41,4 м; над 45 м мерките са ±1,5 м, а шпилът и пилонът за знамето
 // са по една снимка (±2 м).
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { inscription, lathe, window } from './kit.js';
 
 const tau = Math.PI * 2;

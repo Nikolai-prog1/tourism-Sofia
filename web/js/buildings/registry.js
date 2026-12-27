@@ -8,7 +8,12 @@
 //   view (по избор) = { bearing, pitch, maxZoom } за приближаването при избор на обекта;
 //     без контур (паметниците) мащабът е zoom.
 //   prepare(options) → Promise (по избор): скулптурата се моделира в отделна нишка преди build (casting.js,
-//     формата е в clay/). landmarks.js и main.js го чакат, без да спират картата.
+//     формата е в clay/). Моделът се строи, щом тя е готова.
+//
+// Моделите се строят в отделна нишка (model-worker.js) и влизат в сцената с по-малко части (model-pack.js).
+// Затова файловете тук внасят three от '../../vendor/three/three.module.js', а не като 'three', и ползват
+// MeshStandardMaterial, MeshBasicMaterial или LineBasicMaterial. Функциите не се пренасят: данни за страницата
+// отиват в userData. Тестовете проверяват и двете.
 //
 // Повечето сгради са build = building(AXIS, palette, draw) от kit.js, а моделите по снимки са photoModel.
 // tests/buildings.test.mjs строи всеки модел и проверява, че стои върху контура си.

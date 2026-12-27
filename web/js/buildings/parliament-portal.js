@@ -1,7 +1,7 @@
 // Народно събрание: порталът с трите арки и надписа, стълбището с фенерите, щипецът с герба,
 // ъгловите кулички на залата и северният вход с дорийските двойки колони.
 // Мерките на портала са от фронтална снимка, мащабирана по ширината му от кадастъра (15,4 м).
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { lathe } from './kit.js';
 import { contour, corona, glaze, panelled, pediment, pierced, slab, slope, string, sweep, torus, trim, walls, shaftOf, sill } from './facade-parts.js';
 import { amphora, crest, keystone, lamppost, leaf, leafDoor, medallion, wallFlag } from './facade-ornament.js';

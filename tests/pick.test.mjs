@@ -8,6 +8,7 @@ register('./support/three-hooks.mjs', import.meta.url);
 const THREE = await import('three');
 const { nearest, obstacles, preferredKey, screenRay, shell, solidsOf } = await import('../web/js/pick.js');
 const { metresFrom } = await import('../web/js/frame.js');
+const { packModel, unpackModel } = await import('../web/js/model-pack.js');
 
 // Камера на 100 м южно и 60 м над земята, насочена към началото на сцената.
 const size = { width: 800, height: 600 };
@@ -45,6 +46,33 @@ test('избира се по-близката от две сгради една 
   const front = { object: block(0, -20, 20), keys: ['a:1'] }, back = { object: block(0, 20, 20), keys: ['b:1'] };
   assert.deepEqual(nearest(at(0, -25, 10), [back, front]).keys, ['a:1']);
   assert.deepEqual(nearest(at(0, 20, 20), [back, front]).keys, ['b:1']);
+});
+
+test('търсенето по блокове намира същото като обхождането на всички триъгълници', () => {
+  const source = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial(), glass = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
+  source.add(new THREE.Mesh(new THREE.TorusKnotGeometry(14, 4, 160, 24), stone));
+  source.add(new THREE.Mesh(new THREE.SphereGeometry(9, 60, 40).translate(-22, 8, 6), stone));
+  source.add(new THREE.Mesh(new THREE.PlaneGeometry(40, 40, 30, 30), glass));
+  const model = unpackModel(packModel(source, { merge: true }).packed);
+  model.position.set(5, -3, 12);
+  model.rotation.z = 0.7;
+  model.scale.setScalar(1.3);
+  model.updateMatrixWorld(true);
+  const all = model.clone();
+  all.traverse((part) => {
+    if (part.isMesh) part.geometry = Object.assign(part.geometry.clone(), { userData: {} });
+  });
+  assert.ok(solidsOf(model).every(({ geometry }) => geometry.userData.blocks.length > 6));
+  let hits = 0;
+  for (let i = 0; i < 40; i++) for (let j = 0; j < 30; j++) {
+    const ray = screenRay(matrix, { x: 20 * i + 7, y: 20 * j + 3 }, size);
+    const quick = nearest(ray, [{ object: model }]), full = nearest(ray, [{ object: all }]);
+    assert.equal(quick?.distance, full?.distance, `${i}, ${j}`);
+    hits += Boolean(quick);
+  }
+  assert.ok(hits > 200, `само ${hits} попадения`);
+  for (const { geometry } of solidsOf(model)) assert.deepEqual(geometry.drawRange, { start: 0, count: Infinity });
 });
 
 test('надписите, меките сенки и скритите части не се целят', () => {

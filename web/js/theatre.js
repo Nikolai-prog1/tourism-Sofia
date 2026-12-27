@@ -1,6 +1,6 @@
 // Народен театър „Иван Вазов“. Мерки в метри от средата на предния
 // ръб на стълбището. +Y сочи към Градската градина, сцената е към −Y.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 import { ringsAround } from './frame.js';
 import { Parts, inscription, lathe, spread } from './buildings/kit.js';
 import { balconyDecor, capital, cartouche, chariot, cornerStatues, festoon, frieze, tympanum } from './theatre-sculpture.js';

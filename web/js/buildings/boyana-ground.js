@@ -1,5 +1,5 @@
 // Каменна основа и тясна ивица терен край зидовете на Боянската църква.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 
 const soil = new THREE.Color('#928771');
 const grass = new THREE.Color('#929a7d');
@@ -32,8 +32,12 @@ function profile(ring) {
   });
 }
 
-/** Мрежите са в оста на сградата. Променят се само котите, когато пристигне по-подробен DEM. */
+/**
+ * Мрежите са в оста на сградата. Променят се само котите, когато пристигне по-подробен DEM.
+ * userData.ground е за модел, построен в отделна нишка: model-builder.js вика функцията пак на страницата.
+ */
 export function fitChurchTerrain(model, outline, entrance) {
+  model.userData.ground = { outline, entrance };
   const body = model.children[0];
   body.updateMatrix();
   const points = profile(outline);

@@ -1,6 +1,6 @@
 // Тухлена зидария с непрекъснати фуги. Прозорците са прорязани в зида,
 // а рамките, решетките и клиновидните тухли са отделна геометрия.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { spread } from './kit.js';
 
 export function brickSurface(material) {

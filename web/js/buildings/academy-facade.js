@@ -1,5 +1,5 @@
 // Фасадна зидария и пластика на БАН в рамката u/o/z от kit.js.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { band, lathe, spread } from './kit.js';
 
 const leaf = new THREE.IcosahedronGeometry(1, 0);

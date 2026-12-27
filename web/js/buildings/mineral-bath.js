@@ -1,7 +1,7 @@
 // Централна минерална баня, днес Регионален исторически музей – София.
 // Кадастрален контур 68134.402.52.1. Котите и обемите са по разрез А–А,
 // разпределенията и въздушната снимка от заданието на Софияплан, с фасади по снимки.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { localPlan, outline, Parts } from './kit.js';
 import { clad, entrance, pavilionFace, smallerSide, stripedPlaster, wings } from './mineral-bath-facades.js';
 import { barrel, chimney, cupola, roof, skylight, turret, vent } from './mineral-bath-roofs.js';

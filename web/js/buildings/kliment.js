@@ -1,6 +1,6 @@
 // Паметник на св. Климент Охридски в градинката до Университета. Гледа на югозапад към бул. „Цар Освободител“.
 // Фигурата е с вдигнати ръце и две пера; височината (около 7,3 м) е измерена по снимки и е приблизителна.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 import { lettering, side } from './clay/ornament.js';

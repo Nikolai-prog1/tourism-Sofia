@@ -6,7 +6,7 @@
 // към „Мария Луиза“), „Central Market Hall in Sofia 2012 PD 07“ (от ъгъла) и по 06 от object-photos
 // (една ос отблизо); списъкът е в отчета. Широчината на осите е от кадастъра: 3,925 м по
 // източната и западната фасада и 4,0 м по северната и южната.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { lathe } from './kit.js';
 
 export const DEEP = 0.35;

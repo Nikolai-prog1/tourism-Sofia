@@ -8,7 +8,7 @@
 // 1000 px). Централният купол се вижда над предния само на архивна снимка; височината му е границата,
 // при която остава скрит на днешната ъглова снимка. Източната и южната стена са почти закрити от съседни сгради: прозорците им са по
 // образеца на западната. Зидарията, решетките, порталът и камъните са в buyuk-parts.js.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, lathe, spread } from './kit.js';
 import { downpipe, quad, slope, sweep, tricolor } from './facade-parts.js';
 import { cloisonne, lapidarium, latticed, ogive, pierce, portal, voussoirs } from './buyuk-parts.js';

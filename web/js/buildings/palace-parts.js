@@ -2,7 +2,7 @@
 // балюстради, конзоли, капандури, комини, мансарди, чугунени парапети и пластика.
 // Фасадните части са в рамката на стената от kit.js: u по стената, o навън, z нагоре, метри.
 // Покривите и комините са в оста на сградата.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { lathe } from './kit.js';
 import { stroke } from '../theatre-sculpture.js';
 

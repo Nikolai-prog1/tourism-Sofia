@@ -1,6 +1,6 @@
 // Паметник на Иван Вазов в градинката до черквата „Света София“. Размерите са приблизителни, по снимки:
 // двустъпален гранитен постамент с позлатен подпис на площадка с нисък борд.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 import { lettering, side } from './clay/ornament.js';

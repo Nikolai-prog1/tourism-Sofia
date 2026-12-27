@@ -7,7 +7,7 @@
 // Зад крило Г е триетажният заден блок с ъгловите еркери и еркера с герба.
 // Мерките са от кадастралния контур, сателитна снимка и снимки от Wikimedia Commons; височините са
 // приблизителни (вж. отчета от 18.12).
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { bays, building, outline } from './kit.js';
 import { hip as seamed, octagon } from '../theatre-roofs.js';
 import { capital as volutes, stroke } from '../theatre-sculpture.js';

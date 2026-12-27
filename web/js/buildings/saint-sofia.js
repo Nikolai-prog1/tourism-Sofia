@@ -2,7 +2,7 @@
 // +X сочи към олтара. Измерените височини на кораба, трансепта и купола
 // са по В. Динчев, „Св. София“ и Сердика, 2014, резюме в НАИМ.
 // Покривните детайли и фасадите са сверени по съвременни снимки от четири посоки.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, outline, spread } from './kit.js';
 import { metresFrom, ringsAround } from '../frame.js';
 import { arched, brickSurface, dress, oculus, segmentLight, wall } from './saint-sofia-masonry.js';

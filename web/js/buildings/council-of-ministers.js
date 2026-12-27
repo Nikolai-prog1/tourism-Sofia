@@ -8,7 +8,7 @@
 // покривът, светликът и по-тясното северно крило са по ортофото. По преценка са северната
 // фасада, източната след съседа и стените на светлика.
 // Общите части за Ларгото са в largo-parts.js, а своите на сградата – в council-parts.js.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, spread } from './kit.js';
 import { ashlar, contour, downpipe, glaze, pierced, quad, sweep, tricolor } from './facade-parts.js';
 import { BASE, CAP, DECK, EAVE, FLOORS, PLINTH, RADIUS, SPRING, arcade, arched, brackets, cornice, court, hipped, ledge, loggia, middle, niche, nicheTrim, pair, porch, portal, stairTower, strips, waist, wide } from './council-parts.js';

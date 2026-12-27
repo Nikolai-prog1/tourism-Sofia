@@ -1,7 +1,7 @@
 // Паметник на Джон Атанасов пред Телефонната палата (2003). Стои в предния ѝ двор, с гръб към фасадата, на
 // около 4 м от нея (OSM). Кадастралният контур покрива и двора, затова мястото на картата е изнесено с 10 м
 // напред, пред стената (`marker` в layers.json). Общата височина около 5 м е оценена по прозорците на сградата зад него.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 import { lettering } from './clay/ornament.js';

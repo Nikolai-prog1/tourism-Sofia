@@ -1,6 +1,6 @@
 // Паметник на патриарх Евтимий на площада с неговото име, „Попа“ (Марко Марков, 1939). Фигура 2,20 м върху
 // пиедестал 1,70 м: обърната пресечена пирамида на двустъпална площадка (регистър на паметниците на София).
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 import { lettering } from './clay/ornament.js';

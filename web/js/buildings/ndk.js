@@ -1,7 +1,7 @@
 // Национален дворец на културата. Северният вход гледа към площада.
 // План в местни метри по КАИС (ref 92), котите са оценени по въздушните кадри
 // на SpinningOnTheFly (Wikimedia Commons, 0:06, 0:16, 0:46 и 1:46).
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, bays, localPlan, outline, spread } from './kit.js';
 import { bronzeSun } from './ndk-sun.js';
 

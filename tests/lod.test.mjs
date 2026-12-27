@@ -6,7 +6,7 @@ import { register } from 'node:module';
 
 register('./support/three-hooks.mjs', import.meta.url);
 const THREE = await import('three');
-const { makeVariant, simplify } = await import('../web/js/lod-index.js');
+const { collector, inPieces, makeVariant, simplify } = await import('../web/js/lod-index.js');
 const { CELLS, createLod, levelFor, metresPerPixel } = await import('../web/js/lod.js');
 
 const data = (geometry) => ({ position: geometry.attributes.position.array,
@@ -72,6 +72,21 @@ test('слятата геометрия е в координатите на мо
     assert.ok(Math.abs(at(position, a).x - 10) <= 1.001);
     assert.ok(face.dot(at(normal, a)) > 0.99, 'лицето гледа накъдето нормалата');
   }
+});
+
+test('задачата стига до нишката цяла, макар и на парчета до 1 MB', () => {
+  const long = (Type, length) => Type.from({ length }, (_, i) => i % 1000);
+  const job = { cell: 0.4, parts: [
+    { attributes: { position: { array: long(Float32Array, 600000), itemSize: 3 }, normal: { array: long(Float32Array, 12), itemSize: 3 } },
+      index: long(Uint32Array, 262144), joined: { surface: 'a', color: [1, 0, 0] } },
+    { attributes: { position: { array: new Float32Array(0), itemSize: 3 } }, index: undefined, joined: null },
+  ] };
+  const messages = [...inPieces(job)].map((message) => structuredClone(message));
+  assert.ok(messages.every(({ piece }) => !piece || piece.buffer.byteLength <= 1 << 20));
+  const collect = collector(), received = messages.map(collect);
+  assert.deepEqual(received.slice(0, -1), Array(messages.length - 1).fill(null));
+  assert.deepEqual(received.at(-1), job);
+  assert.deepEqual(messages.map(collect).at(-1), job, 'следващата задача не заварва старите масиви');
 });
 
 test('вариантът следва размера на пиксела и не прескача на границата', () => {
@@ -141,6 +156,24 @@ test('докато картата се движи, не се смята нищо
   assert.deepEqual(drawn(), far);
   lod.update(matrix(30), 400, false);
   assert.ok(drawn().includes(ball));
+});
+
+test('щом картата тръгне, пращането към нишката я изчаква да спре', async () => {
+  const steps = [];
+  const { lod, matrix } = scene({ run: async (job, pause) => {
+    await pause();
+    steps.push('първа порция');
+    lod.update(matrix(600), 400, true);
+    await pause();
+    steps.push('втора порция');
+    return makeVariant(job);
+  } });
+  lod.update(matrix(600), 400);
+  await new Promise((resolve) => { setTimeout(resolve, 120); });
+  assert.deepEqual(steps, ['първа порция']);
+  lod.update(matrix(600), 400);
+  await new Promise((resolve) => { setTimeout(resolve, 80); });
+  assert.deepEqual(steps, ['първа порция', 'втора порция']);
 });
 
 test('при грешка в нишката моделът се показва пълен', async (t) => {

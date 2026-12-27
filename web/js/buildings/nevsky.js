@@ -14,7 +14,7 @@
 // и 12): подът на притвора е 1,4 м, корнизът на галериите 6,7 м, на западния блок 22,4 м, на
 // кулата 33,8 м; арките на камбанарията са от 37,9 м, кръстът ѝ ≈ 47,3 м; върхът на златния
 // купол е 43,1 м, кръстът му ≈ 46,7 м. Детайлите на фасадите са приблизителни.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, bays, outline } from './kit.js';
 import { hip } from '../theatre-roofs.js';
 import { metresFrom } from '../frame.js';

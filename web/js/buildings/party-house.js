@@ -17,7 +17,7 @@
 // мерени, се разминават с толкова. Северната фасада и дворът не се виждат добре на снимките и
 // повтарят южната; стъкленият покрив на залата е по сателитната снимка, а височината му (24 м)
 // е приблизителна.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, bays, inscription, outline } from './kit.js';
 import { arcBand } from './nevsky-domes.js';
 import {

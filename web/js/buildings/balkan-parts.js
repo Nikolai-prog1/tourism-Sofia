@@ -1,6 +1,6 @@
 // Хотел „Балкан“: лоджиите с колони, издадените еркери, входът със стъклената козирка,
 // магазините, казиното откъм Ларгото и ниският корпус със залата „Роаял“ към Ротондата.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { lathe, spread } from './kit.js';
 import { atticBase, dentils, glaze, pierced, shaftOf, slab, sweep, trim } from './facade-parts.js';
 import { crest, wallFlag } from './facade-ornament.js';

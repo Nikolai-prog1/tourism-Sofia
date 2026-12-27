@@ -4,7 +4,7 @@
 // +Z нагоре, мерки в метри. Фасадните елементи се поставят чрез „стена“: отсечка a→b, като
 // външната страна е вдясно при движение от a към b. В стената u е разстоянието по нея от a,
 // o е отстъпът навън от равнината ѝ, z е височината.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { weather } from '../surface.js';
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
@@ -291,7 +291,8 @@ export function inscription(group, f, text, u, o, z, w, h, color = '#6f5a38', fo
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    // forceSinglePass: плоска табела няма отпред и отзад. Иначе three.js я рисува на два пъти и проверява шейдъра ѝ във всеки кадър.
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
   // Четим по посока на u, гледайки стената отвън.
   const [x, y] = f.point(u, o);
   sign.applyMatrix4(new THREE.Matrix4().makeBasis(

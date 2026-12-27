@@ -1,6 +1,6 @@
 // Министерският съвет: гранитната аркада с галерията, порталът, йонийският портик с фронтона,
 // корнизът със зъбчета, лоджията на горния ред, дворните стени и скатните покриви.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { spread } from './kit.js';
 import { atticBase, contour, dentils, fuse, glaze, ionic, pierced, quad, shaftOf, slope, sweep, trim, tube } from './facade-parts.js';
 import { crest, leaf, recliner } from './facade-ornament.js';

@@ -11,7 +11,7 @@
 //
 // Фасадите са в halls-facade.js, порталите и кулата в halls-portals.js. Мерките и кое е
 // приблизително са в отчета (раздел за 18.12).
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { building } from './kit.js';
 import { barrel } from './nevsky-domes.js';
 import { EAVE, bay, crown, pavilionFace, strip } from './halls-facade.js';

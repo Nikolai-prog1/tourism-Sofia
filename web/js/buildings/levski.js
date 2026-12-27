@@ -1,7 +1,7 @@
 // Паметникът на Васил Левски (Адолф Вацлав Колар, релефът е на Рудолф Вейр, открит 1895 г.), 13 м. Портретът е
 // на запад, към площадката (регистър на паметниците на София и спътникова снимка). Дялането по височина и
 // украсата са по снимки; храстите и канделабрите са поставени по спътниковата снимка.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 import { lettering, side } from './clay/ornament.js';

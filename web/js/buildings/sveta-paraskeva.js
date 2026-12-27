@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { metresFrom, ringsAround } from '../frame.js';
 import { Parts, band, lathe, spread } from './kit.js';
 
