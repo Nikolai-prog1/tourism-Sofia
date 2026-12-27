@@ -1,4 +1,4 @@
-import { collector, makeVariant } from './lod-index.js?v=fa3fde9d';
+import { collector, makeVariant } from './lod-index.js?v=a8babfa5';
 
 const collect = collector();
 self.onmessage = ({ data: { id, ...message } }) => {

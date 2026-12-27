@@ -2,19 +2,19 @@
 // барабаните, камбанариите и минаретата идват от описанието в models.js.
 // Единици: метри, z нагоре, (0,0) = центроидът на сградата.
 import * as THREE from '../vendor/three/three.module.js';
-import { specFor } from './models.js?v=fa3fde9d';
-import { build as buildBoyana } from './buildings/boyana.js?v=fa3fde9d';
-import { build as buildSaintJoseph } from './buildings/saint-joseph.js?v=fa3fde9d';
-import { build as buildNevsky } from './buildings/nevsky.js?v=fa3fde9d';
-import { build as buildSaintSofia } from './buildings/saint-sofia.js?v=fa3fde9d';
-import { build as buildSynagogue } from './buildings/synagogue.js?v=fa3fde9d';
-import { build as buildRussianChurch } from './buildings/russian-church.js?v=fa3fde9d';
-import { build as buildRotunda } from './buildings/rotunda.js?v=fa3fde9d';
-import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js?v=fa3fde9d';
-import { build as buildSvetaParaskeva } from './buildings/sveta-paraskeva.js?v=fa3fde9d';
-import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js?v=fa3fde9d';
-import { build as buildBanyaBashi } from './buildings/banya-bashi.js?v=fa3fde9d';
-import { build as buildPetkaSamardzhiyska } from './buildings/petka-samardzhiyska.js?v=fa3fde9d';
+import { specFor } from './models.js?v=a8babfa5';
+import { build as buildBoyana } from './buildings/boyana.js?v=a8babfa5';
+import { build as buildSaintJoseph } from './buildings/saint-joseph.js?v=a8babfa5';
+import { build as buildNevsky } from './buildings/nevsky.js?v=a8babfa5';
+import { build as buildSaintSofia } from './buildings/saint-sofia.js?v=a8babfa5';
+import { build as buildSynagogue } from './buildings/synagogue.js?v=a8babfa5';
+import { build as buildRussianChurch } from './buildings/russian-church.js?v=a8babfa5';
+import { build as buildRotunda } from './buildings/rotunda.js?v=a8babfa5';
+import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js?v=a8babfa5';
+import { build as buildSvetaParaskeva } from './buildings/sveta-paraskeva.js?v=a8babfa5';
+import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js?v=a8babfa5';
+import { build as buildBanyaBashi } from './buildings/banya-bashi.js?v=a8babfa5';
+import { build as buildPetkaSamardzhiyska } from './buildings/petka-samardzhiyska.js?v=a8babfa5';
 
 export const COLORS = {
   cream: '#EEE4D0', white: '#F6F3EE', ochre: '#E6C99A', brick: '#BC6A4E', stonebrick: '#CFA586',

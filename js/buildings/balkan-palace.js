@@ -8,10 +8,10 @@
 // По преценка са източният калкан, стъпалата и съдържанието на витрините.
 // Общите части за Ларгото са в largo-parts.js, а своите на хотела – в balkan-parts.js.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, localPlan, spread } from './kit.js?v=fa3fde9d';
-import { ashlar, contour, dentils, downpipe, glaze, pierced, quad, slope, sweep, trim } from './facade-parts.js?v=fa3fde9d';
-import { DECK, EAVE, FLOORS, ORDER, BASE, arcade, awning, bay, casino, entrance, royal, shops, wide } from './balkan-parts.js?v=fa3fde9d';
-import { balcony, brackets, carvedWindow, cornice, crownHood, letters, plainWindow, railing, rooflight, rosette, rustic, shellHood, skin } from './largo-parts.js?v=fa3fde9d';
+import { Parts, localPlan, spread } from './kit.js?v=a8babfa5';
+import { ashlar, contour, dentils, downpipe, glaze, pierced, quad, slope, sweep, trim } from './facade-parts.js?v=a8babfa5';
+import { DECK, EAVE, FLOORS, ORDER, BASE, arcade, awning, bay, casino, entrance, royal, shops, wide } from './balkan-parts.js?v=a8babfa5';
+import { balcony, brackets, carvedWindow, cornice, crownHood, letters, plainWindow, railing, rooflight, rosette, rustic, shellHood, skin } from './largo-parts.js?v=a8babfa5';
 
 const AXIS = -12.8;
 export const view = { bearing: 100, pitch: 58, maxZoom: 18.2 };
