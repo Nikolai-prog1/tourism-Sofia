@@ -1,35 +1,14 @@
 import * as THREE from 'three';
 import { insideRing } from './geom.js';
 import { ringsAround } from './frame.js';
-import { buildTemple } from './temple.js';
 import { placeOf } from './layers.js';
 import { architecture, monuments } from './landmark-designs.js';
-import { templeViews } from './models.js';
-import { detailed } from './buildings/registry.js';
 
-const modules = Object.fromEntries(await Promise.all(Object.entries(detailed).map(async ([key, load]) => {
-  try {
-    return [key, await load()];
-  } catch (error) {
-    console.warn(`Модел ${key}:`, error);
-    return [key, null];
-  }
-})));
-
-// Кой модел има записът, решава sites.js; тук само се строи.
-const modelOf = (layer, feature, atlas) => placeOf(atlas, layer, feature).model;
-const detailedModule = (model) => model?.kind === 'detailed' ? modules[model.key] : null;
-
-// Скулптурите се моделират в отделна нишка (buildings/casting.js) и моделът се строи, щом са готови.
-const waiting = new Map(Object.entries(modules).filter(([, module]) => module?.prepare));
-
-/** Обещание, че моделът на записа е готов за строеж, или null, ако няма какво да се чака. */
-export function prepareLandmark(layer, feature, atlas, options) {
-  const { key } = modelOf(layer, feature, atlas) ?? {};
-  return waiting.get(key)?.prepare(options).then(
-    () => { waiting.delete(key); },
-    (error) => console.warn(`Модел ${key}:`, error),
-  ) ?? null;
+// Кой модел има записът, решава sites.js; подробният се строи в model-builder.js. Тук са параметричните:
+// за местата без подробен модел или когато той не може да се построи.
+function modelOf(layer, feature, atlas) {
+  const { model } = placeOf(atlas, layer, feature);
+  return model?.kind === 'detailed' ? model.fallback : model;
 }
 
 const block = new THREE.BoxGeometry(1, 1, 1);
@@ -53,11 +32,7 @@ const gold = '#c9a155';
 const materials = new Map();
 
 export function landmarkView(layer, feature, atlas) {
-  let model = modelOf(layer, feature, atlas);
-  const custom = detailedModule(model);
-  if (custom) return custom.view ?? null;
-  if (model?.kind === 'detailed') model = model.fallback;
-  if (model?.kind === 'temple') return templeViews[model.key.slice(2)] ?? null;
+  const model = modelOf(layer, feature, atlas);
   const spec = model && (architecture[model.key] ?? monuments[model.key]);
   if (!spec) return null;
   if (spec.form === 'ndk') return { bearing: 179, pitch: 60, maxZoom: 17.85 };
@@ -803,28 +778,12 @@ function monument(spec) {
   return group;
 }
 
-/** Моделът, null (няма такъв) или false (още не е подготвен, вж. prepareLandmark). */
+/** Параметричният модел или null, ако няма такъв. */
 export function buildLandmark(layer, feature, atlas, project, footprint) {
-  let model = modelOf(layer, feature, atlas);
-  if (model?.kind === 'detailed' && waiting.has(model.key)) return false;
-  const custom = detailedModule(model);
-  if (model?.kind === 'detailed') model = model.fallback;
-  if (custom) {
-    try {
-      return custom.build(footprint ?? { at: feature.geometry.coordinates, rings: null }, project);
-    } catch (error) {
-      console.warn(`Модел ${layer.id}:${feature.id}:`, error);
-    }
-  }
-  const id = model?.key ?? `${layer.id}:${feature.id}`;
+  const id = modelOf(layer, feature, atlas)?.key ?? `${layer.id}:${feature.id}`;
   if (monuments[id]) return monument(monuments[id]);
   const origin = footprint?.at ?? feature.geometry.coordinates;
   const rings = localRings(footprint, origin, project);
-  if (id.startsWith('t:') && rings) {
-    const templeId = Number(id.slice(2));
-    const faith = templeId === 2679 ? 'islam' : templeId === 1322 ? 'jewish' : 'orthodox';
-    return buildTemple(rings[0], { id: templeId, faith });
-  }
   const spec = architecture[id];
   if (!spec) return null;
   return civicBuilding(rings ?? [rect(0, 0, ...(spec.size ?? [22, 16]))], spec);

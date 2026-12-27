@@ -4,7 +4,7 @@
 // +Z нагоре, мерки в метри. Фасадните елементи се поставят чрез „стена“: отсечка a→b, като
 // външната страна е вдясно при движение от a към b. В стената u е разстоянието по нея от a,
 // o е отстъпът навън от равнината ѝ, z е височината.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { weather } from '../surface.js';
 
 const cube = new THREE.BoxGeometry(1, 1, 1);

@@ -1,6 +1,6 @@
 // Паметник на българския опълченец (2008). Фигурата следва „Самарското знаме“ на Ярослав Вешин; общата
 // височина е 7 м (регистър на паметниците на София). Останалите мерки са по снимки. +Y е напред.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 import { lettering, side } from './clay/ornament.js';

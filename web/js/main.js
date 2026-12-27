@@ -1,6 +1,6 @@
 // София Туризъм: кадастрални плочки, тематични слоеве и 3D модели.
 import { english, MAP_NAME, tr } from './i18n.js';
-import { makeProjector, cssVar, metres } from './geom.js';
+import { makeProjector, cssVar, metres, ORIGIN } from './geom.js';
 import * as TH from './layers.js';
 import { addCityLayer, chooseCityLook, cityLookChosen, cityMinzoom, loadCity, showCityLayer } from './city.js';
 import { ALWAYS_KEYS, ALWAYS_LAYERS, createPlaces, ENTRANCES_ZOOM, PLACES_ZOOM } from './places.js';
@@ -8,8 +8,9 @@ import { createTerrain, REGION } from './terrain.js';
 import { createFlight } from './flight.js';
 import { legendIcon, paintIcon, registerIcon } from './icons.js';
 import { loadScan } from './scan.js';
-import { THEATRE_VIEW } from './theatre.js';
-import { templeViews } from './models.js';
+import { OWN_VIEW } from './models.js';
+import { viewOf } from './model-builder.js';
+import { templeJob } from './model-recipes.js';
 import { photoGallery, showPhoto } from './photos.js';
 import { getThemes, getPhotos, loadIndex, photoOf, placePhotos, searchData, wiki } from './catalog.js';
 import { createScene } from './scene.js';
@@ -29,7 +30,6 @@ if (location.hash.startsWith('#hram-')) history.scrollRestoration = 'manual';
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (s) => document.querySelector(s);
 
-const ORIGIN = [23.3225, 42.6965]; // център на сцената (пл. „Св. Неделя“)
 const HOME = { center: [23.32965, 42.69542], zoom: 16.8, pitch: 51, bearing: 101 };
 
 const C = {
@@ -190,7 +190,12 @@ const project = makeProjector(...ORIGIN);
 const terrain = createTerrain(map, origin, mScale);
 const flight = createFlight(map, terrain, { reduced: () => motion.matches, shown });
 
-const placeModels = createPlaces(themes, project, (l, f, modelAtlas, footprint) => landmarks?.buildLandmark(l, f, modelAtlas, project, footprint));
+// Контурът → храмът, който винаги стои на него със своя модел (loadLandmarkModels).
+const templeOnSite = new Map();
+const placeModels = createPlaces(themes, project,
+  (l, f, modelAtlas, footprint) => landmarks?.buildLandmark(l, f, modelAtlas, project, footprint), (ref) => templeOnSite.get(ref));
+// Народният театър се строи, докато картата зарежда стила си.
+const theatreBuilt = placeModels.prepare(featuredLayer, start.theatre, atlas, { urgent: true });
 const scene = createScene({ map, origin, project, terrain, places: placeModels, hoverColor: cssVar('--map-hover') });
 const models = scene.temples;
 const addTemple = scene.addTemple;
@@ -281,7 +286,7 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
     },
     paint: { 'text-color': C.label, 'text-halo-color': C.halo, 'text-halo-width': 1.8 },
   });
-  placeModels.addRecord(featuredLayer, start.theatre, atlas);
+  theatreBuilt?.then(() => addPrepared(featuredLayer, start.theatre));
   // Посочен парк или маршрут; сградите се очертават в 3D сцената (highlight.js).
   map.addSource('th-hover', { type: 'geojson', data: collection() });
   map.addLayer({ id: 'th-hover-fill', type: 'fill', source: 'th-hover', maxzoom: 15.5, filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': cssVar('--map-hover'), 'fill-opacity': 0.16 } }, 'models-3d');
@@ -424,18 +429,13 @@ function dismissIntro() {
 }
 
 let templeBatch = 0;
-async function buildTemples(visible, batch) {
-  let started = performance.now();
-  for (const temple of visible) {
-    if (performance.now() - started > 12) {
-      syncModels();
-      await yieldToBrowser();
-      if (batch !== templeBatch) return;
-      started = performance.now();
-    }
-    addTemple(temple);
-  }
-  if (batch === templeBatch) syncModels();
+function addTemples(visible) {
+  const batch = ++templeBatch, center = map.getCenter().toArray();
+  const queue = visible.filter((temple) => temple.building && !models.has(temple.id)).map((temple) => {
+    const order = metres(center, temple.building.centroid);
+    return { order, ready: scene.prepareTemple(temple, { order }), add: () => addTemple(temple) };
+  });
+  return enterScene(queue, () => batch === templeBatch);
 }
 
 function updateTemples() {
@@ -443,11 +443,7 @@ function updateTemples() {
   const all = [...temples.values()];
   const visible = all.filter(templeVisible);
   const footprints = all.filter((t) => t.building && (featuredTemples.has(t.id) || templeVisible(t)));
-  const batch = ++templeBatch;
-  if (phone) {
-    if (state.selected >= 0) addTemple(temples.get(state.selected));
-    buildTemples(visible, batch).catch(console.warn);
-  } else visible.forEach(addTemple);
+  addTemples(visible).catch(console.warn);
   map.getSource('temple-points').setData(collection(visible.map((t) =>
     point(t.building?.centroid ?? [t.lon, t.lat], { i: t.id, name: t.name, faith: t.faith }, t.id))));
   map.getSource('temple-footprints').setData(collection(footprints.map((t) => ({
@@ -524,6 +520,44 @@ async function loadLandmarksWithRetry(retry = true) {
   }
 }
 
+/** Обещания за задачите по реда, в който стават готови: бавна отливка не задържа построените след нея. */
+function asReady(items) {
+  const slots = items.map(() => {
+    let fill;
+    return { turn: new Promise((resolve) => { fill = resolve; }), fill };
+  });
+  let next = 0;
+  for (const item of items) Promise.resolve(item.ready).then(() => slots[next++].fill(item));
+  return slots.map(({ turn }) => turn);
+}
+
+/** Подготвя шейдърите на модела, докато още е скрит, за да не спре картата в кадъра, в който се появи. */
+async function warmUp(model) {
+  model.visible = false;
+  await scene.prewarm(model).catch((error) => console.warn('Подготовка на шейдърите:', error));
+}
+async function showModel(model) {
+  if (!model) return;
+  await warmUp(model);
+  syncModels();
+}
+/**
+ * Моделите от queue ({ order, ready, add }) влизат в сцената един по един, щом се построят, най-близкият пръв.
+ * Докато картата се движи, чакат. wanted() спира опашката, ако вече не е нужна.
+ */
+async function enterScene(queue, wanted = () => true) {
+  for (const turn of asReady(queue.sort((a, b) => a.order - b.order))) {
+    const { add } = await turn;
+    await waitForLandmarkTurn();
+    if (!wanted()) return;
+    const model = add();
+    if (!model) continue;
+    await warmUp(model);
+    await waitForLandmarkTurn();
+    syncModels();
+  }
+}
+
 const loadLandmarkModels = once(async () => {
   const ids = new Set([...ALWAYS_LAYERS, ...[...ALWAYS_KEYS].map((key) => key.split(':')[0])]);
   const layers = [...ids].map((id) => themes.byId[id]).filter(Boolean);
@@ -532,78 +566,49 @@ const loadLandmarkModels = once(async () => {
   await waitForLandmarkTurn();
 
   const center = map.getCenter().toArray();
-  const queue = [];
+  const records = [];
   const refs = new Set();
   for (const l of layers) {
-    if (!l.data) continue;
-    for (const f of l.data.features) {
+    for (const f of l.data?.features ?? []) {
       if (f.geometry.type !== 'Point') continue;
-      const key = `${l.id}:${f.id}`;
       // Останалите записи от слоя (например другите разкопки) се строят, когато слоят се включи.
-      if (!ALWAYS_LAYERS.has(l.id) && !ALWAYS_KEYS.has(key)) continue;
+      if (!ALWAYS_LAYERS.has(l.id) && !ALWAYS_KEYS.has(`${l.id}:${f.id}`)) continue;
       const { ref, footprint, marker } = TH.placeOf(atlas, l, f);
       if (ref != null) refs.add(ref);
-      queue.push({
-        distance: metres(center, footprint?.at ?? marker ?? f.geometry.coordinates),
-        ready: landmarks.prepareLandmark(l, f, atlas),
-        build: () => placeModels.addRecord(l, f, atlas),
-        prepareBounds: () => placeModels.boundsOf(key),
-      });
+      records.push({ l, f, order: metres(center, footprint?.at ?? marker ?? f.geometry.coordinates) });
     }
   }
+  const queue = [];
   for (const [key, ref] of Object.entries(atlas.refs)) {
     const id = Number(key.slice(2));
     if (!key.startsWith('t:') || !refs.has(ref) || !temples.has(id)) continue;
     alwaysTemples.add(id);
     const temple = temples.get(id);
-    if (temple.building) queue.push({ distance: metres(center, temple.building.centroid), build: () => {
-      if (models.has(id)) return;
-      addTemple(temple);
-      const model = models.get(id);
-      model.visible = false;
-      return model;
-    } });
+    if (!temple.building) continue;
+    templeOnSite.set(ref, temple);
+    const order = metres(center, temple.building.centroid);
+    queue.push({ order, ready: scene.prepareTemple(temple, { order }), add: () => addTemple(temple) });
   }
-  queue.sort((a, b) => a.distance - b.distance);
+  for (const { l, f, order } of records) {
+    queue.push({ order, ready: placeModels.prepare(l, f, atlas, { order }), add: () => placeModels.addRecord(l, f, atlas) });
+  }
   await scene.prewarm().catch((error) => console.warn('Подготовка на шейдърите:', error));
-  for (const { ready, build, prepareBounds } of queue) {
-    await ready;
-    await waitForLandmarkTurn();
-    const started = performance.now();
-    const model = build();
-    if (model) {
-      if (performance.now() - started >= 8) await waitForLandmarkTurn();
-      // Загряваме шейдърите, докато моделът още е скрит, преди да влезе в кадър.
-      await scene.prewarm(model).catch((error) => console.warn('Подготовка на шейдърите:', error));
-      await waitForLandmarkTurn();
-      prepareBounds?.();
-      syncModels();
-    }
-  }
+  await enterScene(queue);
   syncModels();
   const failed = results.find((result) => result.status === 'rejected');
   if (failed) throw failed.reason;
   performance.mark('landmarks-ready'); // scripts/dev/flight.py мери след това
 });
 
-/** Паметниците от слоя се моделират в отделна нишка и влизат в сцената един по един, най-близкият пръв. */
-async function addPreparedModels(l) {
+/** Подробните модели от слоя; останалите вече са добавени (placeModels.addLayer). */
+function addPreparedModels(l) {
   const center = map.getCenter().toArray();
-  const queue = l.data.features.filter((f) => f.geometry.type === 'Point')
-    .sort((a, b) => metres(center, a.geometry.coordinates) - metres(center, b.geometry.coordinates))
-    .map((f) => ({ f, ready: landmarks.prepareLandmark(l, f, atlas) })).filter(({ ready }) => ready);
-  for (const { f, ready } of queue) {
-    await ready;
-    await waitForLandmarkTurn();
-    await addPrepared(l, f);
-  }
+  return enterScene(l.data.features.filter((f) => f.geometry.type === 'Point').map((f) => {
+    const order = metres(center, f.geometry.coordinates);
+    return { order, ready: placeModels.prepare(l, f, atlas, { order }), add: () => placeModels.addRecord(l, f, atlas) };
+  }).filter(({ ready }) => ready));
 }
-
-async function addPrepared(l, f) {
-  const model = placeModels.addRecord(l, f, atlas);
-  if (model) await scene.prewarm(model).catch((error) => console.warn('Подготовка на шейдърите:', error));
-  syncModels();
-}
+const addPrepared = (l, f) => showModel(placeModels.addRecord(l, f, atlas));
 
 // Кое се вижда, решават visibility.js и scene.js; тук се събира състоянието на страницата.
 function syncModels() {
@@ -684,7 +689,7 @@ async function toggleTheme(l, navigate = true) {
       if (!l.input.checked) return;
       TH.addThemeLayer(map, l, { atlas, beforeId: map.getLayer('context') ? 'context' : 'temple-hit', labelColor: C.label, halo: C.halo });
       placeModels.addLayer(l, atlas);
-      if (landmarks && atlas) addPreparedModels(l);
+      if (atlas) addPreparedModels(l).catch(console.warn);
       themes.on.add(l.id);
       if (navigate) showArea(l.group);
     }, l.message);
@@ -934,6 +939,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ---------- избор и детайли ---------- */
+/** Обещанието или undefined, ако не е изпълнено за толкова милисекунди: картата не чака модел до безкрай. */
+const within = (ms, promise) => Promise.race([promise, new Promise((resolve) => { setTimeout(resolve, ms); })]);
 const modelLift = (height) => height >= 30 ? height / 3 : 0;
 async function prepareModel(model) {
   if (!model?.visible) return;
@@ -969,14 +976,19 @@ async function select(id) {
   transport?.hidePopup();
   if (state.selected >= 0) mark(state.selected, 'selected', false);
   state.selected = id;
+  // Избраният храм минава пръв. Картончето не го чака: височината му идва с модела.
+  const built = scene.prepareTemple(t, { urgent: true });
+  const describe = () => templeCard(t, wiki[t.id], models.get(id)?.userData.height);
+  built?.then(() => {
+    showModel(addTemple(t));
+    if (request === selection) fillFacts($('#d-facts'), describe().facts);
+  });
   dismissIntro();
   updateTemples();
   mark(id, 'selected', true);
 
   const b = t.building;
-  const model = models.get(id);
-  const height = model?.userData.height;
-  const card = templeCard(t, wiki[t.id], height);
+  const card = describe();
   const tag = $('#d-faith');
   tag.replaceChildren(legendIcon(t.faith, C.faith[t.faith]), document.createTextNode(card.kind));
   tag.className = `tag tag--${t.faith}`;
@@ -1000,9 +1012,12 @@ async function select(id) {
   $('#detail').scrollTop = 0;
 
   if (b) {
+    // Камерата се цели по височината на модела.
+    const [view] = await Promise.all([OWN_VIEW.has(id) && within(4000, viewOf(templeJob(t))), within(4000, built)]);
+    const model = models.get(id), height = model?.userData.height;
     await prepareModel(model);
     if (request !== selection) return;
-    flight.to(templeCamera(b, height, map.getBearing(), templeViews[id]),
+    flight.to(templeCamera(b, height, map.getBearing(), view || undefined),
       { padding: detailPadding($('#detail')), lift: modelLift(height) });
   }
   markCurrent(`t:${id}`);
@@ -1054,8 +1069,9 @@ async function openPoi(l, record, clickAt) {
   TH.registerThemeIcons(map, l);
   placeModels.addRecord(l, f, atlas);
   syncModels();
-  // Избраният паметник минава пръв и се появява, щом е готов; камерата не го чака.
-  landmarks?.prepareLandmark(l, f, atlas, { urgent: true })?.then(() => addPrepared(l, f));
+  // Избраният обект минава пръв и се появява, щом е готов.
+  const built = placeModels.prepare(l, f, atlas, { urgent: true });
+  built?.then(() => addPrepared(l, f));
   const p = f.properties;
   const place = TH.siteOf(l, f);
   const underground = TH.isUnderground(l, f);
@@ -1122,14 +1138,18 @@ async function openPoi(l, record, clickAt) {
   document.body.classList.add('has-detail');
   $('#poi').scrollTop = 0;
 
-  await prepareModel(placeModels.modelOf(key));
+  // Камерата се цели по височината на сградата, затова я чака. Паметник не чака: отливката е около секунда.
+  const [own] = await Promise.all([within(4000, placeModels.viewOf(l, f, atlas)), footprint && within(4000, built)]);
+  // На място с храм записът няма свой модел: стои този на храма.
+  const model = placeModels.modelOf(key) ?? models.get(templeOnSite.get(TH.footprintRef(atlas, l, f))?.id);
+  await prepareModel(model);
   if (request !== selection) return;
   const padding = detailPadding($('#poi'));
-  const view = place?.model === 'national-theatre' ? THEATRE_VIEW : l.view ?? landmarks?.landmarkView(l, f, atlas);
+  const view = own ?? l.view ?? landmarks?.landmarkView(l, f, atlas);
   const camera = poiCamera({ geometry: f.geometry, footprint, at, view, line: !!p.line, route, zoom: map.getZoom(), bearing: map.getBearing() });
   const { padding: margin, ...frame } = camera.options ?? {};
   flight.to(camera.fly ?? { bounds: camera.fit, margin, ...frame },
-    { padding, lift: modelLift(placeModels.boundsOf(key)?.max.z) });
+    { padding, lift: modelLift(placeModels.boundsOf(model)?.max.z) });
 }
 
 function openPark(f, photos, clickAt, at) {

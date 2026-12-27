@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { lathe, localPlan, outline, Parts, spread } from './kit.js';
 import { arcBand, archPoints } from './nevsky-domes.js';
 import { ceramics } from './synod-ceramics.js';

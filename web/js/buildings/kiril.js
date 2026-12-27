@@ -1,6 +1,6 @@
 // Паметник на св. св. Кирил и Методий пред Народната библиотека (Владимир Гиновски, 1975). Гледа към
 // бул. „Васил Левски“, по оста на входа на библиотеката. Височините са приблизителни, по снимки.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 import { lettering, side } from './clay/ornament.js';

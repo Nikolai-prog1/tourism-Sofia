@@ -1,6 +1,6 @@
 // Паметник „На българския летец“ в градинката до Университета (Георги Коцев, 1941), дар от студентството.
 // Гледа на юг към бул. „Цар Освободител“. Размерите са приблизителни, по снимки.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 import { lettering, side } from './clay/ornament.js';

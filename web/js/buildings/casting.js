@@ -6,7 +6,7 @@
 //   export function build() { ... body.add(bronze.mesh('figure')); }
 //
 // Без нишка (в Node при тестовете или при грешка в нея) формата се смята на място.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { phone } from '../phone.js';
 
 // На телефон стъпката на мрежата е по-едра: около 2,5 пъти по-малко триъгълници.

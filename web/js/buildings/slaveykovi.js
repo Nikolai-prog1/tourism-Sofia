@@ -1,6 +1,6 @@
 // Петко и Пенчо Славейкови на пейката на пл. „Славейков“ (Георги Чапкънов, 1998). Фигурите са в естествен
 // ръст; сянката им е излята от месинг и лежи в паважа. Размерите на пейката са по снимки.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 

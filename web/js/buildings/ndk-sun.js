@@ -1,7 +1,7 @@
 // „Слънце“ на Георги Чапкънов. Диаметър около 7 м, класове 2,60 и 1,80 м.
 // Размери от ndk.bg/bg/istoria, силует и профил по въздушен кадър 0:06.
 // Всички координати са в рамката на фасадата: u, отстъп, височина.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 
 const TAU = Math.PI * 2;
 const LONG = 2.6;

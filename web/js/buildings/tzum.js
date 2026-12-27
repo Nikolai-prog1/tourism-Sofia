@@ -4,7 +4,7 @@
 // Височините са измерени по две снимки към Ларгото с възстановена камера, калибрирани по
 // прозорците на долепения Министерски съвет: гранит до 9,2 м, среден корниз на 22,5 м и стреха на
 // 31,1 м, в една линия с неговите. По преценка са котите към двора и към Банския площад.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, band, bays, inscription, outline, spread, window } from './kit.js';
 
 const AXIS = -12.7;

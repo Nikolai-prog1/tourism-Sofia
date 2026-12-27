@@ -1,5 +1,5 @@
 // Покриви по въздушната снимка и разрез А–А от заданието на Софияплан.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { band, lathe } from './kit.js';
 import { aperture, glazed, roundel } from './mineral-bath-facades.js';
 

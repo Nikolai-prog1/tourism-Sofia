@@ -7,7 +7,7 @@
 // междинен корниз на 20,4 м и главен корниз на 28,7 м. Източната фасада е по снимка от двора.
 // По преценка са източният калкан, стъпалата и съдържанието на витрините.
 // Общите части за Ларгото са в largo-parts.js, а своите на хотела – в balkan-parts.js.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, localPlan, spread } from './kit.js';
 import { ashlar, contour, dentils, downpipe, glaze, pierced, quad, slope, sweep, trim } from './facade-parts.js';
 import { DECK, EAVE, FLOORS, ORDER, BASE, arcade, awning, bay, casino, entrance, royal, shops, wide } from './balkan-parts.js';

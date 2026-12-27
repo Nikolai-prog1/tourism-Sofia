@@ -1,6 +1,6 @@
 // Паметник на Незнайния воин до южната стена на „Света София“ (Никола Николов и Любомир Димитров, 1981) с
 // лъва на Андрей Николов. Посоката и мястото на лъва са по спътникова снимка, размерите са по снимки.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, lathe } from './kit.js';
 import { casting } from './casting.js';
 import { lettering } from './clay/ornament.js';

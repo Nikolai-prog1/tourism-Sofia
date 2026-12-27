@@ -1,7 +1,7 @@
 // Докторският паметник (1882–1884): пресечена пирамида от грубо одялани блокове с имената на загиналите
 // медици, увенчана със саркофаг. Височина 10 м, лице на запад (регистър на паметниците на София); посоката и
 // площадката 9,5 × 9,5 м са от OSM. Деленето по височина е по снимки.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, lathe } from './kit.js';
 import { casting } from './casting.js';
 import { lettering, side } from './clay/ornament.js';

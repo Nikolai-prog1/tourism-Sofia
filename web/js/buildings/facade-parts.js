@@ -4,7 +4,7 @@
 // kit.js държи събирането по материали и рамката на стената; тук е това, което се повтаря в
 // подробните сгради след него. Отворът е описание { u, z, w, h, top, rise }: u е средата по
 // стената, z е долният ръб, h е цялата височина, top е 'flat', 'arch' или 'seg' (с дъга rise).
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { lathe, spread } from './kit.js';
 
 const tau = Math.PI * 2;

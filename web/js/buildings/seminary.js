@@ -1,7 +1,7 @@
 // Софийска духовна семинария „Св. Йоан Рилски“ (арх. Йордан Миланов, 1903) с църквата
 // „Св. Иван Рилски“. Главният корпус гледа на север (+Y в собствената ос) с централния
 // ризалит, стълбището и извития фронтон; църквата с камбанарията е в западния край.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { band, bays, building, outline, spread, window } from './kit.js';
 
 const AXIS = 4.3;

@@ -6,7 +6,7 @@
 // три снимки от Commons с общо решена камера (грешка около 5 px при ширина 1000 px).
 // Крилата обграждат двор с ниска банкова зала под стъклен покрив (ортофото).
 // Портикът, балконът, статуите и часовникът са в bnb-parts.js.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, inscription, spread } from './kit.js';
 import { ashlar, glaze, pierced, slab, slope, string, sweep, trim, tricolor } from './facade-parts.js';
 import { crest, wallFlag } from './facade-ornament.js';

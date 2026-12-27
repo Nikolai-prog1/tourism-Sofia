@@ -1,6 +1,6 @@
 // Паметник на Цар Освободител (Арналдо Дзоки, 1907). Планът на постамента 9,1 × 7 м и посоката са от OSM,
 // балюстрадата е по спътникова снимка. Височините са по снимка отстрани: около 14 м до фуражката на царя.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, lathe } from './kit.js';
 import { casting } from './casting.js';
 import { lettering, side } from './clay/ornament.js';

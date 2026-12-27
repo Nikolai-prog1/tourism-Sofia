@@ -7,7 +7,7 @@
 // е на около 14,2 м, над него гладък attic от около 1,4 м. Страничните фасади са по аналогия, без снимки.
 import { band, bays, building, inscription, lathe, outline, window } from './kit.js';
 import { stroke } from '../theatre-sculpture.js';
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 
 const AXIS = -101.8;
 export const view = { bearing: 102, pitch: 60, maxZoom: 18.7 };

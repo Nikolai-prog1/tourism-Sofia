@@ -8,7 +8,7 @@
 // от въздушна снимка и ортофото. „Дондуков“ е с 2–3 м по-ниско от „Врабча“; тук и двете са на
 // нулата, затова етажите на задната фасада са малко сбити.
 // Колонадата, фризът и маските са в opera-parts.js.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, inscription, spread } from './kit.js';
 import { ashlar, downpipe, glaze, pierced, quad, sill, slope, sweep, trim } from './facade-parts.js';
 import { halfIonic, modillion, portico, redDoor } from './opera-parts.js';

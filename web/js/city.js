@@ -114,6 +114,7 @@ export function showCityLayer(map, look) {
 }
 
 export function cityMinzoom(map) {
+  if (map.style === null) return undefined; // загубен графичен контекст: MapLibre още няма стил
   const id = ['context', LOOK].find((name) => map.getLayer?.(name) && map.getLayoutProperty(name, 'visibility') !== 'none');
   return id && map.getLayer(id).minzoom;
 }

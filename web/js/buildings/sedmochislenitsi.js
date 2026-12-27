@@ -1,6 +1,6 @@
 // „Св. Седмочисленици“: ос от кадастралния контур, +x към олтара, +z нагоре.
 // Метрите са от представителната точка в кадастралния атлас.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts, band, lathe, localPlan, outline, spread } from './kit.js';
 import { arcBand, archPoints, cross, ring, turn } from './nevsky-domes.js';
 import { metresFrom } from '../frame.js';

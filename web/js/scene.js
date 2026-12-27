@@ -3,7 +3,8 @@
 //
 //   const scene = createScene({ map, origin, project, terrain, places });
 //   map.addLayer(scene.layer);
-//   scene.addTemple(храм) / scene.addScan(id, модел) / scene.hasScan(id)
+//   scene.prepareTemple(храм, { order, urgent }) → обещание, че моделът му е построен (model-builder.js)
+//   scene.addTemple(храм) → построеният модел, влязъл в сцената / scene.addScan(id, модел) / scene.hasScan(id)
 //   scene.temples (id → модел) / scene.scans (групата на сканиранията)
 //   scene.sync({ show, zoom, refs, themesOn, route, selected, featured, templeOn, scans })
 //   scene.pick(точка, обеми) → { keys, ref } на посочената сграда, 'blocked' зад друга сграда или null
@@ -16,14 +17,15 @@
 import * as THREE from 'three';
 import { createCity } from './city/layer.js';
 import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js';
-import { ringsAround } from './frame.js';
 import { createHighlight } from './highlight.js';
+import { addLights, refreshEnvironment } from './lights.js';
 import { createLod } from './lod.js';
+import { requestModel, takeModel } from './model-builder.js';
+import { templeJob } from './model-recipes.js';
 import { phone } from './phone.js';
 import { nearest, obstacles, screenRay, shell } from './pick.js';
 import { addTerrainFoundation, PLACES_ZOOM } from './places.js';
 import { createSun } from './sun.js';
-import { addLights, buildTemple, refreshEnvironment } from './temple.js';
 import { visibleModels } from './visibility.js';
 
 export function createScene({ map, origin, project, terrain, places, hoverColor }) {
@@ -170,14 +172,18 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     await new Promise(requestAnimationFrame);
   }
 
-  /** Моделът на храм в кадастъра, веднъж. */
+  /** null, ако няма какво да се чака: храмът е без контур или моделът му вече е в сцената. */
+  const prepareTemple = (t, options) => (t.building && !temples.has(t.id) ? requestModel(templeJob(t), options) : null);
+
+  /** Моделът на храм в кадастъра, веднъж и когато вече е построен. */
   function addTemple(t) {
-    if (!t.building || temples.has(t.id)) return;
-    const model = buildTemple(ringsAround([t.building.rings[0]], t.building.centroid, project)[0], t);
+    const model = t.building && !temples.has(t.id) && takeModel(templeJob(t));
+    if (!model) return null;
     model.position.set(...project(t.building.centroid), 0);
     addTerrainFoundation(model, { at: t.building.centroid, rings: t.building.rings }, project);
     temples.set(t.id, model);
     templeGroup.add(model);
+    return model;
   }
 
   function addScan(id, model) {
@@ -252,5 +258,5 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     map.triggerRepaint();
   }
 
-  return { layer, city, pick, highlight, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
+  return { layer, city, pick, highlight, temples, scans: scanGroup, prepareTemple, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
 }

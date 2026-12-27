@@ -18,6 +18,7 @@ const read = (path) => JSON.parse(readFileSync(new URL(path, web), 'utf8'));
 const THREE = await import('three');
 const { detailed } = await import(new URL('js/buildings/registry.js', web));
 const { Parts } = await import(new URL('js/buildings/kit.js', web));
+const { packModel } = await import(new URL('js/model-pack.js', web));
 const { buildNationalTheatre } = await import(new URL('js/theatre.js', web));
 const { createSites } = await import(new URL('js/sites.js', web));
 const { metresFrom } = await import(new URL('js/frame.js', web));
@@ -52,6 +53,12 @@ function shareOnFootprint(model, ring) {
     }
   });
   return on / all;
+}
+
+/** Моделът се строи в отделна нишка: частите му трябва да могат да се пренесат, а слети да са по-малко. */
+function assertPortable(model, meshes) {
+  const { parts } = packModel(model, { merge: true }).packed;
+  assert.ok(parts.length > 0 && parts.length <= meshes, `${parts.length} от ${meshes} части`);
 }
 
 test('индексите запазват лицата и нормалите при завъртане и огледално разполагане', () => {
@@ -97,6 +104,7 @@ test('Народният театър е на своя контур, с вали
   const box = new THREE.Box3().setFromObject(model, true);
   assert.ok(box.min.z >= -0.001 && box.max.z > 30 && box.max.z < 45);
   assert.ok(shareOnFootprint(model, footprint.rings[0].map(metresFrom(footprint.at))) > MIN_ON_FOOTPRINT);
+  assertPortable(model, meshes);
 });
 
 test('Света София заема едно и също място по центроида на храма и по началото на атласа', async () => {
@@ -325,6 +333,8 @@ for (const [key, load] of Object.entries(detailed)) {
     assert.ok(meshes > 0 && meshes <= MAX_MESHES, `${meshes} меша`);
     const box = new THREE.Box3().setFromObject(model);
     assert.ok(box.max.z > (key === 'pametnici:3' ? 1.3 : 2), `височина ${box.max.z}`); // Славейкови са на пейка
+
+    assertPortable(model, meshes);
 
     // Моделът трябва да стои върху контура си: при сбъркана ос или място части от него излизат.
     if (!footprint.rings) return;

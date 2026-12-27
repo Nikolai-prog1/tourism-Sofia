@@ -1,7 +1,7 @@
 // Паметникът на Евлоги и Христо Георгиеви (Кирил Шиваров, 1934): двамата седят от двете страни на
 // централния вход на Софийския университет. Записът е в средата между тях. Постаментите стоят на
 // издатините от кадастралния контур на Ректората; височината им е по модела на сградата (university.js).
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { Parts } from './kit.js';
 import { casting } from './casting.js';
 import { lettering } from './clay/ornament.js';
