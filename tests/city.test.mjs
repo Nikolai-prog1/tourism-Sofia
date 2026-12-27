@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { buildBase, buildDetails, plan } from '../web/js/city/build.js';
-import { decode, encode, FORMAT, KINDS, OPEN, PARTY, STREET, TEMPLES, treeLook, UNITS } from '../web/js/city/format.js';
+import { decode, encode, FORMAT, KINDS, LAWN, OPEN, PARTY, STAND, STREET, TEMPLES, treeLook, UNITS } from '../web/js/city/format.js';
 import { insideRing } from '../web/js/city/inside.js';
 import { grow, outline } from '../web/js/city/outline.js';
 import { KIND, STEP } from '../web/js/city/pen.js';
@@ -74,6 +74,11 @@ test('плочката се чете, както е записана', () => {
   assert.deepEqual(out.ring.map(([x, y]) => [x + UNITS / 2, y + UNITS / 2]), ring);
   for (const name of ['walls', 'blind', 'h', 'floors', 'kind', 'seed', 'model']) assert.deepEqual(out[name], building[name], name);
   assert.equal(out.cell, 0);
+  assert.equal(out.shapes, undefined);
+  const shapes = [{ type: LAWN, params: [1, 0, 0, 0], points: [[-50, 20], [300, 16400], [7, 7]] }];
+  const [ground, next] = decode(encode([{ ...building, kind: 'stadium', shapes }, building]).buffer, UNITS).buildings;
+  assert.deepEqual(ground.shapes.map((s) => ({ ...s, points: s.points.map(([x, y]) => [x + UNITS / 2, y + UNITS / 2]) })), shapes);
+  assert.deepEqual([next.ring, next.walls, next.blind], [out.ring, out.walls, out.blind]);
   assert.deepEqual(grown.map(({ kind, hue, cell }) => [kind, hue, cell]), [[2, 3, 10], [1, 0, 5]]);
   near(grown[0].height, 8.8);
   near(grown[1].height, 16);
@@ -160,6 +165,48 @@ function painted(mesh, kind) {
   return out;
 }
 const tall = (seed, blind, kind = 'block') => ({ ring: box(16, 12), walls: [STREET, PARTY, OPEN, OPEN], blind: [0, blind, 0, 0], h: 24, floors: 8, kind, seed, model: 0 });
+
+test('стадионите са терен с трибуни върху истинските си места, а не сгради с прозорци', () => {
+  const { stadiums } = JSON.parse(readFileSync(new URL('../scripts/stadiums.json', import.meta.url), 'utf8'));
+  assert.ok(stadiums.length >= 30, `${stadiums.length} стадиона`);
+  const n = 2 ** models.zoom, tiles = new Map();
+  for (const { name, at: [lon, lat], shapes, h } of stadiums) {
+    const x = (lon + 180) / 360 * n, y = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n;
+    const key = `${models.zoom}/${Math.floor(x)}/${Math.floor(y)}`;
+    assert.ok(keys.includes(key), `${name}: няма плочка ${key}`);
+    if (!tiles.has(key)) tiles.set(key, read(key, SIZE));
+    const centre = [(x % 1 - 0.5) * SIZE, (0.5 - y % 1) * SIZE];
+    const own = tiles.get(key).buildings.filter((b) => b.kind === 'stadium' && insideRing(...centre, b.ring));
+    assert.equal(own.length, 1, `${name}: един стадион на мястото си`);
+    assert.deepEqual(own[0].shapes.map(({ type, points }) => [type, points.length]), shapes.map(({ type, points }) => [type, points.length]), name);
+    assert.ok(shapes.some(({ type }) => type === LAWN) && shapes.some(({ type }) => type === STAND), `${name}: трева и трибуна`);
+    // В тревата няма друга сграда, нито дърво.
+    const lawn = own[0].shapes.find(({ type }) => type === LAWN), grass = lawn.params[0] ? lawn.points.slice(0, -3) : lawn.points;
+    assert.ok(!tiles.get(key).trees.some((tree) => insideRing(tree.x, tree.y, grass)), `${name}: дърво на терена`);
+    assert.ok(!tiles.get(key).buildings.some((b) => b !== own[0] && insideRing(...b.ring[0], grass)), `${name}: сграда на терена`);
+
+    const mesh = buildBase(own), kinds = new Set();
+    let top = 0;
+    for (let i = 0; i < mesh.position.length; i += 4) { kinds.add(mesh.extra[i]); top = Math.max(top, mesh.position[i + 2] * STEP); }
+    assert.ok(kinds.has(KIND.seats), `${name}: без седалки`);
+    assert.ok(top >= h && top < 42, `${name}: ${top} м`);
+    assert.ok(mesh.index.length / 3 < 3000, `${name}: ${mesh.index.length / 3} триъгълника`);
+    assert.equal(buildDetails(own).index.length, 0);
+  }
+});
+
+test('плочка с празна четвърт не спира нишката', async (t) => {
+  const bytes = encode([{ ring: [[100, 100], [900, 100], [900, 800], [100, 800]], walls: [0, 0, 0, 0], blind: [0, 0, 0, 0], h: 6, floors: 2, kind: 'house', seed: 7, model: 0 }]);
+  const old = [globalThis.self, globalThis.fetch], answers = [];
+  t.after(() => { [globalThis.self, globalThis.fetch] = old; });
+  globalThis.self = { postMessage: (message) => answers.push(message) };
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => bytes.buffer });
+  await import('../web/js/city/city-worker.js');
+  await globalThis.self.onmessage({ data: { id: 1, key: 'a', url: 'a', size: SIZE, offset: [0, 0] } });
+  await globalThis.self.onmessage({ data: { id: 2, key: 'a', cell: 15 } });
+  assert.deepEqual(answers.map(({ error }) => error), [undefined, undefined]);
+  assert.deepEqual(answers[0].result.cells.map(Boolean), [true, false, false, false]);
+});
 
 test('стенопис има само върху част от големите голи калкани и е над покрива на съседа', () => {
   const seeds = Array.from({ length: 60 }, (_, i) => 1 + 977 * i);

@@ -15,6 +15,7 @@ import { BANDS, KIND, Pen, SHOP, YARD } from './pen.js';
 import { lengthOf } from './props.js';
 import { addHuts } from './rooftop.js';
 import { area, skeleton } from './skeleton.js';
+import { addStadium } from './stadium.js';
 import { addTemple } from './temple.js';
 import { addLeaves, addTree } from './trees.js';
 
@@ -173,6 +174,7 @@ export function plan(b, centre) {
 }
 
 function raise(pen, b, centre) {
+  if (b.shapes) { pen.core = true; addStadium(pen, b); return; }
   const { d, roof } = plan(b, centre);
   pen.core = d.core;
   if (roof) {
@@ -213,5 +215,5 @@ function build(buildings, { from = 0, count = buildings.length, offset = [0, 0],
 
 export const buildBase = (buildings, options = {}) => build(buildings, options, raise, addTree);
 export const buildDetails = (buildings, options = {}) => build(buildings, options, (pen, b, centre) => {
-  if (b.kind !== 'annex') addDetails(pen, b, plan(b, centre));
+  if (b.kind !== 'annex' && !b.shapes) addDetails(pen, b, plan(b, centre));
 }, addLeaves);

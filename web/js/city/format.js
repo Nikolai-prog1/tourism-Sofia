@@ -16,14 +16,22 @@
 //   model   номерът на записа в атласа, чийто 3D модел стои на това място, или 0
 //   cell    (само от decode) квадратът от 225 м, в който е сградата; cell >> 2 е четвъртта на плочката
 //
+// Стадионът (kind 'stadium') е и със shapes: [{ type, params, points }], с точки като тези на контура, а h е
+// най-високата му трибуна. Прави ги scripts/build_stadiums.mjs, а stadium.js ги строи:
+//   LAWN   тревата: контур; params [1], ако последните три точки са ъгли на терена (дългата страна е първа)
+//   BAND   плоска ивица (писта, настилка) от двойки точки [вътре, вън]; params [цвят, брой коридори]
+//   STAND  трибуна от двойки [при терена, отзад]; params [цвят, височина, от каква височина, козирка] в 0,2 м
+//   LIGHT  мачти с прожектори; params [височина в метри]
+//
 // Дървото при encode е [x, y, look] с x и y от 0 до 4095; при decode е { x, y, height, kind, hue, cell }.
 //
 // Записът е поток от байтове: числата са varint, а координатите са разлики от предишната точка.
-export const FORMAT = 2;
+export const FORMAT = 3;
 export const UNITS = 16384;
 export const TEMPLES = ['church', 'mosque', 'synagogue'];
-export const KINDS = ['panel', 'urban', 'block', 'house', 'office', 'civic', 'industrial', 'annex', 'neutral', ...TEMPLES];
+export const KINDS = ['panel', 'urban', 'block', 'house', 'office', 'civic', 'industrial', 'annex', 'neutral', ...TEMPLES, 'stadium'];
 export const STREET = 0, OPEN = 1, PARTY = 2, COURT = 3;
+export const LAWN = 0, BAND = 1, STAND = 2, LIGHT = 3;
 export const ROUND = 0, OVAL = 1, CONIFER = 2, BLOSSOM = 3;
 
 const LOWEST = 4, RISE = 0.8; // м: височината на дървото е на стъпки
@@ -51,7 +59,7 @@ export function encode(buildings, trees = []) {
   };
   varint(buildings.length);
   let x = 0, y = 0;
-  for (const { ring, walls, blind, h, floors, kind, seed, model } of buildings) {
+  for (const { ring, walls, blind, h, floors, kind, seed, model, shapes } of buildings) {
     out.push(KINDS.indexOf(kind) | (model ? 0x10 : 0));
     varint(Math.round(h * 10));
     out.push(Math.min(255, floors), seed & 255, seed >> 8);
@@ -64,6 +72,19 @@ export function encode(buildings, trees = []) {
       x = px; y = py;
     }
     x = startX; y = startY;
+    if (kind === 'stadium') {
+      varint(shapes.length);
+      for (const { type, params, points } of shapes) {
+        out.push(type, ...[0, 1, 2, 3].map((i) => params[i] ?? 0));
+        varint(points.length);
+        for (const [px, py] of points) {
+          varint(zigzag(px - x));
+          varint(zigzag(py - y));
+          x = px; y = py;
+        }
+      }
+      x = startX; y = startY;
+    }
     for (let i = 0; i < walls.length; i += 4) {
       out.push(walls[i] | (walls[i + 1] ?? 0) << 2 | (walls[i + 2] ?? 0) << 4 | (walls[i + 3] ?? 0) << 6);
     }
@@ -104,10 +125,23 @@ export function decode(buffer, size) {
       ring[i] = [x * step - half, y * step - half];
     }
     x = startX; y = startY;
+    const kind = KINDS[flags & 15], shapes = kind === 'stadium' ? new Array(varint()) : undefined;
+    if (shapes) {
+      for (let k = 0; k < shapes.length; k++) {
+        const type = data[at++], params = [...data.subarray(at, at += 4)];
+        const points = Array.from({ length: varint() }, () => {
+          x += unzigzag(varint());
+          y += unzigzag(varint());
+          return [x * step - half, y * step - half];
+        });
+        shapes[k] = { type, params, points };
+      }
+      x = startX; y = startY;
+    }
     for (let i = 0; i < n; i++) walls[i] = data[at + (i >> 2)] >> 2 * (i & 3) & 3;
     at += Math.ceil(n / 4);
     for (let i = 0; i < n; i++) if (walls[i] === PARTY) blind[i] = data[at++] / 2;
-    buildings[b] = { ring, walls, blind, h, floors, kind: KINDS[flags & 15], seed, model, cell: cellOf(startX, startY) };
+    buildings[b] = { ring, walls, blind, h, floors, kind, seed, model, cell: cellOf(startX, startY), ...(shapes && { shapes }) };
   }
   const trees = new Array(varint());
   x = 0; y = 0;

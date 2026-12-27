@@ -2,6 +2,7 @@
 //
 //   node scripts/build_city_models.mjs
 //
+// Стадионите от scripts/stadiums.json (scripts/build_stadiums.mjs) заместват кадастралните си трибуни.
 // Пусни го след scripts/build_city.py и scripts/build_procedural.py. Дърветата са от scripts/trees.json
 // (scripts/build_trees.mjs), а храмовете от scripts/temples.json (scripts/build_temples.mjs). Чете процедурните данни
 // (web/data/city/procedural/, вж. FORMAT.md там) и записва web/data/city/models-<хеш>/15/x/y.bin и
@@ -78,14 +79,34 @@ function joinHoles(rings, walls, blind, height) {
   return outer;
 }
 
-function tileOf(key, source, { underground, parts, temples, trees }) {
+function tileOf(key, source, { underground, parts, temples, trees, stadiums }) {
   const [zoom, tileX, tileY] = key.split('/').map(Number);
   const n = 2 ** zoom;
   const mercatorY = (lat) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
-  const stats = { all: 0, underground: 0, small: 0, rough: 0, corners: 0, temples: 0 };
+  const stats = { all: 0, stadiums: 0, underground: 0, small: 0, rough: 0, corners: 0, temples: 0 };
   const buildings = [];
+  /** Точка в градуси към единици на плочката. */
+  const place = (lon, lat) => [Math.round(((lon + 180) / 360 * n - tileX) * UNITS), Math.round((tileY + 1 - mercatorY(lat) * n) * UNITS)];
+  const grounds = [];
+  for (const s of stadiums) {
+    const [lon, lat] = s.at, k = 111320 * Math.cos(lat * Math.PI / 180);
+    const cells = (points) => points.map(([x, y]) => place(lon + x / k, lat + y / 111320));
+    const ring = cells(s.ring), [x, y] = place(lon, lat);
+    grounds.push(ring);
+    if (x < 0 || y < 0 || x >= UNITS || y >= UNITS) continue;
+    // Първата точка казва в кой квадрат на плочката е сградата, затова е от вътрешните.
+    const first = ring.reduce((best, p, i) => (Math.hypot(p[0] - UNITS / 2, p[1] - UNITS / 2) < Math.hypot(ring[best][0] - UNITS / 2, ring[best][1] - UNITS / 2) ? i : best), 0);
+    buildings.push({
+      ring: [...ring.slice(first), ...ring.slice(0, first)], walls: ring.map(() => OPEN), blind: ring.map(() => 0), h: s.h, floors: 1, kind: 'stadium',
+      seed: seedOf(null, lon, lat), model: s.model ?? 0, shapes: s.shapes.map((shape) => ({ ...shape, points: cells(shape.points) })),
+    });
+    stats.stadiums++;
+  }
+  const replaced = new Set(stadiums.flatMap((s) => s.replaces));
+  const planted = treesOf(trees).filter(([x, y]) => !grounds.some((ring) => insideRing(4 * x + 2, 4 * y + 2, ring)));
   for (const b of source.buildings) {
     stats.all++;
+    if (replaced.has(b.id?.replace(/#.*$/, ''))) continue;
     if (underground.has(b.id?.replace(/#.*$/, ''))) { stats.underground++; continue; }
     const [lon, lat] = b.at;
     const metre = EARTH * Math.cos(lat * Math.PI / 180);
@@ -140,18 +161,18 @@ function tileOf(key, source, { underground, parts, temples, trees }) {
     });
   }
   buildings.sort(({ ring: [p] }, { ring: [q] }) => order(...p) - order(...q) || p[0] - q[0] || p[1] - q[1]);
-  return { data: encode(buildings, treesOf(trees)), stats: { ...stats, kept: buildings.length, trees: trees ? trees.length * 3 / 16 | 0 : 0 } };
+  return { data: encode(buildings, planted), stats: { ...stats, kept: buildings.length, trees: planted.length } };
 }
 
 if (!isMainThread) {
   const { folder, keys } = workerData, trees = json(new URL('./trees.json', import.meta.url)).tiles;
-  const known = { underground: undergroundIds(), parts: modeledParts(), temples: json(new URL('./temples.json', import.meta.url)).buildings };
+  const known = { underground: undergroundIds(), parts: modeledParts(), temples: json(new URL('./temples.json', import.meta.url)).buildings, stadiums: json(new URL('./stadiums.json', import.meta.url)).stadiums };
   for (const key of keys) parentPort.postMessage({ key, ...tileOf(key, json(join(folder, `${key}.json`)), { ...known, trees: trees[key] }) });
 } else {
   const source = json(join(CITY, 'procedural/manifest.json'));
   const folder = join(CITY, 'procedural', source.directory);
   const threads = Math.max(1, Math.min(6, availableParallelism() - 2));
-  const files = new Map(), total = { all: 0, trees: 0, temples: 0, kept: 0, underground: 0, small: 0, rough: 0, corners: 0 };
+  const files = new Map(), total = { all: 0, stadiums: 0, trees: 0, temples: 0, kept: 0, underground: 0, small: 0, rough: 0, corners: 0 };
   await Promise.all(Array.from({ length: threads }, (_, t) => new Promise((resolve, reject) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: { folder, keys: source.tiles.filter((_, i) => i % threads === t) } });
     worker.on('message', ({ key, data, stats }) => {
@@ -180,5 +201,5 @@ if (!isMainThread) {
   for (const name of readdirSync(CITY)) if (/^models-[0-9a-f]{12}$/.test(name) && name !== directory) rmSync(join(CITY, name), { recursive: true });
   const bytes = keys.reduce((sum, key) => sum + files.get(key).length, 0);
   console.log(`${directory}: ${keys.length} плочки, ${(bytes / 1e6).toFixed(1)} MB (най-голямата ${(Math.max(...keys.map((k) => files.get(k).length)) / 1000).toFixed(0)} KB)`);
-  console.log(`Дървета: ${total.trees}; храмове: ${total.temples}; сгради: ${total.kept} от ${total.all}; подземни: ${total.underground}; под ${MIN_AREA} м²: ${total.small}; без изглаждане: ${total.rough}; ъгли средно: ${(total.corners / total.kept).toFixed(1)}`);
+  console.log(`Дървета: ${total.trees}; храмове: ${total.temples}; стадиони: ${total.stadiums}; сгради: ${total.kept} от ${total.all}; подземни: ${total.underground}; под ${MIN_AREA} м²: ${total.small}; без изглаждане: ${total.rough}; ъгли средно: ${(total.corners / total.kept).toFixed(1)}`);
 }
