@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { insideRing } from '../geom.js?v=4eeb4dbc';
-import { metresFrom, ringsAround } from '../frame.js?v=4eeb4dbc';
-import { Parts, band, lathe, outline, spread } from './kit.js?v=4eeb4dbc';
+import { insideRing } from '../geom.js?v=fc7b3e0c';
+import { metresFrom, ringsAround } from '../frame.js?v=fc7b3e0c';
+import { Parts, band, lathe, outline, spread } from './kit.js?v=fc7b3e0c';
 
 // Източната фасада е към Халите, а главният вход е от запад, през двора.
 // Мерките са в метри от началото на кадастралния атлас (контур 7).

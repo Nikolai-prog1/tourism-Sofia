@@ -2,9 +2,9 @@
 // централния вход на Софийския университет. Записът е в средата между тях. Постаментите стоят на
 // издатините от кадастралния контур на Ректората; височината им е по модела на сградата (university.js).
 import * as THREE from 'three';
-import { Parts } from './kit.js?v=4eeb4dbc';
-import { casting } from './casting.js?v=4eeb4dbc';
-import { lettering } from './clay/ornament.js?v=4eeb4dbc';
+import { Parts } from './kit.js?v=fc7b3e0c';
+import { casting } from './casting.js?v=fc7b3e0c';
+import { lettering } from './clay/ornament.js?v=fc7b3e0c';
 
 const FACE = 275.7; // по оста на входа
 const TOP = 2.26;
@@ -22,7 +22,7 @@ const palette = {
   joint: { color: '#7c7266', roughness: 0.95 },
 };
 
-const bronze = casting(new URL('./clay/evlogi.js?v=4eeb4dbc', import.meta.url));
+const bronze = casting(new URL('./clay/evlogi.js?v=fc7b3e0c', import.meta.url));
 export const { prepare } = bronze;
 
 export function build() {

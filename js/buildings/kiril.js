@@ -1,9 +1,9 @@
 // Паметник на св. св. Кирил и Методий пред Народната библиотека (Владимир Гиновски, 1975). Гледа към
 // бул. „Васил Левски“, по оста на входа на библиотеката. Височините са приблизителни, по снимки.
 import * as THREE from 'three';
-import { Parts } from './kit.js?v=4eeb4dbc';
-import { casting } from './casting.js?v=4eeb4dbc';
-import { lettering, side } from './clay/ornament.js?v=4eeb4dbc';
+import { Parts } from './kit.js?v=fc7b3e0c';
+import { casting } from './casting.js?v=fc7b3e0c';
+import { lettering, side } from './clay/ornament.js?v=fc7b3e0c';
 
 const FACE = 281;
 const BASE = 0.3, TOP = BASE + 1.12;
@@ -17,7 +17,7 @@ const palette = {
   bronze: { color: '#35352c', roughness: 0.6, metalness: 0.28 },
 };
 
-const bronze = casting(new URL('./clay/kiril.js?v=4eeb4dbc', import.meta.url));
+const bronze = casting(new URL('./clay/kiril.js?v=fc7b3e0c', import.meta.url));
 export const { prepare } = bronze;
 
 export function build() {

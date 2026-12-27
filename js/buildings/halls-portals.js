@@ -7,13 +7,13 @@
 // кулата с часовника, над задния има каменна табла с годината 1909.
 // Страничните портали (север и юг, 07 и 09 от object-photos) имат две колони с акантови капители, по
 // врата и прозорец отстрани, двоен прозорец под стъпаловидна арка и арковиден фронтон.
-import { inscription, lathe } from './kit.js?v=4eeb4dbc';
-import { stroke } from '../theatre-sculpture.js?v=4eeb4dbc';
-import { dome } from './nevsky-domes.js?v=4eeb4dbc';
+import { inscription, lathe } from './kit.js?v=fc7b3e0c';
+import { stroke } from '../theatre-sculpture.js?v=fc7b3e0c';
+import { dome } from './nevsky-domes.js?v=fc7b3e0c';
 import {
   DEEP, FRIEZE, GLASS, arc, archPts, ringPts, block, radial, rosette, arcature, modillions,
   courses, muntins, shaft, capitalGeom, knobGeom, petal, ball, disc,
-} from './halls-facade.js?v=4eeb4dbc';
+} from './halls-facade.js?v=fc7b3e0c';
 
 const PIER = 0.4; // стълбовете излизат пред стената: 32,9 срещу 32,5 м в кадастъра
 const SIDES = [-1, 1];

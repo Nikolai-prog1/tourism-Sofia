@@ -1,8 +1,8 @@
 // Пластика за подробните сгради: държавният герб, вази, фенери, знамена на стена, ключови
 // камъни. Всяка фигура е една геометрия, която се ползва многократно (f.shape / P.at).
 import * as THREE from 'three';
-import { lathe } from './kit.js?v=4eeb4dbc';
-import { fuse, tube } from './facade-parts.js?v=4eeb4dbc';
+import { lathe } from './kit.js?v=fc7b3e0c';
+import { fuse, tube } from './facade-parts.js?v=fc7b3e0c';
 
 const tau = Math.PI * 2;
 const cube = new THREE.BoxGeometry(1, 1, 1);

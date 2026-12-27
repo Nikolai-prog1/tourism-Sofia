@@ -1,6 +1,6 @@
 // Релеф от Mapterhorn и височина за собствените three.js модели.
-import { DEM_TILE_SIZE } from './terrain-smooth.js?v=4eeb4dbc';
-import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js?v=4eeb4dbc';
+import { DEM_TILE_SIZE } from './terrain-smooth.js?v=fc7b3e0c';
+import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js?v=fc7b3e0c';
 
 const SOURCE = 'mapterhorn-dem';
 const DEM_PROTOCOL = 'sofia-ground';
@@ -13,7 +13,7 @@ export const REGION = [[22.6, 42.02], [23.85, 42.98]];
 // MapLibre рисува релефа по плочки с едно ниво по-едри от изобразените (deltaZoom 1).
 // При това ниво взема най-подробната заредена плочка (12), а без нея най-близката заредена по-едра.
 // Така котата е от същите данни, от които е нарисувана земята под близките модели.
-const SAMPLE_ZOOM = DEM_MAX_ZOOM + 1;
+export const SAMPLE_ZOOM = DEM_MAX_ZOOM + 1;
 // Докато картата се движи, плочките идват на поредици: цокълът и копията се преизчисляват най-много
 // 4 пъти в секунда. Самите модели следват земята веднага (followGround).
 const MOVING_REFRESH_MS = 250;
@@ -27,7 +27,7 @@ function createTerrainRequests() {
   const pending = new Map();
   if (typeof Worker === 'function' && typeof globalThis.OffscreenCanvas?.prototype.transferToImageBitmap === 'function') {
     try {
-      worker = new Worker(new URL('./terrain-worker.js?v=4eeb4dbc', import.meta.url), { type: 'module' });
+      worker = new Worker(new URL('./terrain-worker.js?v=fc7b3e0c', import.meta.url), { type: 'module' });
     } catch (error) {
       console.warn('Релефът се обработва в основната нишка:', error);
     }
@@ -117,6 +117,7 @@ export function createTerrain(map, origin, scale) {
   const instanceState = new WeakMap();
   const elevations = new Map();
   let revision = 0;
+  let arrivals = 0;
   let changed = false;
   let arrived = false;
   let refreshedAt = -Infinity;
@@ -125,7 +126,10 @@ export function createTerrain(map, origin, scale) {
 
   map.on('sourcedata', (event) => {
     // MapLibre подава всяка заредена плочка в event.tile; 'content' е смяна на целия източник.
-    if (event.sourceId === SOURCE && (event.tile || event.sourceDataType === 'content')) changed = arrived = true;
+    if (event.sourceId === SOURCE && (event.tile || event.sourceDataType === 'content')) {
+      changed = arrived = true;
+      arrivals++;
+    }
   });
 
   function refresh(now) {
@@ -323,6 +327,9 @@ export function createTerrain(map, origin, scale) {
     groundAt: (center) => terrainRequest('groundAt', [center]),
     /** Височината на релефа в метри на сцената в точка (x, y) или null, докато плочката не е заредена. */
     heightAt,
+    /** Същата височина от плочките, заредени в този момент; arrivals расте с всяка нова. */
+    heightNow: (x, y) => (map.getTerrain() ? measure(x, y) : 0),
+    get arrivals() { return arrivals; },
     /** Връща true, ако в този кадър някой модел може да се е преместил. */
     align(temples, places, scans) {
       const now = performance.now();

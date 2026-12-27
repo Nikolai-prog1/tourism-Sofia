@@ -2,9 +2,9 @@
 // отдясно на композицията (+X), с перо в ръка; Методий държи кодекс. Местата на ръцете, краищата на
 // наметалата и диплите са измерени по снимка отпред, гърбът е по снимка отзад.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { SIDES, foot, grip, hand, head, mantle, shoe } from './people.js?v=4eeb4dbc';
-import { ribbon } from './ornament.js?v=4eeb4dbc';
-import { BRONZE, Cast, Clay, along, ball, block, both, chain, curve, ellipsoid, limb, loft, patch, placed, pose, relief, smooth } from './sculpt.js?v=4eeb4dbc';
+import { SIDES, foot, grip, hand, head, mantle, shoe } from './people.js?v=fc7b3e0c';
+import { ribbon } from './ornament.js?v=fc7b3e0c';
+import { BRONZE, Cast, Clay, along, ball, block, both, chain, curve, ellipsoid, limb, loft, patch, placed, pose, relief, smooth } from './sculpt.js?v=fc7b3e0c';
 
 const { lerp } = THREE.MathUtils;
 const SCALE = 1.8;

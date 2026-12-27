@@ -8,21 +8,23 @@
 //   scene.sync({ show, zoom, refs, themesOn, route, selected, featured, templeOn, scans })
 //   scene.pick(точка, обеми) → { keys, ref } на посочената сграда, 'blocked' зад друга сграда или null
 //   scene.highlight({ key, ref }, обеми) / scene.highlight(null)
+//   scene.city                 // обикновените сгради в градския изглед (city/layer.js)
 //
 // Обемите са за записи, които нямат видим модел: [{ key, ref, footprint: { at, rings, height } }].
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
-import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=4eeb4dbc';
-import { ringsAround } from './frame.js?v=4eeb4dbc';
-import { createHighlight } from './highlight.js?v=4eeb4dbc';
-import { createLod } from './lod.js?v=4eeb4dbc';
-import { phone } from './phone.js?v=4eeb4dbc';
-import { nearest, obstacles, screenRay, shell } from './pick.js?v=4eeb4dbc';
-import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=4eeb4dbc';
-import { createSun } from './sun.js?v=4eeb4dbc';
-import { addLights, buildTemple, refreshEnvironment } from './temple.js?v=4eeb4dbc';
-import { visibleModels } from './visibility.js?v=4eeb4dbc';
+import { createCity } from './city/layer.js?v=fc7b3e0c';
+import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=fc7b3e0c';
+import { ringsAround } from './frame.js?v=fc7b3e0c';
+import { createHighlight } from './highlight.js?v=fc7b3e0c';
+import { createLod } from './lod.js?v=fc7b3e0c';
+import { phone } from './phone.js?v=fc7b3e0c';
+import { nearest, obstacles, screenRay, shell } from './pick.js?v=fc7b3e0c';
+import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=fc7b3e0c';
+import { createSun } from './sun.js?v=fc7b3e0c';
+import { addLights, buildTemple, refreshEnvironment } from './temple.js?v=fc7b3e0c';
+import { visibleModels } from './visibility.js?v=fc7b3e0c';
 
 export function createScene({ map, origin, project, terrain, places, hoverColor }) {
   const mScale = origin.meterInMercatorCoordinateUnits();
@@ -37,6 +39,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   const shells = new Map();
   let plain = null; // обикновените сгради в изгледа; събират се при първото посочване
   const highlighter = createHighlight(hoverColor);
+  const city = createCity({
+    map, origin, terrain, phone,
+    compile: async (object) => { await layer.lightsReady; return compile(object); },
+    still: Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+  });
   const lod = phone ? createLod({ onReady: () => map.triggerRepaint(), prepare: compile }) : null;
   let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
@@ -55,7 +62,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       this.scene = new THREE.Scene();
       this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
       this.renderer.autoClear = false;
-      this.scene.add(...modelGroups);
+      this.scene.add(...modelGroups, city.group);
       this.lightsReady = addLights(this.scene, this.renderer, (sun) => {
         this.sun = createSun(this.scene, this.renderer, sun, { quality: phone ? 'low' : 'high' });
       });
@@ -70,15 +77,21 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       this.camera.projectionMatrix = m.multiply(l);
       const moved = terrain.align(templeGroup, places.group, scanGroup);
       const appeared = lod?.update(this.camera.projectionMatrix, map.getCanvas().clientWidth, map.isMoving());
+      const c = map.getCenter(), zoom = map.getZoom(), canvas = map.getCanvas();
+      const metresPerPixel = 40075016.7 * Math.cos(c.lat * Math.PI / 180) / (512 * 2 ** zoom);
+      const { built, shaded } = city.update({
+        matrix: this.camera.projectionMatrix, width: canvas.clientWidth, metresPerPixel, shades: this.sun?.reaches,
+      });
+      if (built) plain = null;
       if (this.sun) {
-        if (moved || appeared) this.sun.refresh();
-        const c = map.getCenter(), zoom = map.getZoom(), canvas = map.getCanvas();
+        if (moved || appeared || shaded) this.sun.refresh();
         const [x, y] = project([c.lng, c.lat]);
         ground = terrain.heightAt(Math.round(x / 10) * 10, Math.round(y / 10) * 10, true) ?? ground;
-        this.sun.update({
-          center: [x, y], ground, zoom, width: canvas.clientWidth, height: canvas.clientHeight,
-          metresPerPixel: 40075016.7 * Math.cos(c.lat * Math.PI / 180) / (512 * 2 ** zoom),
+        const waits = this.sun.update({
+          center: [x, y], ground, heightAt: terrain.heightNow, stamp: terrain.arrivals, zoom, width: canvas.clientWidth, height: canvas.clientHeight,
+          metresPerPixel,
         });
+        if (waits) map.triggerRepaint();
       }
       this.renderer.resetState();
       this.renderer.render(this.scene, this.camera);
@@ -94,9 +107,12 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   // MapLibre 5 изключва custom слоевете от запазения стил. Вземаме реда
   // в capture фазата, преди обработчикът на MapLibre да унищожи стила.
   let restoring = false;
+  const compiling = new Set(); // чакащите шейдърите си: при загубен контекст three.js спира да ги следи
   map.getCanvas().addEventListener('webglcontextlost', () => {
     if (restoring || !layer.renderer) return;
     restoring = true;
+    for (const done of compiling) done();
+    city.reset();
     // Откачаме старите GPU буфери преди three.js да получи нов контекст.
     // Данните остават на CPU и се качват отново при първото рисуване.
     layer.scene.traverse(object => {
@@ -108,7 +124,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     layer.scene.environment?.dispose();
     layer.scene.environment = null;
     // При възстановяване MapLibre създава нов painter със стандартните
-    // размери. Запазваме настройките от tunePhoneMap без нови слушатели.
+    // размери. Запазваме настройките от tuneMap без нови слушатели.
     const tileSize = map.painter?.renderToTexture?.pool?._tileSize;
     const meshSize = map.terrain?.meshSize;
     const order = map.getLayersOrder();
@@ -119,8 +135,8 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
         if (!map.getLayer(id)) map.addLayer(implementation, before);
       }
       restoring = false;
+      if (meshSize && map.terrain) map.terrain.meshSize = meshSize;
       if (phone) {
-        if (meshSize && map.terrain) map.terrain.meshSize = meshSize;
         const pool = map.painter?.renderToTexture?.pool;
         if (tileSize && pool && !pool._objects.length) pool._tileSize = tileSize;
       }
@@ -135,7 +151,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   function compile(object) {
     if (restoring || layer.renderer.getContext().isContextLost()) return;
     layer.renderer.resetState();
-    return layer.renderer.compileAsync(object, layer.camera, layer.scene);
+    return new Promise((resolve) => {
+      const done = () => { compiling.delete(done); resolve(); };
+      compiling.add(done);
+      layer.renderer.compileAsync(object, layer.camera, layer.scene).then(done);
+    });
   }
 
   async function prewarm(objects = [templeGroup, places.group]) {
@@ -197,6 +217,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     const next = JSON.stringify([ids, locations]);
     if (cityFilter !== next) {
       omitModeledBuildings(map, ids, locations);
+      city.omit(ids);
       if (map.getLayer('context')) cityFilter = next;
     }
   }
@@ -217,7 +238,8 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     const { clientWidth: width, clientHeight: height } = map.getCanvas();
     const ray = screenRay(layer.camera.projectionMatrix, point, { width, height });
     const hit = nearest(ray, [...targets, ...shellTargets(records)]);
-    plain ??= obstacles(plainBuildings(map), project, (x, y) => terrain.heightAt(x, y, true));
+    const heightAt = (x, y) => terrain.heightAt(x, y, true);
+    plain ??= city.group.visible ? obstacles(city.plain(), (at) => at, heightAt) : obstacles(plainBuildings(map), project, heightAt);
     const front = nearest(ray, plain(ray));
     return front && (!hit || front.distance < hit.distance) ? 'blocked' : hit;
   }
@@ -230,5 +252,5 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     map.triggerRepaint();
   }
 
-  return { layer, pick, highlight, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
+  return { layer, city, pick, highlight, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
 }

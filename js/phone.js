@@ -1,8 +1,8 @@
-// Олекотяване на картата за телефон и таблет. На компютър нищо от това не се прилага.
+// Олекотяване на картата. Земята се рисува по-пестеливо навсякъде, останалото е само за телефон и таблет.
 //
 //   phone                       // основният показалец е пръст или браузърът е мобилен
 //   phoneView()                 // настройки за new maplibregl.Map
-//   tunePhoneMap(map)           // след като релефът и слоевете са добавени
+//   tuneMap(map)                // след като релефът и слоевете са добавени
 //   await rest()                // rest = restAfterTouch(платното): пръстът не е на екрана
 //
 // Другите разлики за телефон: lod.js (по-прости модели отдалеч), sun.js (сенките се рисуват само
@@ -93,14 +93,15 @@ function watchSpeed(map) {
   });
 }
 
-export function tunePhoneMap(map) {
+export function tuneMap(map) {
   // Релефът е от данни през 14 м. Мрежа 64 × 64 на плочка ги покрива от мащаб 16 нагоре, а отдалеч
   // разликата е под пиксел; стандартната 128 × 128 е четири пъти повече триъгълници.
   if (map.terrain) map.terrain.meshSize = 64;
+  keepDrapedTogether(map);
+  if (!phone) return;
   // Текстура за земята 1536 вместо 2048 пиксела на плочка: почти наполовина по-малко видеопамет.
   const pool = map.painter?.renderToTexture?.pool;
   if (pool && !pool._objects.length) pool._tileSize = Math.round(pool._tileSize * 0.75);
-  keepDrapedTogether(map);
   watchSpeed(map);
 }
 

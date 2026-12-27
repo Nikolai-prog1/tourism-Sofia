@@ -1,9 +1,9 @@
 // Общи части за сградите на Ларгото (хотел „Балкан“ и Министерският съвет): гранитна рустика
 // с клинчати арки, корниз с модилиони и аркатура, прозорци с пластика, балкони и букви.
 import * as THREE from 'three';
-import { lathe, spread } from './kit.js?v=4eeb4dbc';
-import { fuse, glaze, sweep, trim, tube } from './facade-parts.js?v=4eeb4dbc';
-import { relief } from './facade-ornament.js?v=4eeb4dbc';
+import { lathe, spread } from './kit.js?v=fc7b3e0c';
+import { fuse, glaze, sweep, trim, tube } from './facade-parts.js?v=fc7b3e0c';
+import { relief } from './facade-ornament.js?v=fc7b3e0c';
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const ball = new THREE.SphereGeometry(1, 6, 4);

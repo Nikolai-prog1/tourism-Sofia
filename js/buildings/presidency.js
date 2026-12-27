@@ -6,9 +6,9 @@
 // затова цокълът там е по-нисък от истинския. По преценка са котите към двора.
 // Колонадата на портика към Ларгото още не е моделирана.
 import * as THREE from 'three';
-import { Parts, band, bays, inscription, localPlan, outline, spread, window } from './kit.js?v=4eeb4dbc';
-import { arcBand, archPoints } from './nevsky-domes.js?v=4eeb4dbc';
-import { flag, masonry, pane } from './party-house-parts.js?v=4eeb4dbc';
+import { Parts, band, bays, inscription, localPlan, outline, spread, window } from './kit.js?v=fc7b3e0c';
+import { arcBand, archPoints } from './nevsky-domes.js?v=fc7b3e0c';
+import { flag, masonry, pane } from './party-house-parts.js?v=fc7b3e0c';
 
 const AXIS = -12.8;
 const BASE = 8.2;

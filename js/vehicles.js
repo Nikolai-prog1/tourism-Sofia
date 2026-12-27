@@ -1,12 +1,65 @@
 import * as THREE from 'three';
-import { phone } from './phone.js?v=4eeb4dbc';
-import { pointAt, toGeo } from './vehicle-motion.js?v=4eeb4dbc';
-import { destinationBoards, vehicleGeometry } from './vehicle-models.js?v=4eeb4dbc';
+import { phone } from './phone.js?v=fc7b3e0c';
+import { groundShade } from './sun.js?v=fc7b3e0c';
+import { pointAt, toGeo } from './vehicle-motion.js?v=fc7b3e0c';
+import { destinationBoards, vehicleGeometry } from './vehicle-models.js?v=fc7b3e0c';
+
+// Дължина и ширина на частите в метри и височината им, за сянката.
+const BODY = { front: [7.83, 2.4], middle: [8.15, 2.4], rear: [7.83, 2.4], joint: [1.04, 2.12] }, BUS = [12, 2.55], ROOF = 3.15;
+const SHADOWS = 2048, FAN = [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5];
+
+/**
+ * Сенките на колите върху платното: шестоъгълникът, който хвърля всяка кутия. Не са в картата на сенките
+ * (sun.js), защото заради тях тя би трябвало да се рисува с целия град във всеки кадър.
+ */
+function roadShadows(scene) {
+  const geometry = new THREE.BufferGeometry();
+  const at = new THREE.BufferAttribute(new Float32Array(SHADOWS * 18), 3).setUsage(THREE.DynamicDrawUsage);
+  const strength = new THREE.BufferAttribute(new Float32Array(SHADOWS * 6), 1).setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('position', at);
+  geometry.setAttribute('strength', strength);
+  geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(SHADOWS * 18).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
+  geometry.setIndex(Array.from({ length: SHADOWS * 12 }, (_, i) => 6 * Math.floor(i / 12) + FAN[i % 12]));
+  const mesh = new THREE.Mesh(geometry, groundShade({ cast: true }));
+  Object.assign(mesh, { name: 'gtfs-shadows', count: 0, frustumCulled: false, receiveShadow: true, renderOrder: -1, visible: false });
+  mesh.userData.noShadow = true;
+  scene.add(mesh);
+  const sun = new THREE.Vector3(-0.72, -0.26, 0.64), ray = new THREE.Vector3(), point = new THREE.Vector3(), inverse = new THREE.Matrix4();
+  return {
+    mesh,
+    begin() {
+      mesh.count = 0;
+      const light = scene.children.find((o) => o.isDirectionalLight && o.castShadow);
+      if (light) sun.subVectors(light.position, light.target.position);
+    },
+    add(kind, matrix, opacity) {
+      if (mesh.count >= SHADOWS) return;
+      const [l, w] = BODY[kind] ?? BUS;
+      ray.copy(sun).transformDirection(inverse.copy(matrix).invert());
+      const x = -ray.x / ray.z * ROOF, y = -ray.y / ray.z * ROOF; // с толкова е изместена сянката на покрива
+      const a = x < 0 ? -l / 2 : l / 2, b = y < 0 ? -w / 2 : w / 2, first = 6 * mesh.count++;
+      [[-a, -b], [a, -b], [a + x, y - b], [a + x, y + b], [x - a, y + b], [-a, b]].forEach(([u, v], i) => {
+        point.set(u, v, 0).applyMatrix4(matrix).toArray(at.array, 3 * (first + i));
+        strength.array[first + i] = opacity;
+      });
+    },
+    end() {
+      mesh.visible = mesh.count > 0;
+      geometry.setDrawRange(0, 12 * mesh.count);
+      for (const attribute of [at, strength]) {
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(0, 6 * mesh.count * attribute.itemSize);
+        attribute.needsUpdate = mesh.visible;
+      }
+    },
+  };
+}
 
 export function createVehicles(map, scene, project, terrain) {
   const meshes = new Map();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
   const matrix = new THREE.Matrix4(), local = new THREE.Matrix4(), board = new THREE.Matrix4();
+  const shadows = roadShadows(scene);
   let boards, source, opacity;
   // Преливане чрез разреждане на пикселите. Останалите коли остават плътни
   // и не зависят от реда на рисуване на прозрачните обекти в сцената.
@@ -28,7 +81,7 @@ export function createVehicles(map, scene, project, terrain) {
     mesh.name = 'gtfs-' + kind;
     mesh.count = 0;
     mesh.frustumCulled = false;
-    mesh.castShadow = mesh.receiveShadow = !phone && kind !== 'boards';
+    mesh.receiveShadow = !phone && kind !== 'boards';
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     meshes.set(kind, mesh);
     scene.add(mesh);
@@ -58,6 +111,7 @@ export function createVehicles(map, scene, project, terrain) {
     if (mesh.count >= mesh.instanceMatrix.count) return;
     mesh.geometry.attributes.visibilityFactor.setX(mesh.count, opacity);
     mesh.setMatrixAt(mesh.count++, matrix);
+    shadows.add(kind, matrix, opacity);
     if (!line) return;
     if (!boards) {
       boards = destinationBoards();
@@ -76,6 +130,7 @@ export function createVehicles(map, scene, project, terrain) {
 
   function draw(features) {
     for (const mesh of meshes.values()) mesh.count = 0;
+    shadows.begin();
     if (map.getZoom() >= 15.5) for (const { properties, geometry, pose } of features) {
       const { mode, bearing, line, id } = properties;
       opacity = pose?.opacity ?? 1;
@@ -106,6 +161,7 @@ export function createVehicles(map, scene, project, terrain) {
       }
     }
     if (boards) boards.mesh.geometry.attributes.cell.needsUpdate = true;
+    shadows.end();
   }
 
   // Обновяваме матриците преди избора на обекти и рисуването на сенките.

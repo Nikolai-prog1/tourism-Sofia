@@ -1,10 +1,34 @@
-// Кадастърът се зарежда на векторни плочки от КАИС, по видимия обхват на картата.
-import { insideRing } from './geom.js?v=4eeb4dbc';
-import { tr } from './i18n.js?v=4eeb4dbc';
-import { cityShade } from './city-shade.js?v=4eeb4dbc';
-import { addCityLook, FACADE_SCALE, ROOF } from './city-look.js?v=4eeb4dbc';
+// Кадастърът: атласът с контурите на записите и обикновените сгради в сиво, на векторни плочки от КАИС.
+// Градският изглед (city/layer.js) ги строи в 3D сцената; тогава слоят 'context' е скрит и плочките му
+// не се теглят. Тук се пази и изборът между двата вида.
+//
+//   addCityLayer(map, atlas)            // веднъж; после showCityLayer(map, 'grey' | 'look' | null)
+//   cityMinzoom(map)                    // от кой мащаб се виждат сградите, в който и да е вид; undefined, ако са скрити
+import { insideRing } from './geom.js?v=fc7b3e0c';
+import { tr } from './i18n.js?v=fc7b3e0c';
+import { cityShade } from './city-shade.js?v=fc7b3e0c';
 
+const CHOICE = 'sofia-city-look';
+const LOOK = 'city-look';
 const partPointsByMap = new WeakMap();
+
+/** Градският изглед е включен, докато потребителят не го изключи; изборът остава в браузъра. */
+export function cityLookChosen() {
+  try {
+    return globalThis.localStorage?.getItem(CHOICE) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function chooseCityLook(on) {
+  try {
+    if (on) globalThis.localStorage?.removeItem(CHOICE);
+    else globalThis.localStorage?.setItem(CHOICE, 'off');
+  } catch {
+    // Без достъп до хранилището изборът важи до затваряне на страницата.
+  }
+}
 
 export function modeledPartPoints(map, ids) {
   const points = partPointsByMap.get(map);
@@ -57,19 +81,19 @@ export function addCityLayer(map, atlas) {
     }
     return { data };
   });
+  const attribution = '<a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">' + tr('Сгради © КАИС / АГКК') + '</a>';
   map.addSource('kais-buildings', {
     type: 'vector',
     tiles: ['kais-tile://buildings/{z}/{x}/{y}'],
     minzoom: atlas.minzoom,
     maxzoom: atlas.maxzoom,
     bounds: atlas.bounds,
-    attribution: '<a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">' + tr('Сгради © КАИС / АГКК') + '</a>',
+    attribution,
   });
   map.addLayer({
-    id: 'context', metadata: { facadePixelsPerMetre: FACADE_SCALE }, type: 'fill-extrusion', source: 'kais-buildings', 'source-layer': 'buildings',
+    id: 'context', type: 'fill-extrusion', source: 'kais-buildings', 'source-layer': 'buildings',
     minzoom: atlas.minzoom,
     // Плътни обеми в един цвят. Улиците и надписите от подложката не прозират през тях.
-    // Градският изглед (city-look.js) слага върху тях шарка с прозорци и отделен слой с покривите.
     paint: {
       'fill-extrusion-height': ['get', 'h'],
       'fill-extrusion-color': '#EFEFEE',
@@ -77,8 +101,21 @@ export function addCityLayer(map, atlas) {
       'fill-extrusion-vertical-gradient': true,
     },
   });
-  addCityLook(map, atlas.minzoom);
   map.addLayer(cityShade(map, atlas.minzoom), 'models-3d');
+  // MapLibre показва източника само на видими слоеве, а градският изглед е извън тях: вместо него стои празен слой.
+  map.addSource(LOOK, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution });
+  map.addLayer({ id: LOOK, type: 'circle', source: LOOK, minzoom: atlas.minzoom, layout: { visibility: 'none' } }, 'context');
+}
+
+export function showCityLayer(map, look) {
+  if (!map.getLayer('context')) return;
+  map.setLayoutProperty('context', 'visibility', look === 'grey' ? 'visible' : 'none');
+  map.setLayoutProperty(LOOK, 'visibility', look === 'look' ? 'visible' : 'none');
+}
+
+export function cityMinzoom(map) {
+  const id = ['context', LOOK].find((name) => map.getLayer?.(name) && map.getLayoutProperty(name, 'visibility') !== 'none');
+  return id && map.getLayer(id).minzoom;
 }
 
 /** Видимите обикновени сгради от заредените плочки, без тези на записите: [{ rings, height }] в lon/lat. */
@@ -97,5 +134,5 @@ export function omitModeledBuildings(map, ids, locations = []) {
   const filters = [];
   if (ids.length) filters.push(['!', ['in', ['coalesce', ['get', 'model'], 0], ['literal', ids]]]);
   if (locations.length) filters.push(['!=', ['distance', { type: 'MultiPoint', coordinates: locations }], 0]);
-  for (const id of ['context', ROOF]) if (map.getLayer(id)) map.setFilter(id, filters.length ? ['all', ...filters] : null);
+  map.setFilter('context', filters.length ? ['all', ...filters] : null);
 }

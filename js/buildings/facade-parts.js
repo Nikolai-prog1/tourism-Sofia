@@ -5,7 +5,7 @@
 // подробните сгради след него. Отворът е описание { u, z, w, h, top, rise }: u е средата по
 // стената, z е долният ръб, h е цялата височина, top е 'flat', 'arch' или 'seg' (с дъга rise).
 import * as THREE from 'three';
-import { lathe, spread } from './kit.js?v=4eeb4dbc';
+import { lathe, spread } from './kit.js?v=fc7b3e0c';
 
 const tau = Math.PI * 2;
 const cube = new THREE.BoxGeometry(1, 1, 1);
