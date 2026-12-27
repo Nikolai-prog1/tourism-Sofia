@@ -7,6 +7,14 @@ import { destinationBoards, vehicleGeometry } from './vehicle-models.js';
 // Дължина и ширина на частите в метри и височината им, за сянката.
 const BODY = { front: [7.83, 2.4], middle: [8.15, 2.4], rear: [7.83, 2.4], joint: [1.04, 2.12] }, BUS = [12, 2.55], ROOF = 3.15;
 const SHADOWS = 2048, FAN = [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5];
+const MODELS_ZOOM = 15.5;
+
+/** Качва само първите count записа: местата са за целия автопарк, а в изгледа са десетина коли. */
+function upload(attribute, count) {
+  attribute.clearUpdateRanges();
+  attribute.addUpdateRange(0, count * attribute.itemSize);
+  attribute.needsUpdate = true;
+}
 
 /**
  * Сенките на колите върху платното: шестоъгълникът, който хвърля всяка кутия. Не са в картата на сенките
@@ -46,11 +54,7 @@ function roadShadows(scene) {
     end() {
       mesh.visible = mesh.count > 0;
       geometry.setDrawRange(0, 12 * mesh.count);
-      for (const attribute of [at, strength]) {
-        attribute.clearUpdateRanges();
-        attribute.addUpdateRange(0, 6 * mesh.count * attribute.itemSize);
-        attribute.needsUpdate = mesh.visible;
-      }
+      if (mesh.visible) for (const attribute of [at, strength]) upload(attribute, 6 * mesh.count);
     },
   };
 }
@@ -61,6 +65,7 @@ export function createVehicles(map, scene, project, terrain) {
   const matrix = new THREE.Matrix4(), local = new THREE.Matrix4(), board = new THREE.Matrix4();
   const shadows = roadShadows(scene);
   let boards, source, opacity;
+  let drawn, drawnClose; // последните нарисувани места и дали тогава колите са били с модел
   // Преливане чрез разреждане на пикселите. Останалите коли остават плътни
   // и не зависят от реда на рисуване на прозрачните обекти в сцената.
   function fade(material) {
@@ -129,9 +134,14 @@ export function createVehicles(map, scene, project, terrain) {
   }
 
   function draw(features) {
+    // Между две пресмятания на местата (transport.js) се движи само камерата: матриците вече са качени.
+    const close = map.getZoom() >= MODELS_ZOOM;
+    if (features === drawn && close === drawnClose) return;
+    drawn = features;
+    drawnClose = close;
     for (const mesh of meshes.values()) mesh.count = 0;
     shadows.begin();
-    if (map.getZoom() >= 15.5) for (const { properties, geometry, pose } of features) {
+    if (close) for (const { properties, geometry, pose } of features) {
       const { mode, bearing, line, id } = properties;
       opacity = pose?.opacity ?? 1;
       if (mode === 'metro') continue;
@@ -156,11 +166,11 @@ export function createVehicles(map, scene, project, terrain) {
     for (const mesh of meshes.values()) {
       mesh.visible = mesh.count > 0;
       if (mesh.visible) {
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.geometry.attributes.visibilityFactor.needsUpdate = true;
+        upload(mesh.instanceMatrix, mesh.count);
+        upload(mesh.geometry.attributes.visibilityFactor, mesh.count);
       }
     }
-    if (boards) boards.mesh.geometry.attributes.cell.needsUpdate = true;
+    if (boards?.mesh.visible) upload(boards.mesh.geometry.attributes.cell, boards.mesh.count);
     shadows.end();
   }
 

@@ -17,6 +17,7 @@ const timeLabel = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-
 const byLine = new Intl.Collator(lang, { numeric: true });
 const maxAge = 90;
 const liveInterval = 4000; // Интерполацията продължава между заявките към ЦГМ.
+const STEP = 30; // мс между две пресмятания на местата: за толкова колата минава под половин метър
 
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -256,9 +257,10 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
     });
   }
   let clock, stamp, frame, moving, models;
+  /** Местата на колите. Докато картата се движи, се смятат през кадър: тогава бърза камерата, а не колите. */
   function positions() {
     const tick = document.timeline.currentTime ?? performance.now();
-    if (tick === stamp) return frame;
+    if (stamp != null && tick - stamp < STEP) return frame;
     stamp = tick;
     const now = clock(tick / 1000), bounds = map.getBounds(), zoom = map.getZoom();
     frame = [];

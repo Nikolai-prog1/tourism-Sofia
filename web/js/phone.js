@@ -8,6 +8,8 @@
 // Другите разлики за телефон: lod.js (по-прости модели отдалеч), sun.js (сенките се рисуват само
 // при промяна) и редът за строене на моделите в main.js. Тестове: tests/phone.test.mjs.
 
+import { rememberLookups } from './map-memory.js';
+
 export const phone = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches || globalThis.navigator?.userAgentData?.mobile);
 
 // Над 2 физически пиксела на CSS пиксел разликата не се вижда, а работата расте с квадрата.
@@ -98,6 +100,7 @@ export function tuneMap(map) {
   // разликата е под пиксел; стандартната 128 × 128 е четири пъти повече триъгълници.
   if (map.terrain) map.terrain.meshSize = 64;
   keepDrapedTogether(map);
+  rememberLookups(map);
   if (!phone) return;
   // Текстура за земята 1536 вместо 2048 пиксела на плочка: почти наполовина по-малко видеопамет.
   const pool = map.painter?.renderToTexture?.pool;
