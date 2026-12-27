@@ -1,15 +1,24 @@
 // Обща геометрия: проекция lon/lat → метри и четене на CSS токени.
 
 /** Една и съща проекция и мерна единица за базовата карта и three.js сцената. */
-import { locale, tr } from './i18n.js?v=5ae1bfb5';
+import { locale, tr } from './i18n.js?v=fa3fde9d';
+
+export const ORIGIN = [23.3225, 42.6965]; // център на сцената (пл. „Св. Неделя“)
+
+// Меркаторът на MapLibre (MercatorCoordinate), действие по действие. Не идва от библиотеката, защото
+// моделите се строят и в нишка без нея (model-worker.js), а някои броят прозорци по дължината на
+// фасадата: при гранична дължина и последният знак на числото има значение.
+const EQUATOR = 2 * Math.PI * 6371008.8;
+const mercator = ([lon, lat]) => [(180 + lon) / 360,
+  (180 - (180 / Math.PI * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)))) / 360];
 
 export function makeProjector(originLon, originLat) {
-  const mercator = window.maplibregl.MercatorCoordinate;
-  const origin = mercator.fromLngLat([originLon, originLat]);
-  const unit = origin.meterInMercatorCoordinateUnits();
-  return ([lon, lat]) => {
-    const point = mercator.fromLngLat([lon, lat]);
-    return [(point.x - origin.x) / unit, (origin.y - point.y) / unit];
+  const [x0, y0] = mercator([originLon, originLat]);
+  const lat = 360 / Math.PI * Math.atan(Math.exp((180 - y0 * 360) * Math.PI / 180)) - 90;
+  const unit = 1 / EQUATOR * (1 / Math.cos(lat * Math.PI / 180));
+  return (point) => {
+    const [x, y] = mercator(point);
+    return [(x - x0) / unit, (y0 - y) / unit];
   };
 }
 

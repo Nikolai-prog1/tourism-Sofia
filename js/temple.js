@@ -1,20 +1,20 @@
 // Стилизиран 3D модел на храм: стените следват контура от кадастъра, а куполите,
 // барабаните, камбанариите и минаретата идват от описанието в models.js.
 // Единици: метри, z нагоре, (0,0) = центроидът на сградата.
-import * as THREE from 'three';
-import { specFor } from './models.js?v=5ae1bfb5';
-import { build as buildBoyana } from './buildings/boyana.js?v=5ae1bfb5';
-import { build as buildSaintJoseph } from './buildings/saint-joseph.js?v=5ae1bfb5';
-import { build as buildNevsky } from './buildings/nevsky.js?v=5ae1bfb5';
-import { build as buildSaintSofia } from './buildings/saint-sofia.js?v=5ae1bfb5';
-import { build as buildSynagogue } from './buildings/synagogue.js?v=5ae1bfb5';
-import { build as buildRussianChurch } from './buildings/russian-church.js?v=5ae1bfb5';
-import { build as buildRotunda } from './buildings/rotunda.js?v=5ae1bfb5';
-import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js?v=5ae1bfb5';
-import { build as buildSvetaParaskeva } from './buildings/sveta-paraskeva.js?v=5ae1bfb5';
-import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js?v=5ae1bfb5';
-import { build as buildBanyaBashi } from './buildings/banya-bashi.js?v=5ae1bfb5';
-import { build as buildPetkaSamardzhiyska } from './buildings/petka-samardzhiyska.js?v=5ae1bfb5';
+import * as THREE from '../vendor/three/three.module.js';
+import { specFor } from './models.js?v=fa3fde9d';
+import { build as buildBoyana } from './buildings/boyana.js?v=fa3fde9d';
+import { build as buildSaintJoseph } from './buildings/saint-joseph.js?v=fa3fde9d';
+import { build as buildNevsky } from './buildings/nevsky.js?v=fa3fde9d';
+import { build as buildSaintSofia } from './buildings/saint-sofia.js?v=fa3fde9d';
+import { build as buildSynagogue } from './buildings/synagogue.js?v=fa3fde9d';
+import { build as buildRussianChurch } from './buildings/russian-church.js?v=fa3fde9d';
+import { build as buildRotunda } from './buildings/rotunda.js?v=fa3fde9d';
+import { build as buildSvetaNedelya } from './buildings/sveta-nedelya.js?v=fa3fde9d';
+import { build as buildSvetaParaskeva } from './buildings/sveta-paraskeva.js?v=fa3fde9d';
+import { build as buildSedmochislenitsi } from './buildings/sedmochislenitsi.js?v=fa3fde9d';
+import { build as buildBanyaBashi } from './buildings/banya-bashi.js?v=fa3fde9d';
+import { build as buildPetkaSamardzhiyska } from './buildings/petka-samardzhiyska.js?v=fa3fde9d';
 
 export const COLORS = {
   cream: '#EEE4D0', white: '#F6F3EE', ochre: '#E6C99A', brick: '#BC6A4E', stonebrick: '#CFA586',
@@ -464,37 +464,4 @@ export function buildTemple(ring, t) {
   root.userData.height = Math.round(top);
   root.userData.spec = spec;
   return root;
-}
-
-/** Светлините се добавят веднага, а отраженията за златото се зареждат асинхронно. */
-export async function addLights(scene, renderer, onSun) {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfc4, 1.25));
-  // Слънцето е от запад-югозапад (250°) на 40° над хоризонта: лицата на юг са осветени,
-  // а сенките падат на изток, надясно при изглед на север, и се виждат.
-  const sun = new THREE.DirectionalLight(0xfff1dc, 2.8);
-  sun.position.set(-0.72, -0.26, 0.64);
-  scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.6);
-  fill.position.set(0.7, 0.6, 0.5);
-  scene.add(fill);
-  onSun?.(sun);
-  await refreshEnvironment(scene, renderer);
-  return sun;
-}
-
-// Отраженията са в GPU текстура, която се губи заедно с WebGL контекста.
-export async function refreshEnvironment(scene, renderer) {
-  try {
-    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
-    const pm = new THREE.PMREMGenerator(renderer);
-    const room = new RoomEnvironment();
-    try {
-      scene.environment?.dispose();
-      scene.environment = pm.fromScene(room, 0.04).texture;
-    } finally {
-      room.dispose();
-      pm.dispose();
-    }
-    scene.environmentIntensity = 0.55;
-  } catch { /* без отражения, ако модулът не се зареди */ }
 }

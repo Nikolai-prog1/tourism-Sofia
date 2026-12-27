@@ -1,9 +1,9 @@
 // Паметник на българския опълченец (2008). Фигурата следва „Самарското знаме“ на Ярослав Вешин; общата
 // височина е 7 м (регистър на паметниците на София). Останалите мерки са по снимки. +Y е напред.
-import * as THREE from 'three';
-import { Parts } from './kit.js?v=5ae1bfb5';
-import { casting } from './casting.js?v=5ae1bfb5';
-import { lettering, side } from './clay/ornament.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { Parts } from './kit.js?v=fa3fde9d';
+import { casting } from './casting.js?v=fa3fde9d';
+import { lettering, side } from './clay/ornament.js?v=fa3fde9d';
 
 const FACE = 22; // към улица „Г. С. Раковски“: кулата на триангулацията остава вляво за зрителя
 const PLINTH = 0.56, TOP = PLINTH + 2.7;
@@ -17,7 +17,7 @@ const palette = {
   riser: { color: '#96938d', roughness: 0.85 },
 };
 
-const bronze = casting(new URL('./clay/opalchenets.js?v=5ae1bfb5', import.meta.url));
+const bronze = casting(new URL('./clay/opalchenets.js?v=fa3fde9d', import.meta.url));
 export const { prepare } = bronze;
 
 export function build() {

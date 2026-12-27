@@ -1,11 +1,11 @@
 ﻿// „Квадрат 500“: бившата Държавна печатница на запад, атриумът на север,
 // бившият МЕИ към бул. „Васил Левски“ и съществуващата сграда откъм „Оборище“.
 // Мерките са в метри от началото на кадастралния контур на печатницата.
-import * as THREE from 'three';
-import { Parts, band, lathe, outline, spread } from './kit.js?v=5ae1bfb5';
-import { hip, scales } from '../theatre-roofs.js?v=5ae1bfb5';
-import { capital, cartouche, stroke } from '../theatre-sculpture.js?v=5ae1bfb5';
-import { metresFrom } from '../frame.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { Parts, band, lathe, outline, spread } from './kit.js?v=fa3fde9d';
+import { hip, scales } from '../theatre-roofs.js?v=fa3fde9d';
+import { capital, cartouche, stroke } from '../theatre-sculpture.js?v=fa3fde9d';
+import { metresFrom } from '../frame.js?v=fa3fde9d';
 
 const AXIS = -10;
 const ANCHOR = [23.3342026, 42.6961903];

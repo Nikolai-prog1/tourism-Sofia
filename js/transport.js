@@ -1,9 +1,9 @@
-import { lang, latin, locale, tr } from './i18n.js?v=5ae1bfb5';
-import { once, readJSON } from './data.js?v=5ae1bfb5';
-import { metres } from './geom.js?v=5ae1bfb5';
-import { decodeRealtime } from './gtfs-rt.js?v=5ae1bfb5';
-import { routeTracks, receive, displayed, toGeo, serverClock, decodeLine, DELAY } from './vehicle-motion.js?v=5ae1bfb5';
-import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js?v=5ae1bfb5';
+import { lang, latin, locale, tr } from './i18n.js?v=fa3fde9d';
+import { once, readJSON } from './data.js?v=fa3fde9d';
+import { metres } from './geom.js?v=fa3fde9d';
+import { decodeRealtime } from './gtfs-rt.js?v=fa3fde9d';
+import { routeTracks, receive, displayed, toGeo, serverClock, decodeLine, DELAY } from './vehicle-motion.js?v=fa3fde9d';
+import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js?v=fa3fde9d';
 
 const DATA = 'data/transport/';
 const keys = Object.keys(modes);
@@ -17,6 +17,8 @@ const timeLabel = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-
 const byLine = new Intl.Collator(lang, { numeric: true });
 const maxAge = 90;
 const liveInterval = 4000; // Интерполацията продължава между заявките към ЦГМ.
+/** Мс между две пресмятания на местата: за толкова кола с 36 км/ч минава под един пиксел. */
+const pace = (zoom) => Math.max(32, Math.min(120, 110 * 2 ** (15.15 - zoom)));
 
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -154,7 +156,7 @@ export function pollRealtime(channel, receive, interval = channel === 'vehicle-p
 export function createTransport(map, { Popup, status, label, halo, vehicles, flying }) {
   const active = new Set();
   let data, live = false, popup, stopPopup, vehiclePopup, stopPositions, stopArrivals;
-  let fleet = new Map(), tracks, markers, vehicleFrame = 0, liveRequest = 0;
+  let fleet = new Map(), tracks, lines, markers, vehicleFrame = 0, liveRequest = 0;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const stopId = 'transit-stops', liveId = 'transit-vehicles';
   const insert = (layer) => map.addLayer(layer, 'temples-points');
@@ -256,17 +258,20 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
     });
   }
   let clock, stamp, frame, moving, models;
+  /** Местата на колите. И докато картата се движи, не се смятат във всеки кадър: тогава бърза камерата, а не те. */
   function positions() {
-    const tick = document.timeline.currentTime ?? performance.now();
-    if (tick === stamp) return frame;
+    const tick = document.timeline.currentTime ?? performance.now(), zoom = map.getZoom();
+    // С една четвърт по-рано, защото таймерът в renderVehicles не съвпада с кадрите.
+    if (stamp != null && tick - stamp < 0.75 * pace(zoom)) return frame;
     stamp = tick;
-    const now = clock(tick / 1000), bounds = map.getBounds(), zoom = map.getZoom();
+    const now = clock(tick / 1000), bounds = map.getBounds();
+    // Докато картата се движи, рамката е по-широка: до следващото пресмятане в изгледа влизат нови коли.
+    const [[w, s], [e, n]] = bounds.toArray(), room = map.isMoving() ? 0.1 : 0, dx = room * (e - w), dy = room * (n - s);
     frame = [];
     moving = models = false;
     // При ново измерване винаги смятаме позицията. Между пакетите пропускаме
     // далечните коли, с резерв над километър за движението им до следващия пакет.
-    const west = bounds.getWest() - 0.015, east = bounds.getEast() + 0.015;
-    const south = bounds.getSouth() - 0.015, north = bounds.getNorth() + 0.015;
+    const west = w - 0.015, east = e + 0.015, south = s - 0.015, north = n + 0.015;
     for (const { motion, point } of fleet.values()) {
       if (point.pose && !motion.previous && vehiclePopup?.id !== point.properties.id) {
         const [lon, lat] = point.geometry.coordinates;
@@ -279,7 +284,7 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
       point.properties.bearing = current.bearing;
       point.pose = current;
       if (vehiclePopup?.id === point.properties.id) popup.setLngLat(at);
-      if (zoom < 10.5 || !bounds.contains(at)) continue;
+      if (zoom < 10.5 || at[0] < w - dx || at[0] > e + dx || at[1] < s - dy || at[1] > n + dy) continue;
       if (current.opacity !== 0) frame.push(point);
       if (zoom >= 15.5 && point.properties.mode !== 'metro') models = true;
       if (!reduceMotion.matches && (now - DELAY < last.t + 2.5 || now - DELAY < motion.correction?.t + 1)) {
@@ -300,11 +305,10 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
     }
     markers.draw(positions(), vehiclePopup?.id);
     if (!moving) return;
-    const delay = Math.max(32, Math.min(120, 110 * 2 ** (15.15 - map.getZoom())));
     vehicleFrame = setTimeout(() => {
       if (models) map.triggerRepaint();
       else renderVehicles();
-    }, delay);
+    }, pace(map.getZoom()));
   }
 
   function drawVehicles(result) {
@@ -341,7 +345,7 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
       vehicles(null);
       clock = serverClock();
     } else {
-      vehicles(positions);
+      vehicles(positions, lines);
       positions();
       if (models || hadModels) map.triggerRepaint();
       else renderVehicles();
@@ -362,6 +366,7 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
       shapes[mode]().catch(() => ({ shapes: {} }))))]);
     if (request !== liveRequest || !input.checked || stopPositions) return;
     tracks = routeTracks(paths);
+    lines = [...new Set(Object.values(data.routes).filter((r) => r.mode !== 'metro').map((r) => latin(r.name)))];
     clock = serverClock();
     markers ??= vehicleMarkers(map);
     map.on('render', renderVehicles);

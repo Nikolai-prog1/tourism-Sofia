@@ -1,10 +1,10 @@
 // Паметник на Джон Атанасов пред Телефонната палата (2003). Стои в предния ѝ двор, с гръб към фасадата, на
 // около 4 м от нея (OSM). Кадастралният контур покрива и двора, затова мястото на картата е изнесено с 10 м
 // напред, пред стената (`marker` в layers.json). Общата височина около 5 м е оценена по прозорците на сградата зад него.
-import * as THREE from 'three';
-import { Parts } from './kit.js?v=5ae1bfb5';
-import { casting } from './casting.js?v=5ae1bfb5';
-import { lettering } from './clay/ornament.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { Parts } from './kit.js?v=fa3fde9d';
+import { casting } from './casting.js?v=fa3fde9d';
+import { lettering } from './clay/ornament.js?v=fa3fde9d';
 
 const FACE = 39;
 const TOP = 0.68;
@@ -13,7 +13,7 @@ export const view = { bearing: 206, pitch: 60, zoom: 19.9 };
 
 const palette = { stone: { color: '#d3cabb', roughness: 0.75 }, joint: { color: '#a0978a', roughness: 0.9 } };
 
-const bronze = casting(new URL('./clay/atanasov.js?v=5ae1bfb5', import.meta.url));
+const bronze = casting(new URL('./clay/atanasov.js?v=fa3fde9d', import.meta.url));
 export const { prepare } = bronze;
 
 export function build() {

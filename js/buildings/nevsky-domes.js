@@ -1,8 +1,8 @@
 // Куполи, барабани, сводове, апсиди и камбанария на храм-паметника „Св. Александър Невски“.
 // Всичко е в оста на храма (nevsky.js): +x към олтара, +y на север, +z нагоре, метри.
 // Ъглите в плана са от +x обратно на часовника.
-import * as THREE from 'three';
-import { lathe } from './kit.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { lathe } from './kit.js?v=fa3fde9d';
 
 const tau = Math.PI * 2;
 const knob = new THREE.SphereGeometry(1, 12, 8);

@@ -8,6 +8,10 @@
 // Другите разлики за телефон: lod.js (по-прости модели отдалеч), sun.js (сенките се рисуват само
 // при промяна) и редът за строене на моделите в main.js. Тестове: tests/phone.test.mjs.
 
+import { DRAPED, calmGround } from './ground-textures.js?v=fa3fde9d';
+import { calmLabels } from './labels.js?v=fa3fde9d';
+import { rememberLookups } from './map-memory.js?v=fa3fde9d';
+
 export const phone = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches || globalThis.navigator?.userAgentData?.mobile);
 
 // Над 2 физически пиксела на CSS пиксел разликата не се вижда, а работата расте с квадрата.
@@ -18,7 +22,6 @@ const REFRESH_MS = 1000 / 60;
 
 export const phoneView = () => (phone ? { pixelRatio: Math.min(RATIOS[0], globalThis.devicePixelRatio || 1) } : {});
 
-const DRAPED = new Set(['background', 'fill', 'line', 'raster', 'hillshade', 'color-relief']);
 // Контурите на избраното и посоченото остават над другите плоски слоеве.
 const OUTLINES = new Set(['temples-outline', 'th-hover-fill', 'th-hover-line', 'th-selected-line']);
 
@@ -46,7 +49,8 @@ export function drapedMoves(layers) {
 function keepDrapedTogether(map) {
   const group = () => {
     const layers = map.getLayersOrder().map((id) => ({
-      id, type: map.getLayer(id).type, visible: map.getLayoutProperty(id, 'visibility') !== 'none',
+      // Контурите се включват, щом има какво да оградят (main.js): мястото им се пази и докато са скрити.
+      id, type: map.getLayer(id).type, visible: OUTLINES.has(id) || map.getLayoutProperty(id, 'visibility') !== 'none',
     }));
     for (const [id, before] of drapedMoves(layers)) map.moveLayer(id, before);
   };
@@ -98,6 +102,9 @@ export function tuneMap(map) {
   // разликата е под пиксел; стандартната 128 × 128 е четири пъти повече триъгълници.
   if (map.terrain) map.terrain.meshSize = 64;
   keepDrapedTogether(map);
+  rememberLookups(map);
+  calmLabels(map);
+  calmGround(map);
   if (!phone) return;
   // Текстура за земята 1536 вместо 2048 пиксела на плочка: почти наполовина по-малко видеопамет.
   const pool = map.painter?.renderToTexture?.pool;

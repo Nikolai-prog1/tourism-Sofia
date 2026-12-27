@@ -1,6 +1,6 @@
 // Слънцето на 3D сцената: истински сенки от моделите върху тях самите и върху земята.
 //
-//   const sun = createSun(scene, renderer, слънце, { quality });   // слънцето е от addLights в temple.js
+//   const sun = createSun(scene, renderer, слънце, { quality });   // слънцето е от lights.js
 //   sun.update({ center: [x, y], ground, heightAt, zoom, metresPerPixel, width, height })  // преди всеки кадър;
 //                               // връща true, ако картата на сенките още чака прерисуване
 //   sun.refresh()               // нов, скрит или преместен модел

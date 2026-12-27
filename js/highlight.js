@@ -8,7 +8,7 @@
 // върху кадъра: вътре с лек цвят, а по ръба ѝ с плътна линия. Така контурът следва куполите и
 // покривите и се вижда цял и когато друга сграда закрива част от обекта.
 import * as THREE from 'three';
-import { solidsOf } from './pick.js?v=5ae1bfb5';
+import { solidsOf } from './pick.js?v=fa3fde9d';
 
 const LINE = 2.25; // дебелина на контура в CSS пиксели
 const TINT = 0.24;

@@ -1,6 +1,6 @@
 // Релеф от Mapterhorn и височина за собствените three.js модели.
-import { DEM_TILE_SIZE } from './terrain-smooth.js?v=5ae1bfb5';
-import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js?v=5ae1bfb5';
+import { DEM_TILE_SIZE } from './terrain-smooth.js?v=fa3fde9d';
+import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js?v=fa3fde9d';
 
 const SOURCE = 'mapterhorn-dem';
 const DEM_PROTOCOL = 'sofia-ground';
@@ -17,8 +17,9 @@ export const SAMPLE_ZOOM = DEM_MAX_ZOOM + 1;
 // Докато картата се движи, плочките идват на поредици: цокълът и копията се преизчисляват най-много
 // 4 пъти в секунда. Самите модели следват земята веднага (followGround).
 const MOVING_REFRESH_MS = 250;
-// Наместването заема най-много толкова от кадъра; останалите модели продължават в следващия.
-const FRAME_BUDGET_MS = 4;
+// Наместването заема най-много толкова от кадъра; останалите модели продължават в следващия. С 4 мс при
+// накланяне веднага след зареждане се пропускаха с четвърт повече кадри.
+const FRAME_BUDGET_MS = 2;
 
 const aborted = () => new DOMException('Отказана плочка', 'AbortError');
 
@@ -27,7 +28,7 @@ function createTerrainRequests() {
   const pending = new Map();
   if (typeof Worker === 'function' && typeof globalThis.OffscreenCanvas?.prototype.transferToImageBitmap === 'function') {
     try {
-      worker = new Worker(new URL('./terrain-worker.js?v=5ae1bfb5', import.meta.url), { type: 'module' });
+      worker = new Worker(new URL('./terrain-worker.js?v=fa3fde9d', import.meta.url), { type: 'module' });
     } catch (error) {
       console.warn('Релефът се обработва в основната нишка:', error);
     }
@@ -154,11 +155,14 @@ export function createTerrain(map, origin, scale) {
    */
   function sample(x, y) {
     if (!map.getTerrain()) return 0;
-    const key = `${x},${y}`;
-    const cached = elevations.get(key);
-    if (cached !== undefined) return cached;
-    const height = measure(x, y);
-    elevations.set(key, height);
+    const cached = elevations.get(x)?.get(y);
+    return cached === undefined ? keep(x, y, measure(x, y)) : cached;
+  }
+
+  // По x, после по y: колите питат стотици пъти в кадър, а ключ от текст се прави по-бавно от самото търсене.
+  function keep(x, y, height) {
+    if (!elevations.has(x)) elevations.set(x, new Map());
+    elevations.get(x).set(y, height);
     return height;
   }
 
@@ -203,7 +207,7 @@ export function createTerrain(map, origin, scale) {
     if (state.x !== x || state.y !== y) return;
     const height = measure(x, y);
     if (height === null) return;
-    elevations.set(`${x},${y}`, height);
+    keep(x, y, height);
     model.position.z += height - state.height;
     state.height = height;
   }

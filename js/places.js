@@ -1,9 +1,10 @@
 // Приблизителни 3D модели на туристическите обекти. Размерите са в метри.
 import * as THREE from 'three';
-import { insideRing } from './geom.js?v=5ae1bfb5';
-import { ringsAround } from './frame.js?v=5ae1bfb5';
-import { isUnderground, placeOf } from './layers.js?v=5ae1bfb5';
-import { buildNationalTheatre } from './theatre.js?v=5ae1bfb5';
+import { insideRing } from './geom.js?v=fa3fde9d';
+import { ringsAround } from './frame.js?v=fa3fde9d';
+import { isUnderground, placeOf } from './layers.js?v=fa3fde9d';
+import { requestModel, takeModel, viewOf } from './model-builder.js?v=fa3fde9d';
+import { jobOf, templeJob } from './model-recipes.js?v=fa3fde9d';
 
 export const PLACES_ZOOM = 15.5;
 export const ENTRANCES_ZOOM = 16.5;
@@ -164,6 +165,8 @@ function buildGates(features, project) {
   return group;
 }
 
+const foundation = new THREE.MeshStandardMaterial({ color: '#c8c0b2', roughness: 1, side: THREE.DoubleSide });
+
 /** Скрит под нивото на модела цокъл, който достига земята при наклонен терен. */
 export function addTerrainFoundation(model, footprint, project) {
   if (!footprint?.at || !footprint.rings?.length) return;
@@ -184,7 +187,7 @@ export function addTerrainFoundation(model, footprint, project) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geometry.computeVertexNormals();
-  const base = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#c8c0b2', roughness: 1, side: THREE.DoubleSide }));
+  const base = new THREE.Mesh(geometry, foundation);
   // Някои модели са завъртени в оста си целите (параметричните, Синодалната палата). Цокълът е в метри
   // на картата като контура, затова се завърта обратно, за да остане под стените.
   base.rotation.z = -model.rotation.z;
@@ -194,36 +197,44 @@ export function addTerrainFoundation(model, footprint, project) {
   model.terrainFoundation = { base, bottoms };
 }
 
-/** Сграда с няколко туристически записа споделя един обем. */
-export function createPlaces(themes, project, customModel) {
+/**
+ * Сграда с няколко туристически записа споделя един обем. customModel строи модел за място без подробен;
+ * templeAt(ref) е храмът, който винаги стои на контура със своя модел: втори там не се строи.
+ */
+export function createPlaces(themes, project, customModel, templeAt = () => null) {
   const group = new THREE.Group();
   const buildings = new Map();
   const records = new Set();
   const byLayer = new Map();
   const bounds = new WeakMap();
+  const isAlways = (layer, f) => ALWAYS_LAYERS.has(layer.id) || ALWAYS_KEYS.has(`${layer.id}:${f.id}`);
 
-  function addRecord(layer, f, atlas) {
-    if (f.geometry.type !== 'Point' || isUnderground(layer, f)) return;
-    const key = `${layer.id}:${f.id}`;
-    if (records.has(key)) return;
+  /** Мястото на записа, ако той се показва с модел, иначе null. */
+  function modelledPlace(layer, f, atlas) {
+    if (f.geometry.type !== 'Point' || isUnderground(layer, f)) return null;
     const place = placeOf(atlas, layer, f);
     // При маршрутите решението следва мястото на спирката.
     const photoOnly = place.keys.some((k) =>
       PHOTO_ONLY.has(k) || (k.startsWith('pametnici:') && place.model?.kind !== 'detailed'));
-    const { ref, footprint } = place;
-    const id = footprint ? `ref:${ref}` : place.key;
-    const kind = layer.style?.icon;
-    const always = ALWAYS_LAYERS.has(layer.id) || ALWAYS_KEYS.has(key);
     // Винаги видимите записи без свой модел (махнатите сгради) остават само точки: на мястото им
     // се вижда обикновената сграда от града, а не обща кутия.
-    if (photoOnly || (POINTS_ONLY.has(layer.id) && !always) || (ALWAYS_LAYERS.has(layer.id) && !place.model)) {
-      records.add(key);
-      return;
-    }
+    if (photoOnly || (POINTS_ONLY.has(layer.id) && !isAlways(layer, f)) || (ALWAYS_LAYERS.has(layer.id) && !place.model)
+      || templeAt(place.ref)) return null;
+    return { ...place, id: place.footprint ? `ref:${place.ref}` : place.key };
+  }
+
+  function addRecord(layer, f, atlas) {
+    const key = `${layer.id}:${f.id}`;
+    if (records.has(key)) return;
+    const place = modelledPlace(layer, f, atlas);
+    if (!place) return;
+    const { id, ref, footprint } = place;
+    const kind = layer.style?.icon;
     if (!buildings.has(id)) {
-      const special = place.model?.kind === 'national-theatre' && footprint
-        ? buildNationalTheatre(footprint, project) : customModel(layer, f, atlas, footprint);
-      if (special === false) return; // още се подготвя: main.js добавя записа пак, щом е готов
+      const job = jobOf(place, f.geometry.coordinates);
+      const detailed = job ? takeModel(job) : null;
+      if (detailed === false) return; // още се строи: main.js добавя записа пак, щом е готов (prepare)
+      const special = detailed ?? customModel(layer, f, atlas, footprint);
       const model = special ?? (footprint || designs[kind]
         ? buildingModel(kind, footprint, project) : smallModel(kind, layer.group.hex));
       model.position.set(...project(footprint?.at ?? place.marker ?? f.geometry.coordinates), 0);
@@ -233,7 +244,7 @@ export function createPlaces(themes, project, customModel) {
       buildings.set(id, { model, ref, entries: [] });
     }
     const building = buildings.get(id);
-    building.entries.push({ key, layer: layer.id, route: f.properties.route_name, always });
+    building.entries.push({ key, layer: layer.id, route: f.properties.route_name, always: isAlways(layer, f) });
     records.add(key);
     return building.model;
   }
@@ -249,9 +260,20 @@ export function createPlaces(themes, project, customModel) {
     group,
     addRecord,
     modelOf,
-    /** Обемът на модела на записа в метри спрямо началото му (за височината на камерата). */
-    boundsOf(key) {
-      const model = modelOf(key);
+    /** Обещание, че подробният модел на записа е построен, или null, ако няма какво да се чака. */
+    prepare(layer, f, atlas, options) {
+      const place = modelledPlace(layer, f, atlas);
+      const job = place && !buildings.has(place.id) ? jobOf(place, f.geometry.coordinates) : null;
+      return job && requestModel(job, options);
+    },
+    /** Обещание за погледа към подробния модел на мястото (view във файла му) или null. */
+    async viewOf(layer, f, atlas) {
+      const place = placeOf(atlas, layer, f), temple = templeAt(place.ref);
+      const job = temple ? templeJob(temple) : jobOf(place, f.geometry.coordinates);
+      return job && viewOf(job);
+    },
+    /** Обемът на модел в метри спрямо началото му (за височината на камерата). */
+    boundsOf(model) {
       if (!model) return null;
       if (bounds.has(model)) return bounds.get(model);
       // Мери се в собствените координати на модела, без групата и мястото му на картата.

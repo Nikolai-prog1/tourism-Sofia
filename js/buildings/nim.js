@@ -1,8 +1,8 @@
 // Дом № 1 на резиденция „Бояна“, днес Национален исторически музей.
 // Планът е от КАИС, пропорциите на северната фасада са по две съвременни
 // снимки, южният вход — по кадър 102, покривите — по ортоизображение.
-import * as THREE from 'three';
-import { building, inscription, spread } from './kit.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { building, inscription, spread } from './kit.js?v=fa3fde9d';
 
 const AXIS = -11.8;
 const WEST = -27.6, EAST = 27.6, SOUTH = -30.25, NORTH = 30.25;

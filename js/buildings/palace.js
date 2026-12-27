@@ -7,15 +7,15 @@
 // Зад крило Г е триетажният заден блок с ъгловите еркери и еркера с герба.
 // Мерките са от кадастралния контур, сателитна снимка и снимки от Wikimedia Commons; височините са
 // приблизителни (вж. отчета от 18.12).
-import * as THREE from 'three';
-import { bays, building, outline } from './kit.js?v=5ae1bfb5';
-import { hip as seamed, octagon } from '../theatre-roofs.js?v=5ae1bfb5';
-import { capital as volutes, stroke } from '../theatre-sculpture.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { bays, building, outline } from './kit.js?v=fa3fde9d';
+import { hip as seamed, octagon } from '../theatre-roofs.js?v=fa3fde9d';
+import { capital as volutes, stroke } from '../theatre-sculpture.js?v=fa3fde9d';
 import {
   arms, ball, balustrade, beam, bell, bracket, cartouche, chimney, cornice, cresting, cut, figure, griffin,
   ironColumn, ironRail, ledge, lucarne, mansard, mask, oeil, opening, pilaster, quoins, ring, rustic, spire,
   trophy, urn, wreath,
-} from './palace-parts.js?v=5ae1bfb5';
+} from './palace-parts.js?v=fa3fde9d';
 
 const AXIS = -37.8;
 export const view = { bearing: 38, pitch: 60, maxZoom: 18.5 };

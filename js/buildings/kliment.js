@@ -1,9 +1,9 @@
 // Паметник на св. Климент Охридски в градинката до Университета. Гледа на югозапад към бул. „Цар Освободител“.
 // Фигурата е с вдигнати ръце и две пера; височината (около 7,3 м) е измерена по снимки и е приблизителна.
-import * as THREE from 'three';
-import { Parts } from './kit.js?v=5ae1bfb5';
-import { casting } from './casting.js?v=5ae1bfb5';
-import { lettering, side } from './clay/ornament.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { Parts } from './kit.js?v=fa3fde9d';
+import { casting } from './casting.js?v=fa3fde9d';
+import { lettering, side } from './clay/ornament.js?v=fa3fde9d';
 
 const FACE = 225;
 const TOP = 1.68;
@@ -16,7 +16,7 @@ const palette = {
   kerb: { color: '#8f8b85', roughness: 0.9 },
 };
 
-const cast = casting(new URL('./clay/kliment.js?v=5ae1bfb5', import.meta.url));
+const cast = casting(new URL('./clay/kliment.js?v=fa3fde9d', import.meta.url));
 export const { prepare } = cast;
 
 export function build() {

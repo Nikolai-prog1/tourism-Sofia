@@ -1,11 +1,11 @@
 // Боянска църква. Метрите са в оста на кадастралния контур, от запад на изток.
 // Корнизите и отворите са по южната фасада и надлъжния разрез на Г. Стойков (ICOMOS),
 // сверени със съвременни снимки. Височините са оразмерени по широчината на кадастралния план.
-import * as THREE from 'three';
-import { Parts } from './kit.js?v=5ae1bfb5';
-import { archPoints, cross } from './nevsky-domes.js?v=5ae1bfb5';
-import { fitChurchTerrain } from './boyana-ground.js?v=5ae1bfb5';
-import { metresFrom } from '../frame.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { Parts } from './kit.js?v=fa3fde9d';
+import { archPoints, cross } from './nevsky-domes.js?v=fa3fde9d';
+import { fitChurchTerrain } from './boyana-ground.js?v=fa3fde9d';
+import { metresFrom } from '../frame.js?v=fa3fde9d';
 
 const AXIS = -8;
 const ANCHOR = [23.2662286, 42.644644];

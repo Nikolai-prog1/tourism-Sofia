@@ -3,8 +3,8 @@
 // с тухленочервени ивици и тесни прозорци между тях, корниз, над него барабан с апаратура и
 // параболични антени, най-отгоре решетъчна мачта с червено-бял връх. Ниска сграда в основата.
 // По снимки 01–05 (01 и 04 дават пропорциите, 05 е отгоре).
-import * as THREE from 'three';
-import { band, building, outline } from './kit.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { band, building, outline } from './kit.js?v=fa3fde9d';
 
 const AXIS = 41.4;
 export const view = { bearing: 230, pitch: 45, maxZoom: 17.4 };

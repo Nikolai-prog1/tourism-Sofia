@@ -1,6 +1,6 @@
 // Един и същ знак в легендата, при спирките и върху движещата се кола.
-import { latin, tr } from './i18n.js?v=5ae1bfb5';
-import { SAMPLE_ZOOM } from './terrain.js?v=5ae1bfb5';
+import { latin, tr } from './i18n.js?v=fa3fde9d';
+import { SAMPLE_ZOOM } from './terrain.js?v=fa3fde9d';
 
 export const modes = {
   bus: [tr('Автобус'), '#1d6e65', tr('А')], trolley: [tr('Тролей'), '#784e9c', tr('ТБ')],
@@ -26,6 +26,14 @@ export function vehicleMarkers(map) {
   const project = ([lng, lat]) => (map.terrain
     ? map.transform.locationToScreenPoint(new window.maplibregl.LngLat(lng, lat), relief) : map.project([lng, lat]));
 
+  // Ширината на надписа в пиксели: мери се веднъж за линия, а не за всяка кола във всеки кадър.
+  const widths = new Map();
+  const widthOf = (text) => {
+    if (!widths.has(text)) widths.set(text, Math.ceil(ctx.measureText(text).width / 2) + 6);
+    return widths.get(text);
+  };
+  document.fonts?.addEventListener('loadingdone', () => widths.clear());
+
   let retained = new Set();
   function draw(features, selected) {
     hits.length = 0;
@@ -46,7 +54,7 @@ export function vehicleMarkers(map) {
     const labels = [];
     const priority = id => id === selected ? 0 : retained.has(id) ? 1 : 2;
     const ordered = [...features].sort(({ properties: a }, { properties: b }) =>
-      priority(a.id) - priority(b.id) || a.id.localeCompare(b.id));
+      priority(a.id) - priority(b.id) || (a.id < b.id ? -1 : 1));
     for (const f of ordered) {
       const gap = retained.has(f.properties.id) ? 1 : 5;
       const { mode, label } = f.properties;
@@ -57,7 +65,7 @@ export function vehicleMarkers(map) {
       const model = zoom >= 15.5 && mode !== 'metro';
       const r = zoom < 12 ? 4 : zoom < 13.5 ? 8 : 10;
       const text = zoom >= 13.5 ? label : zoom >= 12 ? modes[mode][2] : '';
-      const half = text ? Math.max(r, Math.ceil(ctx.measureText(text).width / 2) + 6) : r;
+      const half = text ? Math.max(r, widthOf(text)) : r;
       const cy = model ? y - Math.min(78, 24 + 5 * 2 ** (zoom - 16)) : y;
       hits.push({ x, y, half: 9, r: 9, f });
       if (text && !labels.some((b) => Math.abs(x - b.x) < half + b.half + gap && Math.abs(cy - b.y) < r * 2 + gap)) {

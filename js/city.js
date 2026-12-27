@@ -4,9 +4,9 @@
 //
 //   addCityLayer(map, atlas)            // веднъж; после showCityLayer(map, 'grey' | 'look' | null)
 //   cityMinzoom(map)                    // от кой мащаб се виждат сградите, в който и да е вид; undefined, ако са скрити
-import { insideRing } from './geom.js?v=5ae1bfb5';
-import { tr } from './i18n.js?v=5ae1bfb5';
-import { cityShade } from './city-shade.js?v=5ae1bfb5';
+import { insideRing } from './geom.js?v=fa3fde9d';
+import { tr } from './i18n.js?v=fa3fde9d';
+import { cityShade } from './city-shade.js?v=fa3fde9d';
 
 const CHOICE = 'sofia-city-look';
 const LOOK = 'city-look';
@@ -103,7 +103,8 @@ export function addCityLayer(map, atlas) {
   });
   map.addLayer(cityShade(map, atlas.minzoom), 'models-3d');
   // MapLibre показва източника само на видими слоеве, а градският изглед е извън тях: вместо него стои празен слой.
-  map.addSource(LOOK, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution });
+  // С maxzoom 0 той е една плочка: иначе MapLibre обхожда по трийсетина празни във всеки кадър.
+  map.addSource(LOOK, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 0, attribution });
   map.addLayer({ id: LOOK, type: 'circle', source: LOOK, minzoom: atlas.minzoom, layout: { visibility: 'none' } }, 'context');
 }
 
@@ -114,6 +115,7 @@ export function showCityLayer(map, look) {
 }
 
 export function cityMinzoom(map) {
+  if (map.style === null) return undefined; // загубен графичен контекст: MapLibre още няма стил
   const id = ['context', LOOK].find((name) => map.getLayer?.(name) && map.getLayoutProperty(name, 'visibility') !== 'none');
   return id && map.getLayer(id).minzoom;
 }

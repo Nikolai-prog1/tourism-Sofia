@@ -5,9 +5,9 @@
 // между колоните (3,6 м) е прието от кадастралната фасада (около 48 м с десет колони).
 // Надписът на постамента и фигурите са по снимки 02 и 03. Височината е по снимка 01: корнизът
 // е на около 14,2 м, над него гладък attic от около 1,4 м. Страничните фасади са по аналогия, без снимки.
-import { band, bays, building, inscription, lathe, outline, window } from './kit.js?v=5ae1bfb5';
-import { stroke } from '../theatre-sculpture.js?v=5ae1bfb5';
-import * as THREE from 'three';
+import { band, bays, building, inscription, lathe, outline, window } from './kit.js?v=fa3fde9d';
+import { stroke } from '../theatre-sculpture.js?v=fa3fde9d';
+import * as THREE from '../../vendor/three/three.module.js';
 
 const AXIS = -101.8;
 export const view = { bearing: 102, pitch: 60, maxZoom: 18.7 };

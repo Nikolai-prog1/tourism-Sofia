@@ -5,10 +5,10 @@
 // на 32,1 м и кула до 33,8 м. Към портика тротоарът слиза с 1,2 м, а теренът на картата е равен,
 // затова цокълът там е по-нисък от истинския. По преценка са котите към двора.
 // Колонадата на портика към Ларгото още не е моделирана.
-import * as THREE from 'three';
-import { Parts, band, bays, inscription, localPlan, outline, spread, window } from './kit.js?v=5ae1bfb5';
-import { arcBand, archPoints } from './nevsky-domes.js?v=5ae1bfb5';
-import { flag, masonry, pane } from './party-house-parts.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { Parts, band, bays, inscription, localPlan, outline, spread, window } from './kit.js?v=fa3fde9d';
+import { arcBand, archPoints } from './nevsky-domes.js?v=fa3fde9d';
+import { flag, masonry, pane } from './party-house-parts.js?v=fa3fde9d';
 
 const AXIS = -12.8;
 const BASE = 8.2;

@@ -14,13 +14,13 @@
 // и 12): подът на притвора е 1,4 м, корнизът на галериите 6,7 м, на западния блок 22,4 м, на
 // кулата 33,8 м; арките на камбанарията са от 37,9 м, кръстът ѝ ≈ 47,3 м; върхът на златния
 // купол е 43,1 м, кръстът му ≈ 46,7 м. Детайлите на фасадите са приблизителни.
-import * as THREE from 'three';
-import { Parts, bays, outline } from './kit.js?v=5ae1bfb5';
-import { hip } from '../theatre-roofs.js?v=5ae1bfb5';
-import { metresFrom } from '../frame.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { Parts, bays, outline } from './kit.js?v=fa3fde9d';
+import { hip } from '../theatre-roofs.js?v=fa3fde9d';
+import { metresFrom } from '../frame.js?v=fa3fde9d';
 import {
   along, arcBand, around, barrel, belfry, cross, crownDome, dome, domeBack, drum, place, ring, seams,
-} from './nevsky-domes.js?v=5ae1bfb5';
+} from './nevsky-domes.js?v=fa3fde9d';
 
 const AXIS = -10;
 // Началото на оста: footprint.at на записа в кадастралния атлас. На картата храмовете се

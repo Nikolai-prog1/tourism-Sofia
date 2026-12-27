@@ -1,24 +1,9 @@
 // Архитектурно описание на всеки храм за стилизирания модел (temple.js).
-import { view as boyanaView } from './buildings/boyana.js?v=5ae1bfb5';
-import { view as saintJosephView } from './buildings/saint-joseph.js?v=5ae1bfb5';
-import { view as rotundaView } from './buildings/rotunda.js?v=5ae1bfb5';
-import { view as sedmochislenitsiView } from './buildings/sedmochislenitsi.js?v=5ae1bfb5';
-import { view as synagogueView } from './buildings/synagogue.js?v=5ae1bfb5';
-import { view as banyaBashiView } from './buildings/banya-bashi.js?v=5ae1bfb5';
-import { view as petkaSamardzhiyskaView } from './buildings/petka-samardzhiyska.js?v=5ae1bfb5';
-import { view as svetaParaskevaView } from './buildings/sveta-paraskeva.js?v=5ae1bfb5';
 
-// По-висок изглед към Ротондата, за да се вижда през двора на Президентството.
-export const templeViews = {
-  1311: boyanaView,
-  1315: saintJosephView,
-  1322: synagogueView,
-  2321: svetaParaskevaView,
-  2679: banyaBashiView,
-  2757: sedmochislenitsiView,
-  2759: rotundaView,
-  2760: petkaSamardzhiyskaView,
-};
+// Храмовете, които камерата показва откъм своя view във файла на сградата (buildings/), а не откъм улицата.
+// Към Ротондата погледът е по-висок, за да се вижда през двора на Президентството.
+export const OWN_VIEW = new Set([1311, 1315, 1322, 2321, 2679, 2757, 2759, 2760]);
+
 // Контурът винаги е от кадастъра. Тук са само белезите, които го правят разпознаваем:
 // куполи, барабани, камбанарии, минарета, материали. Мерките са приблизителни (м).
 //

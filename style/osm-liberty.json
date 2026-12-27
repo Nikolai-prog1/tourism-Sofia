@@ -2345,6 +2345,7 @@
    ],
    "layout": {
     "icon-image": "arrow",
+    "symbol-spacing": ["interpolate", ["exponential", 2], ["zoom"], 20, 250, 22, 1000],
     "symbol-placement": "line"
    }
   },
@@ -2361,6 +2362,7 @@
    ],
    "layout": {
     "icon-image": "arrow",
+    "symbol-spacing": ["interpolate", ["exponential", 2], ["zoom"], 20, 250, 22, 1000],
     "symbol-placement": "line",
     "icon-rotate": 180
    }
@@ -3739,6 +3741,7 @@
     "all"
    ],
    "layout": {
+    "symbol-spacing": ["interpolate", ["exponential", 2], ["zoom"], 20, 250, 22, 1000],
     "symbol-placement": "line",
     "text-anchor": "center",
     "text-field": "{name}",

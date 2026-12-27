@@ -1,10 +1,10 @@
 // Паметникът на Евлоги и Христо Георгиеви (Кирил Шиваров, 1934): двамата седят от двете страни на
 // централния вход на Софийския университет. Записът е в средата между тях. Постаментите стоят на
 // издатините от кадастралния контур на Ректората; височината им е по модела на сградата (university.js).
-import * as THREE from 'three';
-import { Parts } from './kit.js?v=5ae1bfb5';
-import { casting } from './casting.js?v=5ae1bfb5';
-import { lettering } from './clay/ornament.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { Parts } from './kit.js?v=fa3fde9d';
+import { casting } from './casting.js?v=fa3fde9d';
+import { lettering } from './clay/ornament.js?v=fa3fde9d';
 
 const FACE = 275.7; // по оста на входа
 const TOP = 2.26;
@@ -22,7 +22,7 @@ const palette = {
   joint: { color: '#7c7266', roughness: 0.95 },
 };
 
-const bronze = casting(new URL('./clay/evlogi.js?v=5ae1bfb5', import.meta.url));
+const bronze = casting(new URL('./clay/evlogi.js?v=fa3fde9d', import.meta.url));
 export const { prepare } = bronze;
 
 export function build() {

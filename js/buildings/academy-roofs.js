@@ -1,5 +1,5 @@
 // Покривните тела и билата са снети от ортофотото в оста на кадастралния план.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const raise = (p, h) => [p[0], p[1], p[2] + h];

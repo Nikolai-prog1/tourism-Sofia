@@ -3,7 +3,8 @@
 //
 //   const scene = createScene({ map, origin, project, terrain, places });
 //   map.addLayer(scene.layer);
-//   scene.addTemple(храм) / scene.addScan(id, модел) / scene.hasScan(id)
+//   scene.prepareTemple(храм, { order, urgent }) → обещание, че моделът му е построен (model-builder.js)
+//   scene.addTemple(храм) → построеният модел, влязъл в сцената / scene.addScan(id, модел) / scene.hasScan(id)
 //   scene.temples (id → модел) / scene.scans (групата на сканиранията)
 //   scene.sync({ show, zoom, refs, themesOn, route, selected, featured, templeOn, scans })
 //   scene.pick(точка, обеми) → { keys, ref } на посочената сграда, 'blocked' зад друга сграда или null
@@ -14,17 +15,33 @@
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
-import { createCity } from './city/layer.js?v=5ae1bfb5';
-import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=5ae1bfb5';
-import { ringsAround } from './frame.js?v=5ae1bfb5';
-import { createHighlight } from './highlight.js?v=5ae1bfb5';
-import { createLod } from './lod.js?v=5ae1bfb5';
-import { phone } from './phone.js?v=5ae1bfb5';
-import { nearest, obstacles, screenRay, shell } from './pick.js?v=5ae1bfb5';
-import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=5ae1bfb5';
-import { createSun } from './sun.js?v=5ae1bfb5';
-import { addLights, buildTemple, refreshEnvironment } from './temple.js?v=5ae1bfb5';
-import { visibleModels } from './visibility.js?v=5ae1bfb5';
+import { createCity } from './city/layer.js?v=fa3fde9d';
+import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=fa3fde9d';
+import { createHighlight } from './highlight.js?v=fa3fde9d';
+import { addLights, refreshEnvironment } from './lights.js?v=fa3fde9d';
+import { createLod } from './lod.js?v=fa3fde9d';
+import { requestModel, takeModel } from './model-builder.js?v=fa3fde9d';
+import { templeJob } from './model-recipes.js?v=fa3fde9d';
+import { phone } from './phone.js?v=fa3fde9d';
+import { nearest, obstacles, screenRay, shell } from './pick.js?v=fa3fde9d';
+import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=fa3fde9d';
+import { createSun } from './sun.js?v=fa3fde9d';
+import { visibleModels } from './visibility.js?v=fa3fde9d';
+
+/**
+ * Моделът стои на място: частите му се пресмятат наново само ако релефът го е преместил или е дошла нова част
+ * (lod.js). three.js иначе умножава матриците на всички във всеки кадър, на телефон около 800.
+ */
+export function restWhileStill(model) {
+  if (Object.hasOwn(model, 'updateMatrixWorld')) return;
+  const { updateMatrixWorld } = model, last = new THREE.Vector3(NaN);
+  model.addEventListener('childadded', () => { last.x = NaN; });
+  model.updateMatrixWorld = function (force) {
+    if (!force && last.equals(this.position)) return;
+    last.copy(this.position);
+    updateMatrixWorld.call(this, force);
+  };
+}
 
 export function createScene({ map, origin, project, terrain, places, hoverColor }) {
   const mScale = origin.meterInMercatorCoordinateUnits();
@@ -60,6 +77,8 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       }
       this.camera = new THREE.Camera();
       this.scene = new THREE.Scene();
+      // Ако се пресмятат и те, three.js пресмята и всичко в тях, макар да не е мръднало (restWhileStill).
+      for (const still of [this.scene, ...modelGroups]) still.matrixAutoUpdate = false;
       this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
       this.renderer.autoClear = false;
       this.scene.add(...modelGroups, city.group);
@@ -101,6 +120,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
 
   for (const group of modelGroups) group.addEventListener('childadded', ({ child }) => {
     layer.sun?.mark(child);
+    restWhileStill(child);
     if (group === templeGroup || group === places.group) lod?.add(child);
   });
 
@@ -154,7 +174,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     return new Promise((resolve) => {
       const done = () => { compiling.delete(done); resolve(); };
       compiling.add(done);
-      layer.renderer.compileAsync(object, layer.camera, layer.scene).then(done);
+      layer.renderer.compileAsync(object, layer.camera, layer.scene).then(() => {
+        // three.js чете променливите на шейдъра чак при първото рисуване и чака видеокартата насред движението.
+        for (const program of layer.renderer.info.programs) if (program.isReady()) program.getUniforms();
+        done();
+      });
     });
   }
 
@@ -170,14 +194,19 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     await new Promise(requestAnimationFrame);
   }
 
-  /** Моделът на храм в кадастъра, веднъж. */
+  /** null, ако няма какво да се чака: храмът е без контур или моделът му вече е в сцената. */
+  const prepareTemple = (t, options) => (t.building && !temples.has(t.id) ? requestModel(templeJob(t), options) : null);
+
+  /** Моделът на храм в кадастъра, веднъж и когато вече е построен. Влиза скрит, показва го sync. */
   function addTemple(t) {
-    if (!t.building || temples.has(t.id)) return;
-    const model = buildTemple(ringsAround([t.building.rings[0]], t.building.centroid, project)[0], t);
+    const model = t.building && !temples.has(t.id) && takeModel(templeJob(t));
+    if (!model) return null;
     model.position.set(...project(t.building.centroid), 0);
     addTerrainFoundation(model, { at: t.building.centroid, rings: t.building.rings }, project);
+    model.visible = false;
     temples.set(t.id, model);
     templeGroup.add(model);
+    return model;
   }
 
   function addScan(id, model) {
@@ -252,5 +281,5 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     map.triggerRepaint();
   }
 
-  return { layer, city, pick, highlight, temples, scans: scanGroup, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
+  return { layer, city, pick, highlight, temples, scans: scanGroup, prepareTemple, addTemple, addScan, hasScan: (id) => loadedScans.has(id), sync, prewarm };
 }

@@ -1,9 +1,9 @@
 // Джамията „Баня Баши“, кадастрален контур 68134.402.53.2.
 // +X е към градината, +Y към входа от северозапад. Залата и ниското крило
 // следват контура. Откритият портик продължава на северозапад от него.
-import * as THREE from 'three';
-import { metresFrom } from '../frame.js?v=5ae1bfb5';
-import { Parts, band, lathe, localPlan, outline } from './kit.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { metresFrom } from '../frame.js?v=fa3fde9d';
+import { Parts, band, lathe, localPlan, outline } from './kit.js?v=fa3fde9d';
 
 const AXIS = 42.8;
 const ANCHOR = [23.3225446, 42.6994991];

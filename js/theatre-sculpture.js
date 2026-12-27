@@ -1,6 +1,6 @@
 // Пластиката на Народния театър. Всяка композиция е в рамката на своята стена:
 // u надясно, o към зрителя, z нагоре. Профилите са в метри.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 
 const oval = new THREE.SphereGeometry(1, 9, 6);
 const bead = new THREE.SphereGeometry(1, 6, 4);

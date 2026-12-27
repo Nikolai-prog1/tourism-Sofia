@@ -1,10 +1,10 @@
 // Докторският паметник (1882–1884): пресечена пирамида от грубо одялани блокове с имената на загиналите
 // медици, увенчана със саркофаг. Височина 10 м, лице на запад (регистър на паметниците на София); посоката и
 // площадката 9,5 × 9,5 м са от OSM. Деленето по височина е по снимки.
-import * as THREE from 'three';
-import { Parts, lathe } from './kit.js?v=5ae1bfb5';
-import { casting } from './casting.js?v=5ae1bfb5';
-import { lettering, side } from './clay/ornament.js?v=5ae1bfb5';
+import * as THREE from '../../vendor/three/three.module.js';
+import { Parts, lathe } from './kit.js?v=fa3fde9d';
+import { casting } from './casting.js?v=fa3fde9d';
+import { lettering, side } from './clay/ornament.js?v=fa3fde9d';
 
 const FACE = 276.6;
 const W = 6.3, D = 6.0; // цокълът: ширина по лицето и дълбочина
@@ -21,7 +21,7 @@ const palette = {
   joint: { color: '#7f7668', roughness: 0.95 },
 };
 
-const bronze = casting(new URL('./clay/doctors.js?v=5ae1bfb5', import.meta.url));
+const bronze = casting(new URL('./clay/doctors.js?v=fa3fde9d', import.meta.url));
 export const { prepare } = bronze;
 
 // Имена, които се четат на снимките на паметника.
@@ -114,7 +114,7 @@ function names(plates) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }));
+  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }));
 }
 
 const capital = lathe([[0.2, 0], [0.215, 0.03], [0.205, 0.06], [0.24, 0.1], [0.3, 0.17], [0.31, 0.19]], 20);
