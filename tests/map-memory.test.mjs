@@ -39,6 +39,7 @@ class Terrain {
     this.asked++;
     return { tile: tileID.bare ? null : { dem: this.dem }, u_terrain_matrix: tileID.matrix };
   }
+  pointCoordinate() { return 'от видеокартата'; }
   getDEMElevation(tileID, x, y, extent = EXTENT) {
     if (x < 0 || y < 0 || x >= extent || y >= extent) return 'съседната плочка';
     const { tile, u_terrain_matrix: m } = this.getTerrainData(tileID);
@@ -87,16 +88,27 @@ function createMap() {
       this.asked++;
       return { ...tileID, wrap, elevation };
     }
+    allowVariableZoom(transform) { return transform.pitch > 0; }
   }
   class Ground extends Terrain {} // нов клас за всеки тест: кукичките се слагат на прототипа
   Object.defineProperties(Ground.prototype, {
     getTerrainData: { value: Terrain.prototype.getTerrainData, writable: true },
     getDEMElevation: { value: Terrain.prototype.getDEMElevation, writable: true },
+    pointCoordinate: { value: Terrain.prototype.pointCoordinate, writable: true },
   });
   const coverage = new Coverage(), terrain = new Ground();
   terrain.tileManager = new Tiles();
+  const sources = { улици: { id: 'улици' }, сгради: { id: 'сгради' } };
   const map = {
-    terrain, painter: new Painter(), coverage,
+    terrain, painter: new Painter(), coverage, sources, zoomsAsked: 0,
+    style: { tileManagers: sources },
+    getSource: (id) => sources[id],
+    setSourceTileLodParams(levels, ratio, id) {
+      sources[id].calculateTileZoom = (...args) => {
+        map.zoomsAsked++;
+        return [levels, ratio, ...args].join();
+      };
+    },
     transform: { getCoveringTilesDetailsProvider: () => coverage },
     paint() {},
     _render(...args) { return this.paint(...args); },
@@ -143,6 +155,31 @@ test('в един кадър релефът на плочка се търси в
   assert.equal(terrain.asked, 2 + 200, 'извън кадър нищо не се помни');
   inFrame(map, read);
   assert.equal(terrain.asked, 204, 'новият кадър започва начисто');
+});
+
+test('точката под пиксела се смята от нарисуваните плочки и се помни до следващия кадър', () => {
+  const map = createMap(), { terrain, painter } = map;
+  rememberLookups(map);
+  // Поглед отвесно надолу: пикселът е мястото в света (100 пиксела), а по-близкото е по-високо.
+  const matrix3D = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -0.0001, 0, 0, 0, 0, 1]);
+  Object.assign(painter.transform, { _pixelMatrix3D: matrix3D, worldSize: 100, pixelsPerMeter: 1 });
+  Object.assign(terrain, { painter, exaggeration: 2 });
+  const flat = new Dem(16);
+  flat.data.fill(new Uint32Array(Uint8Array.of(130, 38, 0, 255).buffer)[0]); // 256 · 130 + 38 − 32768 = 550 м
+  Object.assign(terrain.dem = flat, { min: 550, max: 550 });
+  const tileID = { key: 'т', wrap: 0, canonical: { z: 1, x: 1, y: 0 }, matrix: matrix() };
+  let asked = 0;
+  terrain.tileManager.getRenderableTiles = () => { asked++; return [{ tileID }]; };
+  globalThis.window = { maplibregl: { MercatorCoordinate: class { constructor(x, y, z) { Object.assign(this, { x, y, z }); } } } };
+
+  const { x, y, z } = terrain.pointCoordinate({ x: 75, y: 20 });
+  assert.ok(Math.hypot(x - 0.75, y - 0.2) < 1e-9 && Math.abs(z - 1100) < 0.01, `${[x, y, z]}`);
+  assert.equal(terrain.pointCoordinate({ x: 25, y: 20 }), null, 'без плочка няма точка');
+  assert.equal(asked, 1);
+  inFrame(map, () => {});
+  terrain.pointCoordinate({ x: 75, y: 20 });
+  assert.equal(asked, 2, 'новият кадър може да е с други плочки');
+  delete globalThis.window;
 });
 
 test('нови плочки или нова дълбочина посред кадъра изчистват паметта', () => {
@@ -196,6 +233,34 @@ test('височината на плочка зависи от копието н
   });
   inFrame(map, () => ask(0, 500));
   assert.equal(coverage.asked, 7);
+});
+
+test('мащабът на плочка се смята веднъж в кадър за всички източници', () => {
+  assert.match(library, /=\w+\(9\.314,3\)/, 'числата по подразбиране в библиотеката са същите');
+  const map = createMap(), { coverage } = map;
+  rememberLookups(map);
+  assert.deepEqual(map.sources.улици, { id: 'улици' }, 'източникът, от който е взета функцията, остава както е бил');
+  const choose = (centre, distance, height = 5, toCentre = 9) => {
+    const options = {};
+    assert.equal(coverage.allowVariableZoom({ pitch: 60 }, options), true);
+    return options.calculateTileZoom(centre, distance, height, toCentre, 37);
+  };
+  inFrame(map, () => {
+    for (let i = 0; i < 3; i++) for (const distance of [0, 1, 2]) assert.equal(choose(16, distance), `9.314,3,16,${distance},5,9,37`);
+    assert.equal(map.zoomsAsked, 3, 'трите източника питат за едни и същи плочки');
+    assert.equal(choose(17, 1), '9.314,3,17,1,5,9,37', 'по-едрите плочки на релефа са в друг мащаб');
+    assert.equal(choose(16, 1, 6), '9.314,3,16,1,6,9,37', 'камерата се е преместила');
+    assert.equal(choose(16, 1, 6, 8), '9.314,3,16,1,6,8,37');
+    assert.equal(map.zoomsAsked, 6);
+    const own = () => 14, options = { calculateTileZoom: own };
+    coverage.allowVariableZoom({ pitch: 60 }, options);
+    assert.equal(options.calculateTileZoom, own, 'източник със своя функция си я пази');
+  });
+  inFrame(map, () => choose(16, 1));
+  assert.equal(map.zoomsAsked, 7, 'новият кадър започва начисто');
+  const outside = {};
+  coverage.allowVariableZoom({ pitch: 60 }, outside);
+  assert.deepEqual(outside, {}, 'извън кадър библиотеката смята сама');
 });
 
 test('скрит слой не рисува маска', () => {

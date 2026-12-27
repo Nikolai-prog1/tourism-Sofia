@@ -114,7 +114,7 @@ function names(plates) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }));
+  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }));
 }
 
 const capital = lathe([[0.2, 0], [0.215, 0.03], [0.205, 0.06], [0.24, 0.1], [0.3, 0.17], [0.31, 0.19]], 20);

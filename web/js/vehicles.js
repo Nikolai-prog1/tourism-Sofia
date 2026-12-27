@@ -8,6 +8,7 @@ import { destinationBoards, vehicleGeometry } from './vehicle-models.js';
 const BODY = { front: [7.83, 2.4], middle: [8.15, 2.4], rear: [7.83, 2.4], joint: [1.04, 2.12] }, BUS = [12, 2.55], ROOF = 3.15;
 const SHADOWS = 2048, FAN = [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5];
 const MODELS_ZOOM = 15.5;
+const LONGEST = 60; // м около колата: половин трамвай и сянката му, с запас
 
 /** Качва само първите count записа: местата са за целия автопарк, а в изгледа са десетина коли. */
 function upload(attribute, count) {
@@ -118,10 +119,6 @@ export function createVehicles(map, scene, project, terrain) {
     mesh.setMatrixAt(mesh.count++, matrix);
     shadows.add(kind, matrix, opacity);
     if (!line) return;
-    if (!boards) {
-      boards = destinationBoards();
-      register('boards', boards.mesh);
-    }
     const tram = kind === 'front';
     // Нормалата на таблото сочи навън, горният ръб е по +Z.
     for (const side of [-1, 0, 1]) {
@@ -133,7 +130,16 @@ export function createVehicles(map, scene, project, terrain) {
     }
   }
 
-  function draw(features) {
+  /**
+   * Вижда ли се кола на това място. При наклонен изглед рамката на картата (transport.js) е няколко пъти по-голяма
+   * от видимото. Извън екрана има запас от четвърт екран: до следващото пресмятане камерата се движи.
+   */
+  function inView(x, y, z, { elements: m }) {
+    const w = m[3] * x + m[7] * y + m[11] * z + m[15], edge = 1.25 * w + LONGEST * Math.hypot(m[3], m[7], m[11]);
+    return Math.abs(m[0] * x + m[4] * y + m[8] * z + m[12]) <= edge && Math.abs(m[1] * x + m[5] * y + m[9] * z + m[13]) <= edge;
+  }
+
+  function draw(features, view) {
     // Между две пресмятания на местата (transport.js) се движи само камерата: матриците вече са качени.
     const close = map.getZoom() >= MODELS_ZOOM;
     if (features === drawn && close === drawnClose) return;
@@ -145,7 +151,8 @@ export function createVehicles(map, scene, project, terrain) {
       const { mode, bearing, line, id } = properties;
       opacity = pose?.opacity ?? 1;
       if (mode === 'metro') continue;
-      const [x, y] = project(geometry.coordinates);
+      const [x, y] = project(geometry.coordinates), z = height(x, y);
+      if (view && z != null && !inView(x, y, z, view)) continue;
       const angle = bearing * Math.PI / 180;
       function axis(d) {
         const s = pose?.s + d;
@@ -178,10 +185,16 @@ export function createVehicles(map, scene, project, terrain) {
   const prior = scene.onBeforeRender;
   scene.onBeforeRender = function (...args) {
     prior?.apply(this, args);
-    if (source) draw(source());
+    if (source) draw(source(), args[2]?.projectionMatrix);
   };
-  return getFrame => {
+  map.on?.('moveend', () => { drawn = null; }); // камерата може да е прескочила на друго място
+  /** getFrame() дава колите за кадъра, а lines са имената на всички линии за табелите. */
+  return (getFrame, lines) => {
     source = getFrame;
+    if (source && !boards) {
+      boards = destinationBoards(lines);
+      register('boards', boards.mesh);
+    }
     if (!source) {
       draw([]);
       map.triggerRepaint?.();

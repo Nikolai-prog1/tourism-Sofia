@@ -239,7 +239,8 @@ function makeGeometry({ streams, position, finish, paint, index, box, sphere, bl
   } else {
     const smooth = new THREE.InterleavedBuffer(finish, 4);
     geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
-    geometry.setAttribute('normal', new THREE.InterleavedBufferAttribute(smooth, 3, 0, true));
+    // Четири числа, макар шейдърът да чете три: D3D няма формат с три по 16 бита и би преобразувал всеки модел.
+    geometry.setAttribute('normal', new THREE.InterleavedBufferAttribute(smooth, 4, 0, true));
     geometry.setAttribute('rough', new THREE.InterleavedBufferAttribute(smooth, 1, 3, true));
     geometry.setAttribute('paint', new THREE.BufferAttribute(paint, 4, true));
   }

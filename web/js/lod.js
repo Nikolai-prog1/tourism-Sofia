@@ -14,7 +14,7 @@
 //
 // На компютър не се ползва (scene.js, phone.js). Тестове: tests/lod.test.mjs.
 import * as THREE from 'three';
-import { makeVariant } from './lod-index.js';
+import { inPieces, makeVariant } from './lod-index.js';
 
 /** Страна на кубчето в метри по варианти; нулата е пълният модел. */
 export const CELLS = [0, 0.1, 0.2, 0.4, 0.8, 1.6];
@@ -22,6 +22,7 @@ const MERGED = 3; // от този вариант нагоре частите с
 const PIXELS = 0.45; // най-голямото кубче в CSS пиксели
 const SLACK = 1.15; // връщане към по-едрия вариант чак при толкова запас, за да не прескача на границата
 const MIN_TRIANGLES = 300; // по-малките части не се опростяват поотделно
+const PORTION_MS = 4; // толкова наведнъж се праща на нишката, преди страницата да поеме пръста и кадъра
 
 /** Метри в един CSS пиксел при най-близката точка на кълбо с център at и радиус radius; 0 = до камерата. */
 export function metresPerPixel({ elements: m }, at, radius, width) {
@@ -93,7 +94,7 @@ function joinedPart(toModel, { mesh, surface }) {
     color: mesh.material.color.toArray(), mirrored: matrix.determinant() < 0 };
 }
 
-/** Смята вариант в отделна нишка; без нишка или при грешка в нея смята на място. */
+/** Смята вариант в отделна нишка; без нишка или при грешка в нея смята на място. pause() дели пращането на порции. */
 function createRunner() {
   const pending = new Map();
   let worker, nextId = 0;
@@ -118,19 +119,32 @@ function createRunner() {
       fallBack(error);
     }
   }
-  return async (job) => {
+  return async (job, pause) => {
     if (!worker) return makeVariant(job);
-    return new Promise((resolve, reject) => {
-      const id = ++nextId;
-      pending.set(id, { job, resolve, reject });
-      worker.postMessage({ id, job });
-    });
+    const id = ++nextId;
+    const answer = new Promise((resolve, reject) => { pending.set(id, { job, resolve, reject }); });
+    let until = performance.now() + PORTION_MS;
+    for (const message of inPieces(job)) {
+      if (performance.now() > until) {
+        await pause();
+        until = performance.now() + PORTION_MS;
+      }
+      if (!pending.has(id)) break; // нишката е спряла и задачата вече се смята тук
+      worker.postMessage({ id, ...message }, message.piece ? [message.piece.buffer] : []);
+    }
+    return answer;
   };
 }
 
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
 export function createLod({ onReady = () => {}, prepare = async () => {}, run = createRunner() } = {}) {
   const entries = new Map();
-  let busy = false;
+  let busy = false, resting = true;
+  /** Пуска другите задачи на страницата, а докато картата се движи, изчаква я да спре. */
+  async function pause() {
+    do await wait(resting ? 0 : 50); while (!resting);
+  }
 
   function show(model, entry, level) {
     const far = entry.merged[level];
@@ -167,7 +181,7 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
         .map(([name, { array, itemSize }]) => [name, { array, itemSize }])),
       index: part.full.index?.array,
       joined: whole && part.surface ? joinedPart(toModel, part) : null,
-    })) });
+    })) }, pause);
     const far = new THREE.Group();
     for (const geometry of joined) {
       const example = parts.find(({ surface }) => surface === geometry.surface).mesh.material;
@@ -216,6 +230,7 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
     },
 
     update(matrix, width, moving = false) {
+      resting = !moving;
       let appeared = false, next = null;
       const at = new THREE.Vector3();
       for (const [model, entry] of entries) {

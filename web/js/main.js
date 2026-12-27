@@ -300,6 +300,7 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
       id: 'th-selected-icon', type: 'symbol', source: 'th-selected', filter: ['==', ['geometry-type'], 'Point'],
       layout: { 'icon-image': ['get', 'selectedIcon'], 'icon-size': 0.95, 'icon-allow-overlap': true },
     });
+  setVis(Object.values(OUTLINES).flat(), false);
   tuneMap(map);
   updateTemples();
   applyLayerToggles();
@@ -404,6 +405,19 @@ async function loadToggle(input, load, status = $('#map-status')) {
         message(status);
     }
   }
+}
+
+// Слоевете за посоченото и за избраното. Докато няма такова, са изключени: иначе MapLibre обхожда празните им
+// плочки във всеки кадър и прерисува земята под тях.
+const OUTLINES = {
+  'th-hover': ['th-hover-fill', 'th-hover-relief', 'th-hover-line'],
+  'th-selected': ['th-selected-line', 'th-selected-pt', 'th-selected-icon'],
+};
+function outline(source, features) {
+  const ids = OUTLINES[source], shown = map.getLayer(ids[0]) && map.getLayoutProperty(ids[0], 'visibility') !== 'none';
+  if (!features.length && !shown) return;
+  map.getSource(source).setData(collection(features));
+  setVis(ids, features.length > 0);
 }
 
 const LAYER_IDS = {
@@ -531,9 +545,9 @@ function asReady(items) {
   return slots.map(({ turn }) => turn);
 }
 
-/** Подготвя шейдърите на модела, докато още е скрит, за да не спре картата в кадъра, в който се появи. */
+/** Подготвя шейдърите на новия модел, докато още е скрит, за да не спре картата в кадъра, в който се появи. */
 async function warmUp(model) {
-  model.visible = false;
+  if (model.visible) return; // сграда с няколко записа идва по веднъж за всеки, а вече се вижда
   await scene.prewarm(model).catch((error) => console.warn('Подготовка на шейдърите:', error));
 }
 async function showModel(model) {
@@ -858,7 +872,7 @@ function hoverInfo(point) {
 }
 function highlight(hit) {
   const area = hit?.f && hit.f.geometry.type !== 'Point';
-  map.getSource('th-hover').setData(collection(area ? [hit.f] : []));
+  outline('th-hover', area ? [hit.f] : []);
   scene.highlight(area ? null : hit, hit ? siteTargets() : []);
 }
 
@@ -1082,7 +1096,7 @@ async function openPoi(l, record, clickAt) {
   markCurrent(key);
   if (l.id === 'parkove') {
     document.title = p.name + ' · ' + pageTitle;
-    map.getSource('th-selected').setData(collection([f]));
+    outline('th-selected', [f]);
     openPark(f, placePhotos.get(key) ?? [], clickAt, at);
     return;
   }
@@ -1132,7 +1146,7 @@ async function openPoi(l, record, clickAt) {
   const marker = TH.markerAt(atlas, l, f);
   const geometry = marker ? { type: 'Point', coordinates: marker } : f.geometry;
   const selected = { ...f, geometry, properties: { ...p, selectedIcon: TH.iconId(l, f) } };
-  map.getSource('th-selected').setData({ type: 'FeatureCollection', features: [selected] });
+  outline('th-selected', [selected]);
   $('#poi').hidden = false;
   focusCard('#p-name');
   document.body.classList.add('has-detail');
@@ -1194,7 +1208,7 @@ function closePoi(hide = true, resetAddress = hide) {
   parkPopup = null;
   park?.remove();
   syncModels();
-  map.getSource('th-selected')?.setData({ type: 'FeatureCollection', features: [] });
+  outline('th-selected', []);
   $('#poi').hidden = true;
   if (hide) {
     document.body.classList.remove('has-detail');

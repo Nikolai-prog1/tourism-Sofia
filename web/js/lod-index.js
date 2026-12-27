@@ -169,3 +169,39 @@ export function makeVariant({ cell, parts }) {
   });
   return { single, joined: [...groups].filter(([, members]) => members.length).map(([surface, members]) => join(surface, members)) };
 }
+
+const PIECE = 1 << 18; // числа в едно парче: 1 MB
+
+/** Същата задача с map(масив) на мястото на всеки масив. */
+const mapArrays = ({ cell, parts }, map) => ({ cell, parts: parts.map(({ attributes, index, joined }) => ({
+  joined, index: map(index),
+  attributes: Object.fromEntries(Object.entries(attributes).map(([name, { array, itemSize }]) => [name, { array: map(array), itemSize }])),
+})) });
+
+/**
+ * Задачата за makeVariant като малки съобщения към нишката. Моделът е до 20 MB и копирането му наведнъж
+ * спира телефона за десетки милисекунди.
+ */
+export function* inPieces(job) {
+  const arrays = [];
+  const bare = mapArrays(job, (array) => array && arrays.push(array) - 1);
+  for (const [number, array] of arrays.entries()) {
+    for (let at = 0; !at || at < array.length; at += PIECE) yield { number, at, length: array.length, piece: array.slice(at, at + PIECE) };
+  }
+  yield { bare };
+}
+
+/** Другият край: връща цялата задача с последното съобщение, а дотогава null. */
+export function collector() {
+  let arrays = [];
+  return ({ number, at, length, piece, bare }) => {
+    if (piece) {
+      arrays[number] ??= new piece.constructor(length);
+      arrays[number].set(piece, at);
+      return null;
+    }
+    const whole = arrays;
+    arrays = [];
+    return mapArrays(bare, (i) => whole[i]);
+  };
+}

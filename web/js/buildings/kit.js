@@ -291,7 +291,8 @@ export function inscription(group, f, text, u, o, z, w, h, color = '#6f5a38', fo
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    // forceSinglePass: плоска табела няма отпред и отзад. Иначе three.js я рисува на два пъти и проверява шейдъра ѝ във всеки кадър.
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
   // Четим по посока на u, гледайки стената отвън.
   const [x, y] = f.point(u, o);
   sign.applyMatrix4(new THREE.Matrix4().makeBasis(

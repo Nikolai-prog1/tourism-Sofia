@@ -28,6 +28,21 @@ import { addTerrainFoundation, PLACES_ZOOM } from './places.js';
 import { createSun } from './sun.js';
 import { visibleModels } from './visibility.js';
 
+/**
+ * Моделът стои на място: частите му се пресмятат наново само ако релефът го е преместил или е дошла нова част
+ * (lod.js). three.js иначе умножава матриците на всички във всеки кадър, на телефон около 800.
+ */
+export function restWhileStill(model) {
+  if (Object.hasOwn(model, 'updateMatrixWorld')) return;
+  const { updateMatrixWorld } = model, last = new THREE.Vector3(NaN);
+  model.addEventListener('childadded', () => { last.x = NaN; });
+  model.updateMatrixWorld = function (force) {
+    if (!force && last.equals(this.position)) return;
+    last.copy(this.position);
+    updateMatrixWorld.call(this, force);
+  };
+}
+
 export function createScene({ map, origin, project, terrain, places, hoverColor }) {
   const mScale = origin.meterInMercatorCoordinateUnits();
   const templeGroup = new THREE.Group();
@@ -62,6 +77,8 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       }
       this.camera = new THREE.Camera();
       this.scene = new THREE.Scene();
+      // Ако се пресмятат и те, three.js пресмята и всичко в тях, макар да не е мръднало (restWhileStill).
+      for (const still of [this.scene, ...modelGroups]) still.matrixAutoUpdate = false;
       this.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
       this.renderer.autoClear = false;
       this.scene.add(...modelGroups, city.group);
@@ -103,6 +120,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
 
   for (const group of modelGroups) group.addEventListener('childadded', ({ child }) => {
     layer.sun?.mark(child);
+    restWhileStill(child);
     if (group === templeGroup || group === places.group) lod?.add(child);
   });
 
@@ -156,7 +174,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     return new Promise((resolve) => {
       const done = () => { compiling.delete(done); resolve(); };
       compiling.add(done);
-      layer.renderer.compileAsync(object, layer.camera, layer.scene).then(done);
+      layer.renderer.compileAsync(object, layer.camera, layer.scene).then(() => {
+        // three.js чете променливите на шейдъра чак при първото рисуване и чака видеокартата насред движението.
+        for (const program of layer.renderer.info.programs) if (program.isReady()) program.getUniforms();
+        done();
+      });
     });
   }
 
@@ -175,12 +197,13 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   /** null, ако няма какво да се чака: храмът е без контур или моделът му вече е в сцената. */
   const prepareTemple = (t, options) => (t.building && !temples.has(t.id) ? requestModel(templeJob(t), options) : null);
 
-  /** Моделът на храм в кадастъра, веднъж и когато вече е построен. */
+  /** Моделът на храм в кадастъра, веднъж и когато вече е построен. Влиза скрит, показва го sync. */
   function addTemple(t) {
     const model = t.building && !temples.has(t.id) && takeModel(templeJob(t));
     if (!model) return null;
     model.position.set(...project(t.building.centroid), 0);
     addTerrainFoundation(model, { at: t.building.centroid, rings: t.building.rings }, project);
+    model.visible = false;
     temples.set(t.id, model);
     templeGroup.add(model);
     return model;
