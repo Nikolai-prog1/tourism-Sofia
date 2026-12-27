@@ -2,7 +2,7 @@
 // фиг. 1 от техническото задание на НБКМ за фасадите (2019, с. 3–4).
 // X е на юг по колонадата, Y към „Кракра“. Котите над терена са приблизителни.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, inscription, lathe, spread } from './kit.js?v=87f05883';
+import { Parts, inscription, lathe, spread } from './kit.js?v=1337b760';
 
 const AXIS = -101.8;
 export const view = { bearing: 102, pitch: 60, maxZoom: 18.7 };

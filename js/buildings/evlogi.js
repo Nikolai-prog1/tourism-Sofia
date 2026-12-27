@@ -1,20 +1,20 @@
 // Паметникът на Евлоги и Христо Георгиеви (Кирил Шиваров, 1934): двамата седят от двете страни на
-// централния вход на Софийския университет. Записът е в средата между тях. Постаментите стоят на
-// издатините от кадастралния контур на Ректората; височината им е по модела на сградата (university.js).
+// централния вход на Софийския университет. Записът е в средата между тях. Постаментите стоят в
+// двата края на стълбището; мястото и височината им следват модела на Ректората (university.js).
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts } from './kit.js?v=87f05883';
-import { casting } from './casting.js?v=87f05883';
-import { lettering } from './clay/ornament.js?v=87f05883';
+import { Parts } from './kit.js?v=1337b760';
+import { casting } from './casting.js?v=1337b760';
+import { lettering } from './clay/ornament.js?v=1337b760';
 
-const FACE = 275.7; // по оста на входа
+const FACE = 261.3; // по оста на входа
 const TOP = 2.26;
 // Метри от записа: север за Евлоги, юг за Христо.
 const PLACES = [
-  { name: 'evlogi', at: [-2.35, 16.2], turn: 14, text: ['ЕВЛОГИ ГЕОРГИЕВ', '1819 · КАРЛОВО · 1897'] },
-  { name: 'hristo', at: [-3.75, -10.9], turn: -14, text: ['ХРИСТО ГЕОРГИЕВ', '1824 · КАРЛОВО · 1872'] },
+  { name: 'evlogi', at: [-1.4, 12.07], turn: 14, text: ['ЕВЛОГИ ГЕОРГИЕВ', '1819 · КАРЛОВО · 1897'] },
+  { name: 'hristo', at: [2.44, -13.04], turn: -14, text: ['ХРИСТО ГЕОРГИЕВ', '1824 · КАРЛОВО · 1872'] },
 ];
 
-export const view = { bearing: 96, pitch: 60, zoom: 18.9 };
+export const view = { bearing: 81, pitch: 60, zoom: 18.9 };
 
 const palette = {
   granite: { color: '#a79a88', roughness: 0.85 },
@@ -22,7 +22,7 @@ const palette = {
   joint: { color: '#7c7266', roughness: 0.95 },
 };
 
-const bronze = casting(new URL('./clay/evlogi.js?v=87f05883', import.meta.url));
+const bronze = casting(new URL('./clay/evlogi.js?v=1337b760', import.meta.url));
 export const { prepare } = bronze;
 
 export function build() {

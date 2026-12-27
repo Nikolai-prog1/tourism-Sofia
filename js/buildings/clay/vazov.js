@@ -1,9 +1,9 @@
 // Иван Вазов по снимките на паметника: седнал върху скала, с книга в дясната ръка и обърната наляво глава.
 // +Y е напред, +X е дясната му ръка; начало е плинтът.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { crags } from './ornament.js?v=87f05883';
-import { SIDES, foot, grip, hand, head, leg, ridge, shoe, sitting, sleeve, suit, within } from './people.js?v=87f05883';
-import { BRONZE, Cast, Clay, block, ellipsoid, limb, placed, pose, relief } from './sculpt.js?v=87f05883';
+import { crags } from './ornament.js?v=1337b760';
+import { SIDES, foot, grip, hand, head, leg, ridge, shoe, sitting, sleeve, suit, within } from './people.js?v=1337b760';
+import { BRONZE, Cast, Clay, block, ellipsoid, limb, placed, pose, relief } from './sculpt.js?v=1337b760';
 
 const SCALE = 1.72;
 const LOOK = { ...BRONZE, deep: '#111514', base: '#343b3a', high: '#6a716b', patina: '#86a093', amount: 0.42, roughness: 0.55 };

@@ -6,7 +6,7 @@
 //                                            опакото гледа към +Y, палецът е към -X; лявата е с огледална матрица
 //   sleeve, leg, boot, shoe                → добавят тела към Clay по ставите
 import * as THREE from '../../../vendor/three/three.module.js';
-import { Clay, along, ball, bell, block, both, chain, ellipsoid, half, limb, loft, meet, patch, placed, pose, relief, smooth, torus } from './sculpt.js?v=87f05883';
+import { Clay, along, ball, bell, block, both, chain, ellipsoid, half, limb, loft, meet, patch, placed, pose, relief, smooth, torus } from './sculpt.js?v=1337b760';
 
 export const SIDES = [-1, 1];
 const { lerp } = THREE.MathUtils;
