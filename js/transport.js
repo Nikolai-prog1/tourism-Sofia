@@ -1,9 +1,9 @@
-import { lang, latin, locale, tr } from './i18n.js?v=29ba2027';
-import { once, readJSON } from './data.js?v=29ba2027';
-import { metres } from './geom.js?v=29ba2027';
-import { decodeRealtime } from './gtfs-rt.js?v=29ba2027';
-import { routeTracks, receive, displayed, toGeo, serverClock, decodeLine, DELAY } from './vehicle-motion.js?v=29ba2027';
-import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js?v=29ba2027';
+import { lang, latin, locale, tr } from './i18n.js?v=efaa036e';
+import { once, readJSON } from './data.js?v=efaa036e';
+import { metres } from './geom.js?v=efaa036e';
+import { decodeRealtime } from './gtfs-rt.js?v=efaa036e';
+import { routeTracks, receive, displayed, toGeo, serverClock, decodeLine, DELAY } from './vehicle-motion.js?v=efaa036e';
+import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js?v=efaa036e';
 
 const DATA = 'data/transport/';
 const keys = Object.keys(modes);

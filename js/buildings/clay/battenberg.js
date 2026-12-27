@@ -2,8 +2,8 @@
 // каменните кръстове, ъгловите върхове, палметите и йонийските капители. Рамката е тази на battenberg.js:
 // начало в средата на сградата, +X към входа.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { SIDES } from './people.js?v=29ba2027';
-import { BRONZE, Cast, Clay, ball, block, chain, ellipsoid, limb, loft, placed, plate, pose, torus } from './sculpt.js?v=29ba2027';
+import { SIDES } from './people.js?v=efaa036e';
+import { BRONZE, Cast, Clay, ball, block, chain, ellipsoid, limb, loft, placed, plate, pose, torus } from './sculpt.js?v=efaa036e';
 
 const DARK = { ...BRONZE, deep: '#0d1614', base: '#26443c', high: '#5b8272', patina: '#3f7a66', amount: 0.45, roughness: 0.6 };
 const STONE = { deep: '#75695c', base: '#c8b7a3', high: '#ddcfbd', patina: '#a4998a', amount: 0.2, roughness: 0.92, metalness: 0 };

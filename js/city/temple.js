@@ -6,12 +6,12 @@
 //
 // Кадастърът знае само контура и води почти всяка църква като един етаж от 3 м. Размерите тук са обичайните
 // за църква с такава широчина, а не измерени: истинският вид е в подробните модели (web/js/temple.js).
-import { mix, WHITE } from './design.js?v=29ba2027';
-import { insideRing } from './inside.js?v=29ba2027';
-import { axisAngle } from './outline.js?v=29ba2027';
-import { BANDS, KIND } from './pen.js?v=29ba2027';
-import { lathe, sideOf } from './props.js?v=29ba2027';
-import { area, skeleton } from './skeleton.js?v=29ba2027';
+import { mix, WHITE } from './design.js?v=efaa036e';
+import { insideRing } from './inside.js?v=efaa036e';
+import { axisAngle } from './outline.js?v=efaa036e';
+import { BANDS, KIND } from './pen.js?v=efaa036e';
+import { lathe, sideOf } from './props.js?v=efaa036e';
+import { area, skeleton } from './skeleton.js?v=efaa036e';
 
 const GOLD = [224, 184, 92];
 const DOME = [[1.1, 0], [1.08, 0.2], [0.96, 0.52], [0.72, 0.82], [0.4, 1.03], [0.13, 1.12], [0.13, 1.3], [0.02, 1.45]];

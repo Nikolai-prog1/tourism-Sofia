@@ -1,4 +1,4 @@
-// „Слънце“ на Георги Чапкънов. Диаметър около 7 м, класове 2,60 и 1,80 м.
+// „Слънце“ на Георги Чапкънов. Диаметър около 6,4 м, класове 2,60 и 1,80 м.
 // Размери от ndk.bg/bg/istoria, силует и профил по въздушен кадър 0:06.
 // Всички координати са в рамката на фасадата: u, отстъп, височина.
 import * as THREE from '../../vendor/three/three.module.js';
@@ -6,9 +6,9 @@ import * as THREE from '../../vendor/three/three.module.js';
 const TAU = Math.PI * 2;
 const LONG = 2.6;
 const SHORT = 1.8;
-const RADIUS = 0.94;
-const pipe = new THREE.CylinderGeometry(1,1,1,7);
-const seed = new THREE.SphereGeometry(1,8,5);
+const ROOT = 0.6; // класовете започват под диска: при 2,60 м релефът е 6,4 м, както е измерен по снимката
+const pipe = new THREE.CylinderGeometry(1,1,1,4,1,true);
+const seed = new THREE.SphereGeometry(1,5,3);
 
 function stick(f, mat, a, b, r, depth = r) {
   const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b);
@@ -33,7 +33,7 @@ function ear(f,u,o,z,angle,length,width,bend,shade,index) {
   const c = Math.cos(angle), s = Math.sin(angle);
   const at = (r,v,depth) => [u + r * c - v * s,o + depth,z + r * s + v * c];
   const y = t => Math.sin(t * 0.65) * bend;
-  const r = t => RADIUS - 0.07 + length * t;
+  const r = t => ROOT + length * t;
   const stem = [0,0.29,0.59,0.81,1];
   for (let i = 1; i < stem.length; i++) {
     const a = stem[i - 1], b = stem[i];
@@ -49,7 +49,7 @@ function ear(f,u,o,z,angle,length,width,bend,shade,index) {
       const color = (k + index + sign) % 4 === 0 ? 'bronzeLight' : shade;
       const p = at(r(t),v + sign * 0.018,0.16 * t + 0.027);
       const q = at(r(t) + 0.188, v + sign * scale * 0.82 * taper, 0.202 * t + 0.057);
-      kernel(f,color,p,q,0.04 * taper + 0.012,0.049);
+      kernel(f,color,p,q,0.062 * taper + 0.02,0.049);
       const end = at(r(t) + 0.275,v + sign * scale * 1.07 * taper,0.227 * t + 0.06);
       stick(f,color,q,end,0.016,0.013);
     }

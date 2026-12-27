@@ -11,8 +11,8 @@
 // габаритите (crossed): на блоковете от триъгълници, които model-pack.js е записал, и на сградите.
 // Тестовете са в tests/pick.test.mjs.
 import * as THREE from 'three';
-import { ringsAround } from './frame.js?v=29ba2027';
-import { BLOCK } from './model-pack.js?v=29ba2027';
+import { ringsAround } from './frame.js?v=efaa036e';
+import { BLOCK } from './model-pack.js?v=efaa036e';
 
 /** Лъч в координатите на сцената през точка от екрана (пиксели от горния ляв ъгъл). */
 export function screenRay(matrix, { x, y }, { width, height }) {

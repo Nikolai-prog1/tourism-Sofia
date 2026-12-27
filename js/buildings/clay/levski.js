@@ -1,9 +1,9 @@
 // Пластиката на паметника на Левски. „relief“: портретът на апостола в лавров венец, счупеният фронтон с
 // веригите и четирите рамки за надписи. „lamps“: чугунените канделабри в ъглите. +Y е към лицето.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { leaf, part, ribbon, side } from './ornament.js?v=29ba2027';
-import { SIDES, button, head } from './people.js?v=29ba2027';
-import { BRONZE, Cast, Clay, ball, block, both, chain, ellipsoid, half, limb, loft, placed, pose, relief, torus } from './sculpt.js?v=29ba2027';
+import { leaf, part, ribbon, side } from './ornament.js?v=efaa036e';
+import { SIDES, button, head } from './people.js?v=efaa036e';
+import { BRONZE, Cast, Clay, ball, block, both, chain, ellipsoid, half, limb, loft, placed, pose, relief, torus } from './sculpt.js?v=efaa036e';
 
 const DARK = { ...BRONZE, deep: '#101312', base: '#343a36', high: '#737a70', patina: '#5f7a6c', amount: 0.3 };
 const STONE = { deep: '#5b5348', base: '#a39787', high: '#c6bcac', patina: '#8b8274', amount: 0.25, roughness: 0.92, metalness: 0 };

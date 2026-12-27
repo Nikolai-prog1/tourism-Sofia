@@ -2,9 +2,9 @@
 // Кадастрален контур 68134.402.52.1. Котите и обемите са по разрез А–А,
 // разпределенията и въздушната снимка от заданието на Софияплан, с фасади по снимки.
 import * as THREE from '../../vendor/three/three.module.js';
-import { localPlan, outline, Parts } from './kit.js?v=29ba2027';
-import { clad, entrance, pavilionFace, smallerSide, stripedPlaster, wings } from './mineral-bath-facades.js?v=29ba2027';
-import { barrel, chimney, cupola, roof, skylight, turret, vent } from './mineral-bath-roofs.js?v=29ba2027';
+import { localPlan, outline, Parts } from './kit.js?v=efaa036e';
+import { clad, entrance, pavilionFace, smallerSide, stripedPlaster, wings } from './mineral-bath-facades.js?v=efaa036e';
+import { barrel, chimney, cupola, roof, skylight, turret, vent } from './mineral-bath-roofs.js?v=efaa036e';
 
 const AXIS = -12.2;
 const EAVE = 10.04;

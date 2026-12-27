@@ -1,9 +1,9 @@
 // Паметник на патриарх Евтимий на площада с неговото име, „Попа“ (Марко Марков, 1939). Фигура 2,20 м върху
 // пиедестал 1,70 м: обърната пресечена пирамида на двустъпална площадка (регистър на паметниците на София).
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts } from './kit.js?v=29ba2027';
-import { casting } from './casting.js?v=29ba2027';
-import { lettering } from './clay/ornament.js?v=29ba2027';
+import { Parts } from './kit.js?v=efaa036e';
+import { casting } from './casting.js?v=efaa036e';
+import { lettering } from './clay/ornament.js?v=efaa036e';
 
 const FACE = 131; // към кръстовището; зад него са пейките и къщата на северозапад
 const STEP = 0.2, H = 1.5, TOP = STEP + H;
@@ -15,7 +15,7 @@ const palette = {
   slab: { color: '#6f6c69', roughness: 0.85 },
 };
 
-const bronze = casting(new URL('./clay/evtimiy.js?v=29ba2027', import.meta.url));
+const bronze = casting(new URL('./clay/evtimiy.js?v=efaa036e', import.meta.url));
 export const { prepare } = bronze;
 
 export function build() {

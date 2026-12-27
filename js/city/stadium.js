@@ -5,10 +5,10 @@
 // Моделът е обобщен. Местата и контурите са истински, а височините, редовете и цветовете са приблизителни.
 // Всичко е една „сграда“, затова стои на една височина: теренът е равен, а под него и под трибуните има
 // стена надолу, за да не виси над наклонена земя.
-import { mix, WHITE } from './design.js?v=29ba2027';
-import { BAND, LAWN, LIGHT } from './format.js?v=29ba2027';
-import { KIND } from './pen.js?v=29ba2027';
-import { lathe, lengthOf } from './props.js?v=29ba2027';
+import { mix, WHITE } from './design.js?v=efaa036e';
+import { BAND, LAWN, LIGHT } from './format.js?v=efaa036e';
+import { KIND } from './pen.js?v=efaa036e';
+import { lathe, lengthOf } from './props.js?v=efaa036e';
 
 const FOOT = 9, GROUND = 0.5, WALK = 1.6, RAIL = 1.1; // м: под земята, полето, пътеката и парапетът отзад
 const LANE = 1.22, SECTOR = 14;                        // м: коридор на пистата; през толкова има стълби (shader.js)

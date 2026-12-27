@@ -1,7 +1,7 @@
 // Дребни помощници и предмети, общи за покривите и фасадите: стена като отсечка, поредица от случайни
 // числа за сградата, храст и чадър.
-import { draw } from './design.js?v=29ba2027';
-import { KIND } from './pen.js?v=29ba2027';
+import { draw } from './design.js?v=efaa036e';
+import { KIND } from './pen.js?v=efaa036e';
 
 export const LEAF = [126, 156, 88], WOOD = [178, 132, 92];
 export const CLOTH = [[222, 96, 78], [238, 186, 92], [98, 154, 146], [244, 232, 206], [112, 148, 188]];

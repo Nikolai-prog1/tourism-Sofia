@@ -1,9 +1,9 @@
 // Паметник на Иван Вазов в градинката до черквата „Света София“. Размерите са приблизителни, по снимки:
 // двустъпален гранитен постамент с позлатен подпис на площадка с нисък борд.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts } from './kit.js?v=29ba2027';
-import { casting } from './casting.js?v=29ba2027';
-import { lettering, side } from './clay/ornament.js?v=29ba2027';
+import { Parts } from './kit.js?v=efaa036e';
+import { casting } from './casting.js?v=efaa036e';
+import { lettering, side } from './clay/ornament.js?v=efaa036e';
 
 const FACE = 275; // на запад, към улица „Г. С. Раковски“ (спътникова снимка)
 const TOP = 1.98;
@@ -17,7 +17,7 @@ const palette = {
   kerb: { color: '#9d9890', roughness: 0.85 },
 };
 
-const bronze = casting(new URL('./clay/vazov.js?v=29ba2027', import.meta.url));
+const bronze = casting(new URL('./clay/vazov.js?v=efaa036e', import.meta.url));
 export const { prepare } = bronze;
 
 export function build() {
