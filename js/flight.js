@@ -1,6 +1,6 @@
-import { cityMinzoom } from './city.js?v=fc7b3e0c';
-import { fitView } from './details.js?v=fc7b3e0c';
-import { metres } from './geom.js?v=fc7b3e0c';
+import { cityMinzoom } from './city.js?v=5ae1bfb5';
+import { fitView } from './details.js?v=5ae1bfb5';
+import { metres } from './geom.js?v=5ae1bfb5';
 
 const radians = Math.PI / 180;
 const ease = (t) => (1 - Math.cos(Math.PI * t)) / 2;

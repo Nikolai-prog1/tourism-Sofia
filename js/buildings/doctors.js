@@ -2,9 +2,9 @@
 // медици, увенчана със саркофаг. Височина 10 м, лице на запад (регистър на паметниците на София); посоката и
 // площадката 9,5 × 9,5 м са от OSM. Деленето по височина е по снимки.
 import * as THREE from 'three';
-import { Parts, lathe } from './kit.js?v=fc7b3e0c';
-import { casting } from './casting.js?v=fc7b3e0c';
-import { lettering, side } from './clay/ornament.js?v=fc7b3e0c';
+import { Parts, lathe } from './kit.js?v=5ae1bfb5';
+import { casting } from './casting.js?v=5ae1bfb5';
+import { lettering, side } from './clay/ornament.js?v=5ae1bfb5';
 
 const FACE = 276.6;
 const W = 6.3, D = 6.0; // цокълът: ширина по лицето и дълбочина
@@ -21,7 +21,7 @@ const palette = {
   joint: { color: '#7f7668', roughness: 0.95 },
 };
 
-const bronze = casting(new URL('./clay/doctors.js?v=fc7b3e0c', import.meta.url));
+const bronze = casting(new URL('./clay/doctors.js?v=5ae1bfb5', import.meta.url));
 export const { prepare } = bronze;
 
 // Имена, които се четат на снимките на паметника.

@@ -7,16 +7,17 @@
 // средата на плочката, а z = 0 е земята при сградата (височината ѝ слага шейдърът). trees е списък
 // [номер, дърво]: за шейдъра номерата на дърветата продължават тези на сградите.
 // offset е мястото на средата на плочката спрямо пл. „Св. Неделя“. Без three и DOM: върви в нишка.
-import { addDetails } from './details.js?v=fc7b3e0c';
-import { design, draw, mix, WHITE } from './design.js?v=fc7b3e0c';
-import { COURT, PARTY, STREET } from './format.js?v=fc7b3e0c';
-import { grow } from './outline.js?v=fc7b3e0c';
-import { BANDS, KIND, Pen, SHOP, YARD } from './pen.js?v=fc7b3e0c';
-import { lengthOf } from './props.js?v=fc7b3e0c';
-import { addHuts } from './rooftop.js?v=fc7b3e0c';
-import { area, skeleton } from './skeleton.js?v=fc7b3e0c';
-import { addTemple } from './temple.js?v=fc7b3e0c';
-import { addLeaves, addTree } from './trees.js?v=fc7b3e0c';
+import { addDetails } from './details.js?v=5ae1bfb5';
+import { design, draw, mix, WHITE } from './design.js?v=5ae1bfb5';
+import { COURT, PARTY, STREET } from './format.js?v=5ae1bfb5';
+import { grow } from './outline.js?v=5ae1bfb5';
+import { BANDS, KIND, Pen, SHOP, YARD } from './pen.js?v=5ae1bfb5';
+import { lengthOf } from './props.js?v=5ae1bfb5';
+import { addHuts } from './rooftop.js?v=5ae1bfb5';
+import { area, skeleton } from './skeleton.js?v=5ae1bfb5';
+import { addStadium } from './stadium.js?v=5ae1bfb5';
+import { addTemple } from './temple.js?v=5ae1bfb5';
+import { addLeaves, addTree } from './trees.js?v=5ae1bfb5';
 
 const FOOT = 9;           // м под земята: на наклон стената стига до нея и от ниската страна
 const FASCIA = 0.3;       // м: дебелината на стрехата
@@ -173,6 +174,7 @@ export function plan(b, centre) {
 }
 
 function raise(pen, b, centre) {
+  if (b.shapes) { pen.core = true; addStadium(pen, b); return; }
   const { d, roof } = plan(b, centre);
   pen.core = d.core;
   if (roof) {
@@ -213,5 +215,5 @@ function build(buildings, { from = 0, count = buildings.length, offset = [0, 0],
 
 export const buildBase = (buildings, options = {}) => build(buildings, options, raise, addTree);
 export const buildDetails = (buildings, options = {}) => build(buildings, options, (pen, b, centre) => {
-  if (b.kind !== 'annex') addDetails(pen, b, plan(b, centre));
+  if (b.kind !== 'annex' && !b.shapes) addDetails(pen, b, plan(b, centre));
 }, addLeaves);

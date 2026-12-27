@@ -1,13 +1,13 @@
 // Отливките на паметниците: скулптурата се моделира в отделна нишка (casting-worker.js), защото сметката е
 // около секунда, а картата трябва да се движи. Файлът с формата е в clay/ и изнася sculpt(detail).
 //
-//   const bronze = casting(new URL('./clay/opalchenets.js?v=fc7b3e0c', import.meta.url));
+//   const bronze = casting(new URL('./clay/opalchenets.js?v=5ae1bfb5', import.meta.url));
 //   export const prepare = bronze.prepare;             // вика се преди build
 //   export function build() { ... body.add(bronze.mesh('figure')); }
 //
 // Без нишка (в Node при тестовете или при грешка в нея) формата се смята на място.
 import * as THREE from 'three';
-import { phone } from '../phone.js?v=fc7b3e0c';
+import { phone } from '../phone.js?v=5ae1bfb5';
 
 // На телефон стъпката на мрежата е по-едра: около 2,5 пъти по-малко триъгълници.
 const DETAIL = phone ? 1.6 : 1;
@@ -31,7 +31,7 @@ function openWorker() {
     busy = null;
   };
   try {
-    worker = new Worker(new URL('./casting-worker.js?v=fc7b3e0c', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./casting-worker.js?v=5ae1bfb5', import.meta.url), { type: 'module' });
     worker.onerror = fail;
     worker.onmessage = ({ data }) => {
       if (data.error) return fail(data.error);

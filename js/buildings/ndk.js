@@ -2,8 +2,8 @@
 // План в местни метри по КАИС (ref 92), котите са оценени по въздушните кадри
 // на SpinningOnTheFly (Wikimedia Commons, 0:06, 0:16, 0:46 и 1:46).
 import * as THREE from 'three';
-import { Parts, bays, localPlan, outline, spread } from './kit.js?v=fc7b3e0c';
-import { bronzeSun } from './ndk-sun.js?v=fc7b3e0c';
+import { Parts, bays, localPlan, outline, spread } from './kit.js?v=5ae1bfb5';
+import { bronzeSun } from './ndk-sun.js?v=5ae1bfb5';
 
 const AXIS = -7.4;
 export const view = { bearing: 185, pitch: 59, maxZoom: 17.85 };

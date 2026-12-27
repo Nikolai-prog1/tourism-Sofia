@@ -12,7 +12,7 @@
 // Нито един varying не е flat, макар повечето да са еднакви за цялото лице: в Chrome на Windows flat минава
 // през емулиран геометричен шейдър и сградите струват три пъти повече. Целите числа се закръглят.
 import * as THREE from 'three';
-import { BANDS, KIND, SHOP, STEP, YARD } from './pen.js?v=fc7b3e0c';
+import { BANDS, KIND, SHOP, STEP, YARD } from './pen.js?v=5ae1bfb5';
 
 export const STATE_WIDTH = 64;
 export const SOLID = 0.72; // детайлите са плътни до тази част от разстоянието, на което изчезват
@@ -307,6 +307,32 @@ vec4 surface(vec3 tone, int kind, vec2 uv) {
     // Короната: отдолу по-тъмна, по нея леки петна светлина.
     float close = 1.0 - smoothstep(0.2, 1.0, max(fwidth(cWorld.x), fwidth(cWorld.y)));
     tone *= mix(0.72, 1.1, uv.y) * (1.0 + 0.34 * close * (noise(cWorld.xy * 1.6 + cWorld.z * 1.1) - 0.5));
+  } else if (kind == ${KIND.pitch}) {
+    // Футболен терен: uv е в метри от средата му, преоразмерен на 105 на 68; извън линиите е само трева.
+    vec2 p = abs(uv);
+    float e = max(w.x, w.y), in_ = band(p.x, -1.0, 52.5, w.x) * band(p.y, -1.0, 34.0, w.y);
+    tone *= mix(0.93, mix(0.94, 1.1, pulse(uv.x / 21.0, 0.25, 0.75, w.x / 21.0)), in_) * (1.0 + 0.1 * (noise(cWorld.xy * 0.4) - 0.5));
+    float box = max(band(p.x, 35.85, 36.15, w.x) * band(p.y, -1.0, 20.3, w.y), band(p.y, 20.0, 20.3, w.y) * band(p.x, 36.0, 52.5, w.x));
+    box = max(box, max(band(p.x, 46.85, 47.15, w.x) * band(p.y, -1.0, 9.3, w.y), band(p.y, 9.0, 9.3, w.y) * band(p.x, 47.0, 52.5, w.x)));
+    float lines = max(band(p.x, 52.35, 52.65, w.x) * band(p.y, -1.0, 34.15, w.y), band(p.y, 33.85, 34.15, w.y) * band(p.x, -1.0, 52.65, w.x));
+    lines = max(max(lines, box), band(uv.x, -0.15, 0.15, w.x) * band(p.y, -1.0, 34.0, w.y));
+    lines = max(lines, max(band(length(uv), 9.0, 9.3, e), band(length(uv), -0.4, 0.4, e)));
+    lines = max(lines, max(band(length(p - vec2(41.5, 0.0)), 9.0, 9.3, e) * band(p.x, 0.0, 36.0, w.x), band(length(p - vec2(41.5, 0.0)), -0.3, 0.3, e)));
+    tone = mix(tone, vec3(0.93), 0.9 * lines);
+  } else if (kind == ${KIND.track}) {
+    tone *= 1.0 + 0.1 * (noise(cWorld.xy * 0.5) - 0.5);
+    tone = mix(tone, vec3(0.92), 0.7 * pulse(uv.y, 0.0, 0.07, w.y) * step(0.5, cFloors)); // линиите между коридорите
+  } else if (kind == ${KIND.seats}) {
+    // Трибуна: uv.y е в метри нагоре по нея. Редове седалки през 85 см, стълби през 14 м и пътека по средата.
+    float deep = cExt.z * 0.2, stairs = pulse(uv.x / 14.0, 0.0, 0.1, w.x / 14.0), walk = band(uv.y, 0.5 * deep - 0.7, 0.5 * deep + 0.7, w.y) * step(14.0, deep);
+    tone *= 1.05 - 0.34 * pulse(uv.y / 0.85, 0.0, 0.32, w.y / 0.85);
+    float close = 1.0 - smoothstep(0.15, 0.6, max(w.x, w.y));
+    if (close > 0.0) tone *= 1.0 + 0.16 * close * (hash(floor(vec2(uv.x / 0.5, uv.y / 0.85))) - 0.5);
+    vec3 step_ = mix(${c('#d8d3c6')}, ${c('#e8c14e')}, step(0.5, cExt.y));
+    tone = mix(tone, step_ * (1.0 - 0.15 * pulse(uv.y / 0.42, 0.0, 0.3, w.y / 0.42)), max(stairs, walk * 0.9));
+    // Изходите към трибуната.
+    float gate = pulse(uv.x / 28.0, 0.475, 0.6, w.x / 28.0) * band(uv.y, 0.5 * deep + 0.7, 0.5 * deep + 3.0, w.y) * step(14.0, deep);
+    tone = mix(tone, vec3(0.05, 0.05, 0.06), 0.85 * gate);
   } else if (kind == ${KIND.party}) {
     tone *= 1.0 + 0.12 * (noise(uv * vec2(0.5, 0.22) + cExt.y) - 0.5);
   } else if (kind == ${KIND.mural}) {

@@ -15,7 +15,7 @@
 // израстват от земята, към хоризонта потъват в нея, а детайлите избледняват според разстоянието.
 // Геометрията се строи в нишка (city-worker.js), после остава само в паметта на видеокартата.
 import * as THREE from 'three';
-import { cityMaterial, SOLID, STATE_WIDTH } from './shader.js?v=fc7b3e0c';
+import { cityMaterial, SOLID, STATE_WIDTH } from './shader.js?v=5ae1bfb5';
 
 const GRID = 17;             // проби на релефа по страната на плочката
 const GROW_MS = 1100;
@@ -64,7 +64,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
     });
   }
   function start() {
-    worker = new Worker(new URL('./city-worker.js?v=fc7b3e0c', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./city-worker.js?v=5ae1bfb5', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data: { id, result, error } }) => {
       const request = waiting.get(id);
       waiting.delete(id);
@@ -179,15 +179,22 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
     tile.grid = grid;
     const { middles, shown } = tile.data, values = tile.state.image.data;
     let sum = 0;
-    for (let b = 0; b < shown.length; b++) {
-      const u = Math.min(GRID - 1.001, Math.max(0, (middles[2 * b] + size / 2) / step));
-      const v = Math.min(GRID - 1.001, Math.max(0, (middles[2 * b + 1] + size / 2) / step));
+    const under = (x, y) => {
+      const u = Math.min(GRID - 1.001, Math.max(0, (x + size / 2) / step));
+      const v = Math.min(GRID - 1.001, Math.max(0, (y + size / 2) / step));
       const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, k = j * GRID + i;
-      const height = (grid[k] * (1 - fu) + grid[k + 1] * fu) * (1 - fv) + (grid[k + GRID] * (1 - fu) + grid[k + GRID + 1] * fu) * fv;
+      return (grid[k] * (1 - fu) + grid[k + 1] * fu) * (1 - fv) + (grid[k + GRID] * (1 - fu) + grid[k + GRID + 1] * fu) * fv;
+    };
+    for (let b = 0; b < shown.length; b++) {
+      const height = under(middles[2 * b], middles[2 * b + 1]);
       values[4 * b] = height;
       sum += height;
     }
     tile.ground = sum / shown.length;
+    // Теренът на стадиона е равен: стъпва на най-високата земя под тревата, за да не я пробие тя.
+    for (const [b, points] of tile.data.wide ?? []) {
+      for (let k = 0; k < points.length; k += 2) values[4 * b] = Math.max(values[4 * b], under(points[k], points[k + 1]));
+    }
     tile.state.needsUpdate = true;
     for (const { mesh } of [...tile.cells.filter(Boolean), ...tile.parts]) if (mesh) lift(tile, mesh);
     return true;

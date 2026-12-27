@@ -35,9 +35,9 @@
 // – Порталът и кулата са по западната фасада („C-SvetaNedelja007.jpg“).
 // Точност ≈ ±1 м. Подиумът е равен (1,5 м), макар теренът на юг и изток да е по-нисък.
 import * as THREE from 'three';
-import { Parts, lathe, localPlan, outline, window } from './kit.js?v=fc7b3e0c';
-import { metresFrom } from '../frame.js?v=fc7b3e0c';
-import { DOME, along, arcBand, archPoints, around, dome, place, ring, seams, spandrel } from './nevsky-domes.js?v=fc7b3e0c';
+import { Parts, lathe, localPlan, outline, window } from './kit.js?v=5ae1bfb5';
+import { metresFrom } from '../frame.js?v=5ae1bfb5';
+import { DOME, along, arcBand, archPoints, around, dome, place, ring, seams, spandrel } from './nevsky-domes.js?v=5ae1bfb5';
 
 const AXIS = -7.9;
 const ANCHOR = [23.3213758, 42.6967181]; // началото на контура в атласа (plan.mjs t:2678)

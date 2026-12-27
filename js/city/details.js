@@ -5,12 +5,12 @@
 //
 // Всяко нещо стъпва върху готовата форма: балконът и еркерът са точно на оста на прозорец, който
 // шейдърът рисува, а коминът и капандурата са върху намерения скат.
-import { mix, WHITE } from './design.js?v=fc7b3e0c';
-import { COURT, PARTY, STREET } from './format.js?v=fc7b3e0c';
-import { insideRing } from './inside.js?v=fc7b3e0c';
-import { KIND } from './pen.js?v=fc7b3e0c';
-import { bush, CLOTH, dice, frame, lathe, lengthOf, umbrella } from './props.js?v=fc7b3e0c';
-import { addRooftop } from './rooftop.js?v=fc7b3e0c';
+import { mix, WHITE } from './design.js?v=5ae1bfb5';
+import { COURT, PARTY, STREET } from './format.js?v=5ae1bfb5';
+import { insideRing } from './inside.js?v=5ae1bfb5';
+import { KIND } from './pen.js?v=5ae1bfb5';
+import { bush, CLOTH, dice, frame, lathe, lengthOf, umbrella } from './props.js?v=5ae1bfb5';
+import { addRooftop } from './rooftop.js?v=5ae1bfb5';
 
 const FLAG = [[250, 248, 240], [58, 142, 98], [206, 62, 52]]; // отгоре надолу
 const BRICK = [184, 104, 78], CAP = [226, 216, 200], COPPER = [122, 172, 150], SLATE = [92, 104, 118];

@@ -2,7 +2,7 @@
 // „Св. Иван Рилски“. Главният корпус гледа на север (+Y в собствената ос) с централния
 // ризалит, стълбището и извития фронтон; църквата с камбанарията е в западния край.
 import * as THREE from 'three';
-import { band, bays, building, outline, spread, window } from './kit.js?v=fc7b3e0c';
+import { band, bays, building, outline, spread, window } from './kit.js?v=5ae1bfb5';
 
 const AXIS = 4.3;
 export const view = { bearing: 180, pitch: 60, maxZoom: 18.4 };

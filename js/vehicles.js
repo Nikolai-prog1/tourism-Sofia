@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { phone } from './phone.js?v=fc7b3e0c';
-import { groundShade } from './sun.js?v=fc7b3e0c';
-import { pointAt, toGeo } from './vehicle-motion.js?v=fc7b3e0c';
-import { destinationBoards, vehicleGeometry } from './vehicle-models.js?v=fc7b3e0c';
+import { phone } from './phone.js?v=5ae1bfb5';
+import { groundShade } from './sun.js?v=5ae1bfb5';
+import { pointAt, toGeo } from './vehicle-motion.js?v=5ae1bfb5';
+import { destinationBoards, vehicleGeometry } from './vehicle-models.js?v=5ae1bfb5';
 
 // Дължина и ширина на частите в метри и височината им, за сянката.
 const BODY = { front: [7.83, 2.4], middle: [8.15, 2.4], rear: [7.83, 2.4], joint: [1.04, 2.12] }, BUS = [12, 2.55], ROOF = 3.15;
