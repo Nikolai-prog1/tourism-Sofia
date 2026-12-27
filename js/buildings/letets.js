@@ -1,9 +1,9 @@
 // Паметник „На българския летец“ в градинката до Университета (Георги Коцев, 1941), дар от студентството.
 // Гледа на юг към бул. „Цар Освободител“. Размерите са приблизителни, по снимки.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts } from './kit.js?v=a8babfa5';
-import { casting } from './casting.js?v=a8babfa5';
-import { lettering, side } from './clay/ornament.js?v=a8babfa5';
+import { Parts } from './kit.js?v=87f05883';
+import { casting } from './casting.js?v=87f05883';
+import { lettering, side } from './clay/ornament.js?v=87f05883';
 
 const FACE = 190;
 const TOP = 1.62;
@@ -16,7 +16,7 @@ const palette = {
   marble: { color: '#d8d5cd', roughness: 0.6 },
 };
 
-const bronze = casting(new URL('./clay/letets.js?v=a8babfa5', import.meta.url));
+const bronze = casting(new URL('./clay/letets.js?v=87f05883', import.meta.url));
 export const { prepare } = bronze;
 
 export function build() {

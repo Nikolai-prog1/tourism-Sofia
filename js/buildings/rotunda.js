@@ -1,8 +1,8 @@
 // Ротонда „Св. Георги“ в сегашния ѝ вид. +X към олтара, +Y към северния кораб.
 // Мерките са от кадастралния контур №73, плана на храма и снимките на фасадите.
 import * as THREE from '../../vendor/three/three.module.js';
-import { metresFrom, toAxis } from '../frame.js?v=a8babfa5';
-import { Parts, lathe } from './kit.js?v=a8babfa5';
+import { metresFrom, toAxis } from '../frame.js?v=87f05883';
+import { Parts, lathe } from './kit.js?v=87f05883';
 
 const AXIS = -17.9;
 const ANCHOR = [23.3228038, 42.6969117];

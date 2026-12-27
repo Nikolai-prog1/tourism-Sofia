@@ -15,7 +15,7 @@
 // израстват от земята, към хоризонта потъват в нея, а детайлите избледняват според разстоянието.
 // Геометрията се строи в нишка (city-worker.js), после остава само в паметта на видеокартата.
 import * as THREE from 'three';
-import { cityMaterial, SOLID, STATE_WIDTH } from './shader.js?v=a8babfa5';
+import { cityMaterial, SOLID, STATE_WIDTH } from './shader.js?v=87f05883';
 
 const GRID = 17;             // проби на релефа по страната на плочката
 const GROW_MS = 1100;
@@ -64,7 +64,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
     });
   }
   function start() {
-    worker = new Worker(new URL('./city-worker.js?v=a8babfa5', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./city-worker.js?v=87f05883', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data: { id, result, error } }) => {
       const request = waiting.get(id);
       waiting.delete(id);

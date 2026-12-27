@@ -5,9 +5,9 @@
 //
 // tree е от format.decode: { x, y, height, kind, hue }. Дървото расте, люлее се от вятъра и се слива със
 // земята отдалеч в шейдъра (shader.js); z = 0 е земята при него.
-import { mix } from './design.js?v=a8babfa5';
-import { BLOSSOM, CONIFER, OVAL } from './format.js?v=a8babfa5';
-import { KIND } from './pen.js?v=a8babfa5';
+import { mix } from './design.js?v=87f05883';
+import { BLOSSOM, CONIFER, OVAL } from './format.js?v=87f05883';
+import { KIND } from './pen.js?v=87f05883';
 
 const GREENS = [[134, 176, 88], [112, 160, 82], [158, 188, 100], [98, 146, 84]];
 const NEEDLES = [[88, 138, 100], [78, 126, 92], [104, 150, 106], [92, 134, 108]];

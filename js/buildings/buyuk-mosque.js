@@ -9,9 +9,9 @@
 // при която остава скрит на днешната ъглова снимка. Източната и южната стена са почти закрити от съседни сгради: прозорците им са по
 // образеца на западната. Зидарията, решетките, порталът и камъните са в buyuk-parts.js.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, lathe, spread } from './kit.js?v=a8babfa5';
-import { downpipe, quad, slope, sweep, tricolor } from './facade-parts.js?v=a8babfa5';
-import { cloisonne, lapidarium, latticed, ogive, pierce, portal, voussoirs } from './buyuk-parts.js?v=a8babfa5';
+import { Parts, lathe, spread } from './kit.js?v=87f05883';
+import { downpipe, quad, slope, sweep, tricolor } from './facade-parts.js?v=87f05883';
+import { cloisonne, lapidarium, latticed, ogive, pierce, portal, voussoirs } from './buyuk-parts.js?v=87f05883';
 
 const AXIS = 21.3;
 export const view = { bearing: 160, pitch: 58, maxZoom: 19 };

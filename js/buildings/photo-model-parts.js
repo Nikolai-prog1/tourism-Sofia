@@ -1,6 +1,6 @@
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts } from './kit.js?v=a8babfa5';
-import { ringsAround } from '../frame.js?v=a8babfa5';
+import { Parts } from './kit.js?v=87f05883';
+import { ringsAround } from '../frame.js?v=87f05883';
 
 function frontShape(shape, centered = true) {
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 10 });

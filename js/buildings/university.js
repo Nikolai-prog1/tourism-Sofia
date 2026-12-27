@@ -1,8 +1,8 @@
 // Ректорат на Софийския университет „Св. Климент Охридски“.
 // Планът е от кадастъра. Височините и покривните профили са оценени по снимки.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, band, bays, lathe, localPlan, outline, spread, window } from './kit.js?v=a8babfa5';
-import { capital, cartouche, festoon, stroke } from '../theatre-sculpture.js?v=a8babfa5';
+import { Parts, band, bays, lathe, localPlan, outline, spread, window } from './kit.js?v=87f05883';
+import { capital, cartouche, festoon, stroke } from '../theatre-sculpture.js?v=87f05883';
 
 const AXIS = -14.7;
 const DEG = Math.PI / 180;
