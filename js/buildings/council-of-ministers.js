@@ -7,12 +7,14 @@
 // главен корниз на 31,1 м и връх на фронтона на 33,6 м над тротоара. Дворът е по снимки оттам, а
 // покривът, светликът и по-тясното северно крило са по ортофото. По преценка са северната
 // фасада, източната след съседа и стените на светлика.
-// Общите части за Ларгото са в largo-parts.js, а своите на сградата – в council-parts.js.
+// Общите части за Ларгото са в largo-parts.js, а своите на сградата – в council-parts.js
+// и council-detail.js (леки стени и дограма, капители и релефи).
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, spread } from './kit.js?v=1337b760';
-import { ashlar, contour, downpipe, glaze, pierced, quad, sweep, tricolor } from './facade-parts.js?v=1337b760';
-import { BASE, CAP, DECK, EAVE, FLOORS, PLINTH, RADIUS, SPRING, arcade, arched, brackets, cornice, court, hipped, ledge, loggia, middle, niche, nicheTrim, pair, porch, portal, stairTower, strips, waist, wide } from './council-parts.js?v=1337b760';
-import { plainWindow, rooflight, rustic, vault } from './largo-parts.js?v=1337b760';
+import { Parts, spread } from './kit.js?v=b5f5cdc6';
+import { ashlar, contour, downpipe, quad, sweep, tricolor } from './facade-parts.js?v=b5f5cdc6';
+import { BASE, CAP, DECK, EAVE, FLOORS, PLINTH, RADIUS, SPRING, arcade, arched, brackets, cornice, court, hipped, ledge, loggia, middle, niche, nicheTrim, pair, porch, portal, stairTower, strips, waist, wide } from './council-parts.js?v=b5f5cdc6';
+import { glaze, pane, pierced, plainWindow, stones } from './council-detail.js?v=b5f5cdc6';
+import { rooflight, rustic, vault } from './largo-parts.js?v=b5f5cdc6';
 
 const AXIS = -12.3;
 export const view = { bearing: 338, pitch: 58, maxZoom: 17.9 };
@@ -45,7 +47,7 @@ function south(P) {
   const a = u(PORCH[0]), b = u(PORCH[1]), east = u(11.6);
   middle(f, wins, { to: a + 0.4 }); middle(f, [east], { from: b - 0.4 });
   loggia(f, wins, Array.from({ length: 24 }, (_, i) => u(windowX(i) + STEP / 2)), { from: 0, to: a + 0.4 });
-  f.box('wall', 0.2, -0.3, DECK, 0.4, 0.6, CAP - DECK);
+  f.box('wall', 0.2, -0.45, DECK, 0.4, 0.9, CAP - DECK);
   pierced(f, 'wall', DECK - 0.1, EAVE - 0.5, pair(f, east, { hood: true }), { depth: 0.36, from: b - 0.4 });
   arcade(f, us, { to: a + 0.2 }); arcade(f, [u(11.62)], { from: b - 0.2 });
   gallery(f, us, { from: 0.2, to: a, open: us.slice(-2) });
@@ -67,12 +69,12 @@ function portico(P) {
   const f = P.wall([PORCH[0], FRONT + 0.1], [PORCH[1], FRONT + 0.1]), c = MID - PORCH[0], niches = [c - 5.5, c + 5.5].map(niche);
   arched(f, 'granite', BASE - 0.2, [c], { r: 1.92, spring: 4.73, depth: 0.5, holes: niches });
   const cut = (z) => niches.map((q) => ({ u: q.u, half: z ? 1.0 : 0.56, ...(z ? { spring: q.z + q.h - q.w / 2 } : { z0: 0.7, z1: 3.4 }) }));
-  rustic(f, 'boss', PLINTH, 3.46, [{ u: c, half: 2.86, z0: 0, z1: 5 }, ...cut(0)], { course: 0.54, block: 1.0, out: 0.17 });
-  rustic(f, 'boss', 3.46, 8.3, [{ u: c, half: 2.86, z0: 0, z1: 4.73 }, { u: c, half: 4.06, spring: 4.73 }, ...cut(1).map((q) => ({ ...q, spring: 3.46 }))].flatMap((q) => (q.half === 4.06 ? [{ u: c, half: 4.06, z0: 4.75, z1: 5.4 }, { u: c, half: 3.75, z0: 5.4, z1: 6.5 }, { u: c, half: 3.1, z0: 6.5, z1: 7.55 }, { u: c, half: 2.0, z0: 7.55, z1: 8.4 }] : [q])), { course: 0.54, block: 1.0, out: 0.17 });
+  rustic(f, 'boss', PLINTH, 3.46, [{ u: c, half: 2.86, z0: 0, z1: 5 }, ...cut(0)], { course: 0.54, block: 1.0, out: 0.21, stones });
+  rustic(f, 'boss', 3.46, 8.3, [{ u: c, half: 2.86, z0: 0, z1: 4.73 }, { u: c, half: 4.06, spring: 4.73 }, ...cut(1).map((q) => ({ ...q, spring: 3.46 }))].flatMap((q) => (q.half === 4.06 ? [{ u: c, half: 4.06, z0: 4.75, z1: 5.4 }, { u: c, half: 3.75, z0: 5.4, z1: 6.5 }, { u: c, half: 3.1, z0: 6.5, z1: 7.55 }, { u: c, half: 2.0, z0: 7.55, z1: 8.4 }] : [q])), { course: 0.54, block: 1.0, out: 0.21, stones });
   for (const op of niches) nicheTrim(f, op);
   for (const s of [-1, 1]) { const x = c + s * (f.length / 4 + 1.43); f.box('granite', x, 0.02, 0, f.length / 2 - 2.86, 0.4, PLINTH - 0.08); f.box('granite', x, -0.02, PLINTH - 0.08, f.length / 2 - 2.86, 0.36, 0.08); }
   portal(f, c);
-  for (const [a, b] of [[[PORCH[0], -58.4], [PORCH[0], FRONT + 0.1]], [[PORCH[1], FRONT + 0.1], [PORCH[1], -58.4]]]) { const g = P.wall(a, b); g.box('granite', g.length / 2, -0.2, 0, g.length, 0.4, BASE - 0.2); g.box('granite', g.length / 2, 0.02, 0, g.length + 0.1, 0.36, PLINTH); rustic(g, 'boss', PLINTH, 8.3, [], { course: 0.54, block: 1.1, out: 0.17 }); }
+  for (const [a, b] of [[[PORCH[0], -58.4], [PORCH[0], FRONT + 0.1]], [[PORCH[1], FRONT + 0.1], [PORCH[1], -58.4]]]) { const g = P.wall(a, b); g.box('granite', g.length / 2, -0.2, 0, g.length, 0.4, BASE - 0.2); g.box('granite', g.length / 2, 0.02, 0, g.length + 0.1, 0.36, PLINTH); rustic(g, 'boss', PLINTH, 8.3, [], { course: 0.54, block: 1.1, out: 0.21, stones }); }
   porch(P, P.wall([PORCH[0], FRONT], [PORCH[1], FRONT]), c, 2.1);
   // Трите пилона пред входа и знамето над фронтона.
   for (const [x, colors] of [[-8.1, ['white', 'green', 'red']], [-6.0, null], [-3.9, ['blue']]]) {
@@ -95,12 +97,12 @@ function plain(P, a, b, us, { base = 'granite', low = us, from = 0 } = {}) {
   if (!base) return f;
   const ops = low.map((q) => ({ u: q, z: 1.4, w: 1.9, h: 3.4 }));
   pierced(f, base, 0, BASE, ops, { depth: 0.45, from }); for (const op of ops) glaze(f, op, { o: -0.32, glass: 'shop', rows: [0.7] });
-  rustic(f, base === 'granite' ? 'boss' : base, PLINTH, 8.3, ops.map(({ u: q, z, w, h }) => ({ u: q, half: w / 2 + 0.1, z0: z, z1: z + h })), { course: 0.54, block: 1.4, out: 0.12, from }); f.box('granite', (from + f.length) / 2, 0.08, 0, f.length - from, 0.2, PLINTH);
+  rustic(f, base === 'granite' ? 'boss' : base, PLINTH, 8.3, ops.map(({ u: q, z, w, h }) => ({ u: q, half: w / 2 + 0.1, z0: z, z1: z + h })), { course: 0.54, block: 1.4, out: 0.16, from, stones }); f.box('granite', (from + f.length) / 2, 0.08, 0, f.length - from, 0.2, PLINTH);
   return f;
 }
 function pairOf(f, q) {
   const ops = [{ u: q, w: 1.36, ...FLOORS.five }, { u: q, w: 1.36, ...FLOORS.six }];
-  for (const op of ops) plainWindow(f, op, { hood: false });
+  for (const op of ops) plainWindow(f, op);
   return ops;
 }
 
@@ -109,14 +111,14 @@ function outer(P) {
   const L = NE[1] - SE[1], us = Array.from({ length: 23 }, (_, i) => 2.75 + STEP * i).filter((q) => q < L - 1.6), f = plain(P, SE, NE, us, { base: null });
   arcade(f, [2.95], { to: 6.2, r: 1.75, ring: 0.6 });
   const ops = us.filter((q) => q > 20).map((q) => ({ u: q, z: 1.4, w: 1.9, h: 3.4 })); pierced(f, 'granite', 0, BASE, ops, { depth: 0.45, from: 6.2 }); for (const op of ops) glaze(f, op, { o: -0.32, glass: 'shop', rows: [0.7] });
-  rustic(f, 'boss', PLINTH, 8.3, ops.map(({ u: q, z, w, h }) => ({ u: q, half: w / 2 + 0.1, z0: z, z1: z + h })), { course: 0.54, block: 1.6, out: 0.12, from: 20 });
+  rustic(f, 'boss', PLINTH, 8.3, ops.map(({ u: q, z, w, h }) => ({ u: q, half: w / 2 + 0.1, z0: z, z1: z + h })), { course: 0.54, block: 1.6, stones, out: 0.16, from: 20 });
   plain(P, NE, [4.2, 22.4], [2.2, 5.65, 9.1]);
   plain(P, [4.2, 22.4], [4.2, 34], [3.2, 7.6]); plain(P, [4.2, 34], [-5.8, 34], [2.0, 5.0, 8.0]); plain(P, [-5.8, 34], [-5.8, NORTH], [3.8], { low: [] });
   plain(P, [-5.8, NORTH], [SW[0], NORTH], Array.from({ length: 25 }, (_, i) => 2 + STEP * i), { base: null });
   // Ниският корпус пред северното крило.
   const n = P.wall([-5.8, 33.0], [-92.0, 33.4]), low = Array.from({ length: 12 }, (_, i) => ({ u: 4.6 + 2 * STEP * i, z: 1.0, w: 3.6, h: 4.6 }));
   pierced(n, 'granite', 0, BASE, low, { depth: 0.45 }); for (const op of low) glaze(n, op, { o: -0.32, glass: 'shop', cols: 3, rows: [0.7] });
-  rustic(n, 'boss', PLINTH, 8.3, low.map(({ u: q, z, w, h }) => ({ u: q, half: w / 2 + 0.1, z0: z, z1: z + h })), { course: 0.54, block: 1.6, out: 0.12 });
+  rustic(n, 'boss', PLINTH, 8.3, low.map(({ u: q, z, w, h }) => ({ u: q, half: w / 2 + 0.1, z0: z, z1: z + h })), { course: 0.54, block: 1.6, stones, out: 0.16 });
   P.box('zinc', -49, 29.9, BASE - 0.1, 86.4, 6.9, 0.12); const w = P.wall([-92.0, 33.4], [-92.0, NORTH]); w.box('granite', w.length / 2, -0.2, 0, w.length, 0.4, BASE);
 }
 
@@ -135,7 +137,7 @@ function yard(P) {
   const [a, b, c, d] = [-4.1, 5.3, -38, 10.5], floors = Object.values(FLOORS);
   for (const [p, q] of [[[a, c], [a, d]], [[a, d], [b, d]], [[b, d], [b, c]], [[b, c], [a, c]]]) {
     const f = P.wall(p, q), n = Math.floor((f.length - 1.6) / STEP) + 1; f.box('plaster', f.length / 2, -0.15, BASE, f.length, 0.3, EAVE - BASE);
-    for (const x of spread(f.length / 2 - ((n - 1) * STEP) / 2, f.length / 2 + ((n - 1) * STEP) / 2, n)) for (const { z, h } of floors) { f.box('frame', x, 0.02, z, 1.4, 0.05, h); for (const s of [-1, 1]) f.box('glass', x + s * 0.33, 0.045, z + 0.08, 0.56, 0.04, h - 0.16); }
+    for (const x of spread(f.length / 2 - ((n - 1) * STEP) / 2, f.length / 2 + ((n - 1) * STEP) / 2, n)) for (const { z, h } of floors) { pane(f, 'frame', x, 0.02, z, 1.4, h); for (const s of [-1, 1]) pane(f, 'glass', x + s * 0.33, 0.045, z + 0.08, 0.56, h - 0.16); }
   }
   P.box('zinc', (a + b) / 2, (c + d) / 2, BASE - 0.1, b - a, d - c, 0.12);
   const cap = new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2);
@@ -160,7 +162,11 @@ function roofs(P) {
   const east = hipped(P, 5.0, L[1], -59.85, 23.7), mid = hipped(P, -16.3, -3.9, -52, 25);
   const top = hipped(P, -80.7, 2, 14.75, NORTH + 1.1); hipped(P, L[0], -76, 20.7, NORTH + 1.1, { gable: 'w' });
   hipped(P, -6.9, 5.3, 10.2, 35.1); hipped(P, -80.2, -71.7, -50, -35.4); hipped(P, -80.7, -72.0, 10.2, 21);
-  P.box('roof', 0.5, -39, EAVE - 0.1, 9.4, 2.2, 0.2); quad(P, 'plaster', [L[0], 21.8, 0], [L[0], NORTH, 0], [L[0], NORTH, EAVE], [L[0], 21.8, EAVE]);
+  P.box('roof', 0.5, -39, EAVE - 0.1, 9.4, 2.2, 0.2);
+  // Калканите към ЦУМ: на картата ги закрива той, но сградата е затворена и сама.
+  for (const [a, b] of [[NORTH, 21.8], [-46.6, SW[1]]]) quad(P, 'plaster', [SW[0], a, 0], [SW[0], b, 0], [SW[0], b, EAVE], [SW[0], a, EAVE]);
+  // Краищата на корниза там: полето между пояса и плочата, което профилите оставят открито.
+  for (const [y, side] of [[SW[1], -1], [-46.6, 1], [21.8, -1], [NORTH, 1]]) { const p = [[0, -2.62], [0.98, -1.04], [0, 0.05]].map(([o, z]) => [SW[0], y + side * o, EAVE + z]); if (side > 0) p.reverse(); quad(P, 'trim', ...p); }
   // Скатовете на фронтона до билото и хоризонталните плочи в двата му края.
   const y = FRONT - 1.16, t = EAVE + 0.05, half = 6.41, peak = [MID, y, t + 2.46], end = [MID, -49.6, t + 2.46], l = MID - half, r = MID + half;
   quad(P, 'roof', [l, y, t], peak, end, [l, -49.6, t]); quad(P, 'roof', peak, [r, y, t], [r, -49.6, t], end); P.rod('zinc', peak, end, 0.07);

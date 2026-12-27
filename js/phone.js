@@ -8,9 +8,9 @@
 // Другите разлики за телефон: lod.js (по-прости модели отдалеч), sun.js (сенките се рисуват само
 // при промяна) и редът за строене на моделите в main.js. Тестове: tests/phone.test.mjs.
 
-import { DRAPED, calmGround } from './ground-textures.js?v=1337b760';
-import { calmLabels } from './labels.js?v=1337b760';
-import { rememberLookups } from './map-memory.js?v=1337b760';
+import { DRAPED, calmGround } from './ground-textures.js?v=b5f5cdc6';
+import { calmLabels } from './labels.js?v=b5f5cdc6';
+import { rememberLookups } from './map-memory.js?v=b5f5cdc6';
 
 export const phone = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches || globalThis.navigator?.userAgentData?.mobile);
 

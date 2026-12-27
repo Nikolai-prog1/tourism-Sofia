@@ -5,7 +5,7 @@
 // подробните сгради след него. Отворът е описание { u, z, w, h, top, rise }: u е средата по
 // стената, z е долният ръб, h е цялата височина, top е 'flat', 'arch' или 'seg' (с дъга rise).
 import * as THREE from '../../vendor/three/three.module.js';
-import { lathe, spread } from './kit.js?v=1337b760';
+import { lathe, spread } from './kit.js?v=b5f5cdc6';
 
 const tau = Math.PI * 2;
 const cube = new THREE.BoxGeometry(1, 1, 1);
@@ -365,7 +365,7 @@ export function quad(P, mat, a, b, c, d = c) {
 
 const fin = new THREE.BoxGeometry(1, 1, 1); // изправен фалц
 /** Скат с фалцове: долен ръб a→b, горен d→c, вертикални фалцове през step. */
-export function slope(P, mat, seam, a, b, c, d = c, { step = 0.9, r = 0.022 } = {}) {
+export function slope(P, mat, seam, a, b, c, d = c, { step = 0.9, r = 0.022, seamShape = fin } = {}) {
   quad(P, mat, a, b, c, d);
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), C = new THREE.Vector3(...c), D = new THREE.Vector3(...d);
   const L = A.distanceTo(B), t = B.clone().sub(A).normalize();
@@ -378,7 +378,7 @@ export function slope(P, mat, seam, a, b, c, d = c, { step = 0.9, r = 0.022 } = 
     if (k < 0.06) continue;
     const low = A.clone().addScaledVector(t, s).addScaledVector(normal, 0.012);
     const run = rise * Math.min(1, k), mid = low.addScaledVector(up, run / 2);
-    P.add(seam, fin, new THREE.Matrix4().makeBasis(t.clone().multiplyScalar(2 * r), up.clone().multiplyScalar(run), normal.clone().multiplyScalar(2 * r)).setPosition(mid));
+    P.add(seam, seamShape, new THREE.Matrix4().makeBasis(t.clone().multiplyScalar(2 * r), up.clone().multiplyScalar(run), normal.clone().multiplyScalar(2 * r)).setPosition(mid));
   }
 }
 

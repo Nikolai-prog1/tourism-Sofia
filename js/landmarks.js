@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { insideRing } from './geom.js?v=1337b760';
-import { ringsAround } from './frame.js?v=1337b760';
-import { placeOf } from './layers.js?v=1337b760';
-import { architecture, monuments } from './landmark-designs.js?v=1337b760';
+import { insideRing } from './geom.js?v=b5f5cdc6';
+import { ringsAround } from './frame.js?v=b5f5cdc6';
+import { placeOf } from './layers.js?v=b5f5cdc6';
+import { architecture, monuments } from './landmark-designs.js?v=b5f5cdc6';
 
 // Кой модел има записът, решава sites.js; подробният се строи в model-builder.js. Тук са параметричните:
 // за местата без подробен модел или когато той не може да се построи.

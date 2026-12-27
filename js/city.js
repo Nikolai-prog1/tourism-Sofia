@@ -4,9 +4,9 @@
 //
 //   addCityLayer(map, atlas)            // веднъж; после showCityLayer(map, 'grey' | 'look' | null)
 //   cityMinzoom(map)                    // от кой мащаб се виждат сградите, в който и да е вид; undefined, ако са скрити
-import { insideRing } from './geom.js?v=1337b760';
-import { tr } from './i18n.js?v=1337b760';
-import { cityShade } from './city-shade.js?v=1337b760';
+import { insideRing } from './geom.js?v=b5f5cdc6';
+import { tr } from './i18n.js?v=b5f5cdc6';
+import { cityShade } from './city-shade.js?v=b5f5cdc6';
 
 const CHOICE = 'sofia-city-look';
 const LOOK = 'city-look';

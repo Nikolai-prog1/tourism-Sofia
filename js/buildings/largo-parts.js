@@ -1,9 +1,9 @@
 // Общи части за сградите на Ларгото (хотел „Балкан“ и Министерският съвет): гранитна рустика
 // с клинчати арки, корниз с модилиони и аркатура, прозорци с пластика, балкони и букви.
 import * as THREE from '../../vendor/three/three.module.js';
-import { lathe, spread } from './kit.js?v=1337b760';
-import { fuse, glaze, sweep, trim, tube } from './facade-parts.js?v=1337b760';
-import { relief } from './facade-ornament.js?v=1337b760';
+import { lathe, spread } from './kit.js?v=b5f5cdc6';
+import { fuse, glaze, sweep, trim, tube } from './facade-parts.js?v=b5f5cdc6';
+import { relief } from './facade-ornament.js?v=b5f5cdc6';
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const ball = new THREE.SphereGeometry(1, 6, 4);
@@ -45,9 +45,9 @@ const noise = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5
 
 /**
  * Каменни редове по стената от z0 до z1. holes: { u, half, spring } е арка с външен радиус half,
- * { u, half, z0, z1 } е правоъгълна дупка. Блоковете се подрязват до дупките.
+ * { u, half, z0, z1 } е правоъгълна дупка. Блоковете се подрязват до дупките; stones са формите им.
  */
-export function rustic(f, mat, z0, z1, holes = [], { course = 0.56, block = 1.3, out = 0.13, o = 0, from = 0, to = f.length } = {}) {
+export function rustic(f, mat, z0, z1, holes = [], { course = 0.56, block = 1.3, out = 0.13, o = 0, from = 0, to = f.length, stones = [boss] } = {}) {
   const rows = Math.max(1, Math.round((z1 - z0) / course)), h = (z1 - z0) / rows;
   for (let r = 0; r < rows; r++) {
     const z = z0 + h * (r + 0.5), low = z - h / 2, cuts = [];
@@ -67,7 +67,7 @@ export function rustic(f, mat, z0, z1, holes = [], { course = 0.56, block = 1.3,
         const stops = [0, ...Array.from({ length: n - (shift ? 0 : 1) }, (_, i) => (i + 1 - shift) / n), 1];
         for (let i = 0; i + 1 < stops.length; i++) {
           const w = (stops[i + 1] - stops[i]) * L - 0.025, u = at + L * (stops[i] + stops[i + 1]) / 2;
-          f.shape(mat, boss, u, o, z, [w, out * (0.75 + 0.5 * noise(u + r, f.origin[0])), h - 0.025]);
+          f.shape(mat, stones[Math.floor(noise(u * 1.7, z) * stones.length)], u, o, z, [w, out * (0.75 + 0.5 * noise(u + r, f.origin[0])), h - 0.025]);
         }
       }
       at = Math.max(at, b);
@@ -75,15 +75,16 @@ export function rustic(f, mat, z0, z1, holes = [], { course = 0.56, block = 1.3,
   }
 }
 
-/** Бучардени клинове около арка от радиус r до R; key издава ключовия камък. */
-export function wedges(f, mat, u, spring, r, R, n, { o = 0, out = 0.15, key = 0 } = {}) {
+/** Бучардени клинове около арка от радиус r до R; key издава ключовия камък, rough ги прави грубо цепени. */
+export function wedges(f, mat, u, spring, r, R, n, { o = 0, out = 0.15, key = 0, rough = false } = {}) {
   for (let i = 0; i < n; i++) {
     const g = 0.012, a = (i * Math.PI) / n + g, b = ((i + 1) * Math.PI) / n - g, top = key && i === (n - 1) / 2 ? R + key : R;
     const p = (q, t) => [q * Math.cos(t), q * Math.sin(t)], e = 0.045, d = out * (top > R ? 1.35 : 0.8 + 0.4 * noise(i, u));
     const lo = [p(r, a), p(top, a), p(top, b), p(r, b)], da = e / ((r + R) / 2);
     const hi = [p(r + e, a + da), p(top - e, a + da), p(top - e, b - da), p(r + e, b - da)];
-    const at = ([x, z], y) => [x, y, z], quads = [[at(hi[0], d), at(hi[3], d), at(hi[2], d), at(hi[1], d)]];
-    for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; quads.push([at(lo[k], 0), at(hi[k], d), at(hi[j], d), at(lo[j], 0)]); }
+    const at = ([x, z], y) => [x, y, z], rim = hi.map((_, k) => (rough ? d * (0.65 + 0.45 * noise(i * 4 + k, u + 1)) : d)), quads = [];
+    if (rough) { const m = p((r + R) / 2 + 0.2 * (noise(i, 3) - 0.5), (a + b) / 2); for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; quads.push([at(hi[k], rim[k]), at(m, d * 1.12), at(hi[j], rim[j])]); } } else quads.push([at(hi[0], d), at(hi[3], d), at(hi[2], d), at(hi[1], d)]);
+    for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; quads.push([at(lo[k], 0), at(hi[k], rim[k]), at(hi[j], rim[j]), at(lo[j], 0)]); }
     f.parts.own(mat, skin(quads), f.matrix(u, o, spring));
   }
 }
