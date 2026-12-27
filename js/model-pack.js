@@ -13,7 +13,7 @@
 // не минава лъчът на мишката през всички (pick.js). Модел, който не може да се пренесе, дава грешка Unpackable
 // и се строи на страницата. Тестове: tests/model-pack.test.mjs.
 import * as THREE from '../vendor/three/three.module.js';
-import { isUsual, painted, WORN } from './surface.js?v=b5f5cdc6';
+import { isUsual, painted, WORN } from './surface.js?v=29ba2027';
 
 export const BLOCK = 256; // триъгълника
 export class Unpackable extends Error {}

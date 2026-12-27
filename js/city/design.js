@@ -5,9 +5,9 @@
 // Кадастърът не знае как изглежда сградата. Знае какво е тя, колко етажа има и кои стени са към
 // улицата. Останалото се тегли от номера ѝ: винаги едно и също за нея, но различно за съседите.
 // centre е разстоянието до пл. „Св. Неделя“ в метри: старите къщи и фасади са в центъра.
-import { TEMPLES } from './format.js?v=b5f5cdc6';
-import { KIND } from './pen.js?v=b5f5cdc6';
-import { area } from './skeleton.js?v=b5f5cdc6';
+import { TEMPLES } from './format.js?v=29ba2027';
+import { KIND } from './pen.js?v=29ba2027';
+import { area } from './skeleton.js?v=29ba2027';
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const list = (text) => text.trim().split(/\s+/).map(rgb);

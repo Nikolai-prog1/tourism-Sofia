@@ -1,6 +1,6 @@
 // Бронзовата плочка на Докторския паметник: змията обвива чашата на Хигия, зад нея е палмова клонка.
-import { leaf } from './ornament.js?v=b5f5cdc6';
-import { BRONZE, Cast, Clay, block, chain, ellipsoid, loft, pose } from './sculpt.js?v=b5f5cdc6';
+import { leaf } from './ornament.js?v=29ba2027';
+import { BRONZE, Cast, Clay, block, chain, ellipsoid, loft, pose } from './sculpt.js?v=29ba2027';
 
 const LOOK = { ...BRONZE, deep: '#0e1012', base: '#30353a', high: '#6c7276', patina: '#4f5e60', amount: 0.15 };
 

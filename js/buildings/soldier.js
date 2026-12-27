@@ -1,9 +1,9 @@
 // Паметник на Незнайния воин до южната стена на „Света София“ (Никола Николов и Любомир Димитров, 1981) с
 // лъва на Андрей Николов. Посоката и мястото на лъва са по спътникова снимка, размерите са по снимки.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, lathe } from './kit.js?v=b5f5cdc6';
-import { casting } from './casting.js?v=b5f5cdc6';
-import { lettering } from './clay/ornament.js?v=b5f5cdc6';
+import { Parts, lathe } from './kit.js?v=29ba2027';
+import { casting } from './casting.js?v=29ba2027';
+import { lettering } from './clay/ornament.js?v=29ba2027';
 
 const FACE = 188;
 // Метри в рамката на паметника: лъвът е югозападно от плочата, до пътеката.
@@ -20,7 +20,7 @@ const palette = {
   fire: { color: '#ffb347', roughness: 1, emissive: '#ff7a1a', emissiveIntensity: 0.9 },
 };
 
-const cast = casting(new URL('./clay/soldier.js?v=b5f5cdc6', import.meta.url));
+const cast = casting(new URL('./clay/soldier.js?v=29ba2027', import.meta.url));
 export const { prepare } = cast;
 
 export function build() {

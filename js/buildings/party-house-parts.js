@@ -8,7 +8,7 @@
 // в план (±1 м) с корниз на 41,4 м; над 45 м мерките са ±1,5 м, а шпилът и пилонът за знамето
 // са по една снимка (±2 м).
 import * as THREE from '../../vendor/three/three.module.js';
-import { inscription, lathe, window } from './kit.js?v=b5f5cdc6';
+import { inscription, lathe, window } from './kit.js?v=29ba2027';
 
 const tau = Math.PI * 2;
 const cube = new THREE.BoxGeometry(1, 1, 1);
