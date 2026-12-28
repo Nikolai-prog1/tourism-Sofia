@@ -28,11 +28,33 @@ OUT = WEB / "data" / "layers"
 COMMON = {"name": "name", "address": "address", "description": "description", "historical_information": "history"}
 EXTRA = ["phone", "email", "website", "opening_hours", "price_range", "seating_capacity", "district", "public_transport"]
 POINT_CORRECTIONS = {}
-ARCHITECTURE_EXCLUDED = {1, 3, 5, 25, 26, 29}
+ARCHITECTURE_EXCLUDED = {1, 3, 5, 14, 17, 23, 25, 26, 29}
 # Махнати по желание на собственика (18.12.2026): Зала на славата „Христо Стоичков“,
 # антропологичният, църковният историко-археологически и земеделският музей;
 # северозападната крепостна стена на Сердика.
-EXCLUDED = {"muzei": {5, 13, 15, 28}, "arheologia": {0}}
+# Същия ден са махнати и още дванадесет музея, три паметника и четири театъра.
+EXCLUDED = {
+    "muzei": {1, 3, 5, 7, 8, 9, 10, 12, 13, 15, 20, 21, 22, 23, 27, 28},
+    "arheologia": {0},
+    "pametnici": {2, 13, 15},
+    "teatri": {0, 2, 4, 11},
+}
+# Театрите от списъка на собственика (18.12.2026), които ги няма в източника.
+THEATRE_ADDITIONS = {
+    13: ([23.328317, 42.693721], {
+        "name": "Театър Сълза и смях",
+        "address": "ул. Г.С.Раковски 127",
+        "description": "Театърът носи името на трупата „Сълза и смях“, основана през 1892 г. Тя е в началото на професионалния театър в София.",
+        "district": "Средец",
+        "public_transport": "Тролей 9",
+    }),
+    14: ([23.346301, 42.695692], {
+        "name": "Независим театър",
+        "address": "ул. Върбица 12",
+        "district": "Оборище",
+        "public_transport": "Автобус: 75, 213, 214; трамвай: 20, 22, 23",
+    }),
+}
 PRINTING_HOUSE = {
     "name": "Бившата Държавна печатница · „Квадрат 500“",
     "address": "ул. „19 февруари“ № 1",
@@ -209,6 +231,12 @@ def update_places(lid, features):
             "type": "Feature", "id": fid, "properties": props,
             "geometry": {"type": "Point", "coordinates": point},
         } for fid, (point, props) in ARCHITECTURE_ADDITIONS.items())
+    if lid == "teatri":
+        features = [f for f in features if f["id"] not in THEATRE_ADDITIONS]
+        features.extend({
+            "type": "Feature", "id": fid, "properties": dict(props),
+            "geometry": {"type": "Point", "coordinates": point},
+        } for fid, (point, props) in THEATRE_ADDITIONS.items())
     if lid == "muzei":
         for f in features:
             if f["id"] in MUSEUM_VISITS:

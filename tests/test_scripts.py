@@ -60,15 +60,15 @@ class Layers(Folder):
         out = self.dir / "out"
         out.mkdir(exist_ok=True)
         (self.dir / "Layers").mkdir(exist_ok=True)
-        (self.dir / "Layers/muzei.geojson").write_text(json.dumps({"features": features}), encoding="utf-8")
+        (self.dir / "Layers/galerii.geojson").write_text(json.dumps({"features": features}), encoding="utf-8")
         catalog = self.dir / "layers.json"
-        catalog.write_text(json.dumps({"fields": {"website": "", "opening_hours": ""}, "groups": [{"id": "g", "layers": [
-            {"id": "muzei", "file": "muzei.geojson", "geometry": "point"}]}]}), encoding="utf-8")
+        catalog.write_text(json.dumps({"fields": {}, "groups": [{"id": "g", "layers": [
+            {"id": "galerii", "file": "galerii.geojson", "geometry": "point"}]}]}), encoding="utf-8")
         with (mock.patch.multiple(build_layers, OUT=out, CATALOG=catalog), redirect_stdout(io.StringIO()),
               redirect_stderr(io.StringIO()),
               mock.patch.object(sys, "argv", ["build_layers.py", "--data", str(self.dir), *extra])):
             build_layers.main()
-        return out / "muzei.geojson"
+        return out / "galerii.geojson"
 
     def test_empty_source_and_shifted_ids_keep_the_previous_layer(self):
         museums = [feature(None, "Първи", 23.30), feature(None, "Втори", 23.35)]
