@@ -189,10 +189,19 @@ test('на телефон чакат най-много четири модела
     const last = sent.at(-1);
     answer({ id: last.id, packed: packed() });
     log.push([last.job.key, last.order, (await again).children.length, takeModel(job(1))]);
+    // Без OffscreenCanvas (по-стар iPhone) нишката отказва и моделът се строи на страницата: и той може пак.
+    console.warn = () => {};
+    const { detailed } = await import(base + 'buildings/registry.js');
+    detailed['proba:4'] = async () => ({ build: () => new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 3), new THREE.MeshStandardMaterial())) });
+    answer({ id: 4, error: 'без платно' });
+    await requestModel(job(4));
+    const here = takeModel(job(4)), rebuilt = here.rebuild();
+    answer({ id: sent.at(-1).id, error: 'без платно' });
+    log.push([here.children.length, (await rebuilt).children[0].geometry.index.count]);
     parentPort.postMessage(log);
     process.exit();
   `;
   const thread = new Thread(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
   const log = await new Promise((resolve, reject) => { thread.on('message', resolve); thread.on('error', reject); });
-  assert.deepEqual(log, [[0, 1, 2, 3], [0, 1, 2, 3, 5], [0, 1, 2, 3, 5, 4], ['proba:1', -1, 1, false]]);
+  assert.deepEqual(log, [[0, 1, 2, 3], [0, 1, 2, 3, 5], [0, 1, 2, 3, 5, 4], ['proba:1', -1, 1, false], [1, 36]]);
 });

@@ -172,7 +172,8 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       compiling.add(done);
       layer.renderer.compileAsync(object, layer.camera, layer.scene).then(() => {
         // three.js чете променливите на шейдъра чак при първото рисуване и чака видеокартата насред движението.
-        for (const program of layer.renderer.info.programs) if (program.isReady()) program.getUniforms();
+        const lost = restoring || layer.renderer.getContext().isContextLost();
+        if (!lost) for (const program of layer.renderer.info.programs) if (program.isReady()) program.getUniforms();
         done();
       });
     });

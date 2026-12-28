@@ -130,16 +130,27 @@ function request(name, job, rank) {
 export function takeModel(job) {
   const entry = entries.get(nameOf(job));
   if (!entry) return false;
-  const { model } = entry;
+  const model = portable(entry.model);
   if (!model) return model;
   entry.model = false; // групата влиза в сцената веднъж
   if (model.isObject3D) {
-    letGo(entry); // построен на страницата: остава цял
+    letGo(entry); // остава цял
     return model;
   }
   const group = unpacked(model);
   if (phone) Object.assign(group, { settled: () => letGo(entry), rebuild: () => rebuild(job) });
   return group;
+}
+
+/** На телефон и построеният на страницата модел става като от нишката, за да може да се освобождава (lod.js). */
+function portable(model) {
+  if (!phone || !model?.isObject3D) return model;
+  try {
+    return packModel(model).packed;
+  } catch (error) {
+    console.warn('Модел без повторен строеж:', error);
+    return model;
+  }
 }
 
 function unpacked(model) {
@@ -152,11 +163,10 @@ function unpacked(model) {
 async function rebuild(job) {
   const name = `${nameOf(job)} отново`;
   await request(name, job, URGENT);
-  const entry = entries.get(name), { model } = entry;
+  const entry = entries.get(name), model = portable(entry.model);
   entries.delete(name);
   letGo(entry);
-  if (!model) return null;
-  return unpacked(model.isObject3D ? packModel(model).packed : model); // и построеният тук е със същите части
+  return model && !model.isObject3D ? unpacked(model) : null;
 }
 
 export async function viewOf(job) {

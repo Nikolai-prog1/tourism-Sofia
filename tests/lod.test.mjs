@@ -256,3 +256,16 @@ test('при различен или неуспешен повторен стр�
   assert.equal(calls.rebuild, 1, 'следващият опит е след време');
   assert.equal(drawn().length, 1);
 });
+
+test('близък модел зад камерата не се строи пълен, а вече пълният се освобождава', async () => {
+  const { lod, ball, matrix, drawn, calls } = rebuilt();
+  const full = ball.geometry, behind = matrix(-30);
+  for (let i = 0; i < 3; i++) { lod.update(behind, 400); await settle(); }
+  assert.equal(drawn().length, 1);
+  assert.equal(calls.rebuild, 0);
+  for (let i = 0; i < 2; i++) { lod.update(matrix(30), 400); await settle(); }
+  assert.ok(drawn().includes(ball));
+  lod.update(behind, 400);
+  assert.equal(full.index, null);
+  assert.equal(drawn().length, 1);
+});

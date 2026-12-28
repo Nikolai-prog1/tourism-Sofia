@@ -14,7 +14,7 @@
 //
 // Телефонът затваря страница, която държи твърде много памет, и я зарежда отначало. Затова за всеки
 // модел постоянно остава само слятият вариант (MERGED), а пълната геометрия се пази за най-близките,
-// докато се събере в SOURCES байта. За останалите се маха и при приближаване се строи пак:
+// докато се събере в SOURCES байта. За останалите и за тези извън изгледа се маха и при нужда се строи пак:
 //   model.rebuild()   // обещание за същия модел, построен наново (model-builder.js); без него нищо не се маха
 //   model.settled()   // вика се, щом пълната геометрия вече може да се махне
 //
@@ -213,12 +213,14 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
 
   /** Освобождава пълната геометрия над SOURCES, като започва от най-далечните и скритите модели. */
   function trim() {
-    const whole = [...entries.values()].filter((entry) => entry.ready.has(0)).sort((a, b) => a.size - b.size);
+    const whole = [...entries].filter(([, entry]) => entry.ready.has(0)).sort(([, a], [, b]) => a.size - b.size);
     let total = 0;
-    for (const entry of whole) {
+    for (const [model, entry] of whole) {
+      const needed = entry.level === 0 && entry.size < Infinity;
       total += entry.bytes;
-      if (total > sources && entry.level !== 0 && !entry.waits && entry.spare && entry.ready.has(MERGED)) {
+      if (total > sources && !needed && !entry.waits && entry.spare && entry.ready.has(MERGED)) {
         total -= entry.bytes;
+        if (entry.level === 0) show(model, entry, MERGED);
         release(entry);
       }
     }
@@ -299,7 +301,8 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
       resting = !moving;
       let appeared = false, next = null, later = null;
       const now = performance.now();
-      const at = new THREE.Vector3();
+      const at = new THREE.Vector3(), sphere = new THREE.Sphere();
+      const view = new THREE.Frustum().setFromProjectionMatrix(matrix);
       for (const [model, entry] of entries) {
         // Всеки модел получава слятия си вариант, за да може пълният да се махне, но след нужното сега.
         if (entry.spare && !entry.ready.has(MERGED)) later ??= { model, entry, wanted: MERGED };
@@ -309,9 +312,11 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
           continue;
         }
         at.copy(model.position).add(entry.centre);
-        const size = metresPerPixel(matrix, at, entry.radius, width);
+        // Сграда зад камерата или встрани от нея е близо, но не се вижда: стига ѝ това, което има.
+        const seen = view.intersectsSphere(sphere.set(at, entry.radius * 1.1));
+        const size = seen ? metresPerPixel(matrix, at, entry.radius, width) : Infinity;
         entry.size = size;
-        const wanted = levelFor(size, entry.level ?? 0);
+        const wanted = seen ? levelFor(size, entry.level ?? 0) : entry.level ?? MERGED;
         entry.waits = !entry.ready.has(wanted);
         if (wanted === entry.level) continue;
         let level = wanted;
