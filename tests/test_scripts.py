@@ -62,7 +62,7 @@ class Layers(Folder):
         (self.dir / "Layers").mkdir(exist_ok=True)
         (self.dir / "Layers/muzei.geojson").write_text(json.dumps({"features": features}), encoding="utf-8")
         catalog = self.dir / "layers.json"
-        catalog.write_text(json.dumps({"fields": {}, "groups": [{"id": "g", "layers": [
+        catalog.write_text(json.dumps({"fields": {"website": "", "opening_hours": ""}, "groups": [{"id": "g", "layers": [
             {"id": "muzei", "file": "muzei.geojson", "geometry": "point"}]}]}), encoding="utf-8")
         with (mock.patch.multiple(build_layers, OUT=out, CATALOG=catalog), redirect_stdout(io.StringIO()),
               redirect_stderr(io.StringIO()),

@@ -20,6 +20,7 @@ import { once, readJSON } from './data.js';
 import { createFinder } from './finder.js';
 import { createObjLists } from './objlist.js';
 import { addOverview } from './overview.js';
+import { addLocate } from './locate.js';
 import { bindViewLink, readView, viewHash } from './view-link.js';
 import { phone, phoneView, restAfterTouch, tuneMap } from './phone.js';
 import { createVehicles } from './vehicles.js';
@@ -111,6 +112,8 @@ const map = new maplibregl.Map({
     'NavigationControl.ZoomIn': tr('Приближи'),
     'NavigationControl.ZoomOut': tr('Отдалечи'),
     'NavigationControl.ResetBearing': tr('Завърти картата или натисни за север'),
+    'GeolocateControl.FindMyLocation': tr('Къде съм'),
+    'GeolocateControl.LocationNotAvailable': tr('Няма достъп до местоположението'),
     'AttributionControl.ToggleAttribution': tr('Покажи или скрий източниците'),
     'Popup.Close': tr('Затвори прозореца'),
   },
@@ -128,6 +131,7 @@ const map = new maplibregl.Map({
   ...phoneView(),
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+addLocate(map, (text) => message($('#map-status'), text, Boolean(text)));
 
 // Докато плочките на подложката и релефа не са дошли, моделите стоят в празно поле.
 // Картата се показва плавно, когато стилът, източниците и плочките под изгледа са заредени,

@@ -104,6 +104,40 @@ MONUMENT_POINTS = {
     17: [23.330365, 42.696431],  # 3540035696
 }
 ROUTE_MONUMENTS = {39: 10, 43: 11, 46: 9, 57: 14}
+# Сайт и редовно работно време от страниците на самите музеи, проверени на 28.12.2026.
+# Празничните промени не са тук: посетителят ги вижда на сайта.
+MUSEUM_VISITS = {
+    0: ("https://www.sofiahistorymuseum.bg/bg/obekti/grobniza-knjz-batenberg",
+        "Вторник–събота: 9:00–17:00"),
+    2: ("https://boyanachurch.org/",
+        "Всеки ден: април–октомври 9:30–18:00, ноември–март 9:00–17:30. Каса до 30 минути преди затваряне."),
+    4: ("https://www.earthandman.org/",
+        "Всеки ден: 10:00–18:00"),
+    6: ("https://nlmuseum.bg/",
+        "Понеделник–събота: 10:00–17:30"),
+    11: ("https://nationalgallery.bg/bg/visiting/museum-of-socialist-period/",
+        "Вторник–неделя: 10:00–18:00. Каса до 17:30."),
+    14: ("https://naim.bg/",
+        "Май–октомври: всеки ден 10:00–18:00. Ноември–април: вторник–неделя 10:00–17:00."),
+    16: ("https://historymuseum.org/",
+        "Всеки ден: април–септември 9:30–19:00, октомври–март 9:30–18:00. Каса до 45 минути преди затваряне."),
+    17: ("https://militarymuseum.bg/",
+        "Сряда–неделя: 10:00–18:00. Каса до 17:00."),
+    18: ("https://www.nmnhs.com/",
+        "Всеки ден: 10:00–18:00. Последен вход 17:30."),
+    19: ("https://polytechnic-museum.com/",
+        "Понеделник–събота: през лятото 9:30–18:00, през зимата 9:00–17:00. Каса до 30 минути преди затваряне."),
+    24: ("https://www.sofiahistorymuseum.bg/",
+        "Вторник–неделя: 10:00–18:00. Последен вход 17:30."),
+    25: ("https://www.sofiahistorymuseum.bg/bg/obekti/kompleks-serdica",
+        "Експозиция: май–октомври всеки ден, ноември–април вторник–неделя, 10:00–18:00. Последен вход 17:30."),
+    26: ("https://nationalgallery.bg/bg/visiting/sofia-arsenal-museum-of-contemporary-art/",
+        "Вторник–неделя: 10:00–18:00. Каса до 17:30."),
+    29: ("https://iefem.bas.bg/",
+        "Вторник–неделя: 10:00–18:00. Каса до 17:30."),
+    30: ("https://www.sofiahistorymuseum.bg/bg/obekti/bazilika-sveta-sofia",
+        "Май–октомври: всеки ден 10:00–18:00, без третия понеделник от месеца. Ноември–април: вторник–неделя 10:00–17:30."),
+}
 PARK_KIND = {"Зп": "Парк", "Тго": "Градина", "Тзсп": "Специална зелена площ"}
 
 
@@ -175,6 +209,10 @@ def update_places(lid, features):
             "type": "Feature", "id": fid, "properties": props,
             "geometry": {"type": "Point", "coordinates": point},
         } for fid, (point, props) in ARCHITECTURE_ADDITIONS.items())
+    if lid == "muzei":
+        for f in features:
+            if f["id"] in MUSEUM_VISITS:
+                f["properties"]["website"], f["properties"]["opening_hours"] = MUSEUM_VISITS[f["id"]]
     if lid in {"pametnici", "marshruti"}:
         points = MONUMENT_POINTS if lid == "pametnici" else {
             fid: MONUMENT_POINTS[mid] for fid, mid in ROUTE_MONUMENTS.items()
