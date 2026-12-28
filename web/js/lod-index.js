@@ -121,22 +121,21 @@ const pick = ({ array, itemSize }, from) => {
 /** Частите с една повърхност в една геометрия, в координатите на модела, с цвета във върховете. */
 function join(surface, members) {
   const vertices = members.reduce((sum, { source }) => sum + source.length, 0);
-  const position = new Float32Array(vertices * 3), normal = new Float32Array(vertices * 3), color = new Float32Array(vertices * 3);
+  // По четири числа на връх, за да са подравнени; четвъртото не се ползва.
+  const position = new Float32Array(vertices * 3), normal = new Int8Array(vertices * 4), color = new Uint16Array(vertices * 4);
   const index = new (vertices < 65536 ? Uint16Array : Uint32Array)(members.reduce((sum, m) => sum + m.index.length, 0));
   let first = 0, next = 0;
   for (const { attributes, source, index: triangles, joined: { matrix: m, normalMatrix: n, color: tint, mirrored } } of members) {
     const p = attributes.position.array, q = attributes.normal.array;
     for (let i = 0; i < source.length; i++) {
-      const o = (first + i) * 3, a = source[i] * 3;
-      let length = 0;
+      const o = (first + i) * 3, u = (first + i) * 4, a = source[i] * 3, turned = [0, 0, 0];
       for (let k = 0; k < 3; k++) {
         position[o + k] = m[k] * p[a] + m[k + 4] * p[a + 1] + m[k + 8] * p[a + 2] + m[k + 12];
-        normal[o + k] = n[k] * q[a] + n[k + 3] * q[a + 1] + n[k + 6] * q[a + 2];
-        color[o + k] = tint[k];
-        length += normal[o + k] ** 2;
+        turned[k] = n[k] * q[a] + n[k + 3] * q[a + 1] + n[k + 6] * q[a + 2];
+        color[u + k] = Math.round(Math.min(1, Math.max(0, tint[k])) * 65535);
       }
-      length = Math.sqrt(length) || 1;
-      for (let k = 0; k < 3; k++) normal[o + k] /= length;
+      const length = Math.hypot(...turned) || 1;
+      for (let k = 0; k < 3; k++) normal[u + k] = Math.round(turned[k] / length * 127);
     }
     // При огледална част three.js обръща лицата; в общата геометрия това става с реда на върховете.
     for (let i = 0; i < triangles.length; i += 3) {

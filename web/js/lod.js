@@ -4,21 +4,29 @@
 //   lod.add(модел)                       // при добавяне в сцената
 //   lod.update(матрица, ширина, движи се) // преди всеки кадър; true, ако се е появил нов модел
 //
-// За всеки модел се смята колко метра е един пиксел при най-близката му точка и се рисува най-едрият
-// вариант, чието опростяване не се вижда. Отблизо моделът е пълен. Отдалеч (от MERGED нагоре) и
+// За всеки модел се смята колко метра е един пиксел при най-близката му точка. Отблизо моделът е пълен,
+// а щом опростяването вече не се вижда, се рисува олекотеният вариант (MERGED). В него и
 // частите с еднаква повърхност са слети в една, с цвета във върховете: десетина обекта вместо двайсет
-// на модел, с общи материали. Вариантите се смятат при нужда в отделна нишка, един по един и само
+// на модел, с общи материали. Вариантът се смята в отделна нишка, един по един и само
 // когато картата стои, за да не пречат на жеста; prepare(обект) подготвя шейдърите им. Моделът не се
 // показва, докато първият му вариант не е готов: пълната геометрия на всички модели е стотици
 // мегабайти видеопамет. Излезлият от употреба вариант освобождава видеопаметта си.
+//
+// Телефонът затваря страница, която държи твърде много памет, и я зарежда отначало. Затова за всеки
+// модел постоянно остава само слятият вариант (MERGED), а пълната геометрия се пази за най-близките,
+// докато се събере в SOURCES байта. За останалите се маха и при приближаване се строи пак:
+//   model.rebuild()   // обещание за същия модел, построен наново (model-builder.js); без него нищо не се маха
+//   model.settled()   // вика се, щом пълната геометрия вече може да се махне
 //
 // На компютър не се ползва (scene.js, phone.js). Тестове: tests/lod.test.mjs.
 import * as THREE from 'three';
 import { inPieces, makeVariant } from './lod-index.js';
 
 /** Страна на кубчето в метри по варианти; нулата е пълният модел. */
-export const CELLS = [0, 0.1, 0.2, 0.4, 0.8, 1.6];
-const MERGED = 3; // от този вариант нагоре частите са слети
+export const CELLS = [0, 0.2];
+export const MERGED = 1; // слят вариант. По-едрите спестяват малко, а всеки в повече иска пълния модел, за да се сметне
+const SOURCES = 40e6;
+const RETRY_MS = 10_000; // толкова след неуспешен повторен строеж моделът остава с варианта, който има
 const PIXELS = 0.45; // най-голямото кубче в CSS пиксели
 const SLACK = 1.15; // връщане към по-едрия вариант чак при толкова запас, за да не прескача на границата
 const MIN_TRIANGLES = 300; // по-малките части не се опростяват поотделно
@@ -72,6 +80,19 @@ function geometryOf({ attributes, index }, like = {}) {
   }
   return geometry.setIndex(new THREE.BufferAttribute(index, 1));
 }
+
+/** Слятата геометрия (join в lod-index.js): по четири числа на връх за нормалата и цвета, четвъртото е за подравняване. */
+function mergedGeometry({ attributes: { position, normal, color }, index }) {
+  const geometry = geometryOf({ attributes: { position }, index });
+  for (const [name, array] of [['normal', normal], ['color', color]]) {
+    geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(array, 4), 3, 0, true));
+  }
+  return geometry;
+}
+
+const sizeOf = ({ attributes, index }) => Object.values(attributes)
+  .reduce((sum, { array }) => sum + array.byteLength, index?.array.byteLength ?? 0);
+const shapeOf = ({ attributes, index }) => `${attributes.position.count}/${index?.count}`;
 
 /** Общият материал за слетите части с една повърхност: бял, цветът идва от върховете. */
 const merged = new Map();
@@ -138,8 +159,9 @@ function createRunner() {
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-export function createLod({ onReady = () => {}, prepare = async () => {}, run = createRunner() } = {}) {
+export function createLod({ onReady = () => {}, prepare = async () => {}, run = createRunner(), sources = SOURCES } = {}) {
   const entries = new Map();
+  const large = (entry) => entry.parts.filter((part) => part.large);
   let busy = false, resting = true;
   /** Пуска другите задачи на страницата, а докато картата се движи, изчаква я да спре. */
   async function pause() {
@@ -161,14 +183,45 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
     if (far) model.add(far);
     const appeared = entry.level === null;
     Object.assign(entry, { level, far });
-    // Пълният модел е източник за нови варианти. Пазим и съседите за плавна смяна на мащаба.
-    for (const old of entry.ready) {
-      if (!old || Math.abs(old - level) <= 1) continue;
-      entry.ready.delete(old);
-      delete entry.merged[old];
-      for (const part of entry.parts) delete part.levels[old];
-    }
     return appeared;
+  }
+
+  /** Маха пълната геометрия на едрите части. Обектите остават: частите сочат към тях и докато са скрити. */
+  function release(entry) {
+    for (const part of large(entry)) {
+      part.shape = shapeOf(part.full);
+      part.full.dispose(); // преди масивите: three.js намира буферите във видеопаметта по тях
+      part.full.attributes = {};
+      part.full.index = null;
+    }
+    entry.ready.delete(0);
+  }
+
+  /** Строи модела наново и връща геометрията му на мястото ѝ. */
+  async function restore(model, entry) {
+    const fresh = await model.rebuild();
+    const parts = large(entry), again = fresh ? partsOf(fresh).filter((part) => part.large) : [];
+    if (parts.length !== again.length || parts.some(({ shape }, i) => shape !== shapeOf(again[i].full))) {
+      throw new Error('повторният строеж е различен');
+    }
+    parts.forEach(({ full }, i) => {
+      full.attributes = again[i].full.attributes;
+      full.index = again[i].full.index;
+    });
+    entry.ready.add(0);
+  }
+
+  /** Освобождава пълната геометрия над SOURCES, като започва от най-далечните и скритите модели. */
+  function trim() {
+    const whole = [...entries.values()].filter((entry) => entry.ready.has(0)).sort((a, b) => a.size - b.size);
+    let total = 0;
+    for (const entry of whole) {
+      total += entry.bytes;
+      if (total > sources && entry.level !== 0 && !entry.waits && entry.spare && entry.ready.has(MERGED)) {
+        total -= entry.bytes;
+        release(entry);
+      }
+    }
   }
 
   async function make(model, entry, level) {
@@ -185,7 +238,7 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
     const far = new THREE.Group();
     for (const geometry of joined) {
       const example = parts.find(({ surface }) => surface === geometry.surface).mesh.material;
-      const mesh = new THREE.Mesh(geometryOf(geometry), mergedMaterial(geometry.surface, example));
+      const mesh = new THREE.Mesh(mergedGeometry(geometry), mergedMaterial(geometry.surface, example));
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.userData.shadowMarked = true;
       far.add(mesh);
@@ -200,12 +253,21 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
   async function request(model, entry, level) {
     busy = true;
     try {
-      await make(model, entry, level);
+      if (!entry.ready.has(0)) await restore(model, entry);
+      try {
+        if (level) await make(model, entry, level);
+      } catch (error) {
+        // Остава пълната геометрия: по-тежка, но вярна.
+        console.warn('Опростяване на модел:', error);
+        entry.spare = false;
+      }
+      entry.ready.add(level);
     } catch (error) {
-      // Остава пълната геометрия: по-тежка, но вярна.
-      console.warn('Опростяване на модел:', error);
+      console.warn('Повторен строеж на модел:', error);
+      entry.retryAt = performance.now() + RETRY_MS;
+      setTimeout(onReady, RETRY_MS);
     }
-    entry.ready.add(level);
+    if (level === MERGED) model.settled?.();
     busy = false;
     onReady();
   }
@@ -214,7 +276,10 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
     add(model) {
       if (entries.has(model)) return;
       const parts = partsOf(model);
-      if (!parts.some(({ large }) => large)) return;
+      if (!parts.some((part) => part.large)) {
+        model.settled?.();
+        return;
+      }
       model.updateWorldMatrix(true, true);
       const box = new THREE.Box3();
       for (const { mesh, full } of parts) {
@@ -226,27 +291,42 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
       const { center, radius } = box.getBoundingSphere(new THREE.Sphere());
       // Центърът се помни спрямо модела, защото terrain.js го мести по височина.
       entries.set(model, { parts, centre: center.sub(model.position), radius,
-        level: null, far: null, merged: [], ready: new Set([0]) });
+        level: null, far: null, merged: [], ready: new Set([0]), size: Infinity, waits: false, retryAt: 0,
+        spare: Boolean(model.rebuild), bytes: parts.reduce((sum, part) => sum + (part.large ? sizeOf(part.full) : 0), 0) });
     },
 
     update(matrix, width, moving = false) {
       resting = !moving;
-      let appeared = false, next = null;
+      let appeared = false, next = null, later = null;
+      const now = performance.now();
       const at = new THREE.Vector3();
       for (const [model, entry] of entries) {
-        if (!model.visible || !model.parent?.visible) continue;
+        // Всеки модел получава слятия си вариант, за да може пълният да се махне, но след нужното сега.
+        if (entry.spare && !entry.ready.has(MERGED)) later ??= { model, entry, wanted: MERGED };
+        if (!model.visible || !model.parent?.visible) {
+          entry.size = Infinity;
+          entry.waits = false;
+          continue;
+        }
         at.copy(model.position).add(entry.centre);
         const size = metresPerPixel(matrix, at, entry.radius, width);
+        entry.size = size;
         const wanted = levelFor(size, entry.level ?? 0);
+        entry.waits = !entry.ready.has(wanted);
         if (wanted === entry.level) continue;
-        if (!entry.ready.has(wanted)) {
-          if (!next || size < next.size) next = { model, entry, wanted, size };
-        } else if (!moving || wanted >= MERGED || entry.level === null) {
-          // Подробен вариант е мегабайти за качване във видеопаметта: докато картата се движи, чака.
-          appeared = show(model, entry, wanted) || appeared;
+        let level = wanted;
+        if (entry.waits) {
+          if ((!next || size < next.size) && entry.retryAt <= now) next = { model, entry, wanted, size };
+          if (entry.level !== null || !entry.ready.has(MERGED)) continue;
+          level = MERGED; // дотогава стои олекотеният
         }
+        // Подробен вариант е мегабайти за качване във видеопаметта: докато картата се движи, чака.
+        if (!moving || level >= MERGED || entry.level === null) appeared = show(model, entry, level) || appeared;
       }
-      if (next && !busy && !moving) request(next.model, next.entry, next.wanted);
+      if (busy || moving) return appeared;
+      trim();
+      next ??= later;
+      if (next) request(next.model, next.entry, next.wanted);
       return appeared;
     },
   };

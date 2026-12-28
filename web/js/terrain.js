@@ -1,4 +1,5 @@
 // Релеф от Mapterhorn и височина за собствените three.js модели.
+import { phone } from './phone.js';
 import { DEM_TILE_SIZE } from './terrain-smooth.js';
 import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js';
 
@@ -28,7 +29,7 @@ function createTerrainRequests() {
   const pending = new Map();
   if (typeof Worker === 'function' && typeof globalThis.OffscreenCanvas?.prototype.transferToImageBitmap === 'function') {
     try {
-      worker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' });
+      worker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module', name: phone ? 'phone' : '' });
     } catch (error) {
       console.warn('Релефът се обработва в основната нишка:', error);
     }

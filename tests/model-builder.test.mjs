@@ -156,3 +156,43 @@ test('нишката казва погледа, щом зареди файла, 
   assert.ok(parts.length && buffers.length && buffers.every((buffer) => buffer instanceof ArrayBuffer));
   delete globalThis.self;
 });
+
+test('на телефон чакат най-много четири модела, а освободен модел се строи пак', async () => {
+  // phone.js е общ за процеса и вече е решил, че екранът е на компютър: тук се зарежда в отделна нишка.
+  const { Worker: Thread } = await import('node:worker_threads');
+  const code = `
+    import { register } from 'node:module';
+    import { parentPort } from 'node:worker_threads';
+    register(${JSON.stringify(new URL('./support/three-hooks.mjs', import.meta.url).href)});
+    globalThis.matchMedia = () => ({ matches: true });
+    const sent = [];
+    let answer;
+    globalThis.Worker = class { constructor() { answer = (data) => this.onmessage({ data }); } postMessage(m) { sent.push(m); } terminate() {} };
+    const base = ${JSON.stringify(new URL('../web/js/', import.meta.url).href)};
+    const THREE = await import('three');
+    const { packModel } = await import(base + 'model-pack.js');
+    const { requestModel, takeModel } = await import(base + 'model-builder.js');
+    const job = (i) => ({ kind: 'detailed', key: 'proba:' + i });
+    const packed = () => packModel(new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 3), new THREE.MeshStandardMaterial()))).packed;
+    const log = [];
+    const ids = () => log.push(sent.filter((m) => m.job).map((m) => m.id));
+    for (let i = 0; i < 6; i++) requestModel(job(i), { order: 100 - i });
+    ids();
+    requestModel(job(0), { urgent: true });
+    requestModel(job(5), { urgent: true });
+    ids();
+    answer({ id: 1, packed: packed() });
+    const model = takeModel(job(1));
+    for (const id of [0, 2, 3, 5]) { answer({ id, packed: packed() }); takeModel(job(id)).settled(); }
+    ids();
+    const again = model.rebuild();
+    const last = sent.at(-1);
+    answer({ id: last.id, packed: packed() });
+    log.push([last.job.key, last.order, (await again).children.length, takeModel(job(1))]);
+    parentPort.postMessage(log);
+    process.exit();
+  `;
+  const thread = new Thread(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
+  const log = await new Promise((resolve, reject) => { thread.on('message', resolve); thread.on('error', reject); });
+  assert.deepEqual(log, [[0, 1, 2, 3], [0, 1, 2, 3, 5], [0, 1, 2, 3, 5, 4], ['proba:1', -1, 1, false]]);
+});
