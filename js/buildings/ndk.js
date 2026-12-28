@@ -8,8 +8,8 @@
 // Тук u е на изток, v на север, а началото е в средата на корпуса. Северният вход гледа към +v.
 // Една осмина се чертае веднъж за северната страна (u > 0) и се повтаря чрез octants.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, bays, localPlan, outline, spread } from './kit.js?v=62aba3a5';
-import { bronzeSun } from './ndk-sun.js?v=62aba3a5';
+import { Parts, bays, localPlan, outline, spread } from './kit.js?v=9d1bca7c';
+import { bronzeSun } from './ndk-sun.js?v=9d1bca7c';
 
 const AXIS = -7.4;
 export const view = { bearing: 185, pitch: 59, maxZoom: 17.85 };

@@ -12,10 +12,10 @@
 // Фасадите са в halls-facade.js, порталите и кулата в halls-portals.js. Мерките и кое е
 // приблизително са в отчета (раздел за 18.12).
 import * as THREE from '../../vendor/three/three.module.js';
-import { building } from './kit.js?v=62aba3a5';
-import { barrel } from './nevsky-domes.js?v=62aba3a5';
-import { EAVE, bay, crown, pavilionFace, strip } from './halls-facade.js?v=62aba3a5';
-import { attic, clockTower, grandPortal, sidePortal, span } from './halls-portals.js?v=62aba3a5';
+import { building } from './kit.js?v=9d1bca7c';
+import { barrel } from './nevsky-domes.js?v=9d1bca7c';
+import { EAVE, bay, crown, pavilionFace, strip } from './halls-facade.js?v=9d1bca7c';
+import { attic, clockTower, grandPortal, sidePortal, span } from './halls-portals.js?v=9d1bca7c';
 
 const AXIS = -12.7;
 export const view = { bearing: 250, pitch: 55, maxZoom: 18.4 };

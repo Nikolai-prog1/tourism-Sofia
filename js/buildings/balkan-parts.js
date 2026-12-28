@@ -2,14 +2,14 @@
 // стъклената козирка, магазините, порталите с герба на София и ниският корпус със залата
 // „Роаял“ към Ротондата. Леките геометрии са в balkan-detail.js.
 import * as THREE from '../../vendor/three/three.module.js';
-import { lathe, spread } from './kit.js?v=62aba3a5';
-import { slab, sweep, tube } from './facade-parts.js?v=62aba3a5';
-import { wallFlag } from './facade-ornament.js?v=62aba3a5';
-import { letters } from './largo-parts.js?v=62aba3a5';
+import { lathe, spread } from './kit.js?v=9d1bca7c';
+import { slab, sweep, tube } from './facade-parts.js?v=9d1bca7c';
+import { wallFlag } from './facade-ornament.js?v=9d1bca7c';
+import { letters } from './largo-parts.js?v=9d1bca7c';
 import {
   archEaves, arms, bar, base, beam, brackets, chance, composite, console2, curved, face, flatCapital, garland, glaze, outline, own, pane, pierced, plate,
   railing, rib, rustic, scrolls, shaft, sheet, slabOf, trim, vault, wedges, wreath,
-} from './balkan-detail.js?v=62aba3a5';
+} from './balkan-detail.js?v=9d1bca7c';
 
 const PI = Math.PI;
 export const BASE = 7.65, SPRING = 24.72, EAVE = 28.72, DECK = 20.5;

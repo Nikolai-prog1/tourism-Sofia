@@ -1,9 +1,9 @@
 // Паметник на Цар Освободител (Арналдо Дзоки, 1907). Планът на постамента 9,1 × 7 м и посоката са от OSM,
 // балюстрадата е по спътникова снимка. Височините са по снимка отстрани: около 14 м до фуражката на царя.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, lathe } from './kit.js?v=62aba3a5';
-import { casting } from './casting.js?v=62aba3a5';
-import { lettering, side } from './clay/ornament.js?v=62aba3a5';
+import { Parts, lathe } from './kit.js?v=9d1bca7c';
+import { casting } from './casting.js?v=9d1bca7c';
+import { lettering, side } from './clay/ornament.js?v=9d1bca7c';
 
 const FACE = 27;
 const { degToRad } = THREE.MathUtils;
@@ -21,7 +21,7 @@ const palette = {
   soil: { color: '#75664e', roughness: 1 },
 };
 
-const cast = casting(new URL('./clay/tsar.js?v=62aba3a5', import.meta.url));
+const cast = casting(new URL('./clay/tsar.js?v=9d1bca7c', import.meta.url));
 export const { prepare } = cast;
 
 /** Стена от грубо одялан гранит: равна в ръбовете, неравна в средата. */

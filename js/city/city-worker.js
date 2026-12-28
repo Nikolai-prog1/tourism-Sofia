@@ -6,8 +6,8 @@
 //   { id }                           → { id }   нишката е тръгнала
 //
 // При грешка отговорът е { id, error }.
-import { buildBase, buildDetails } from './build.js?v=62aba3a5';
-import { decode, LAWN } from './format.js?v=62aba3a5';
+import { buildBase, buildDetails } from './build.js?v=9d1bca7c';
+import { decode, LAWN } from './format.js?v=9d1bca7c';
 
 const tiles = new Map();
 

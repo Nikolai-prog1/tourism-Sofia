@@ -8,9 +8,9 @@
 // Другите разлики за телефон: lod.js (по-прости модели отдалеч), sun.js (сенките се рисуват само
 // при промяна) и редът за строене на моделите в main.js. Тестове: tests/phone.test.mjs.
 
-import { DRAPED, calmGround } from './ground-textures.js?v=62aba3a5';
-import { calmLabels } from './labels.js?v=62aba3a5';
-import { rememberLookups } from './map-memory.js?v=62aba3a5';
+import { DRAPED, calmGround } from './ground-textures.js?v=9d1bca7c';
+import { calmLabels } from './labels.js?v=9d1bca7c';
+import { rememberLookups } from './map-memory.js?v=9d1bca7c';
 
 export const phone = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches || globalThis.navigator?.userAgentData?.mobile);
 
@@ -20,7 +20,9 @@ const SLOW_FRAME_MS = 25; // под 40 кадъра в секунда
 const FRAMES = 45;
 const REFRESH_MS = 1000 / 60;
 
-export const phoneView = () => (phone ? { pixelRatio: Math.min(RATIOS[0], globalThis.devicePixelRatio || 1) } : {});
+// Плочките извън изгледа се пазят за два мащаба вместо за пет; при връщане идват от кеша на браузъра.
+export const phoneView = () => (phone
+  ? { pixelRatio: Math.min(RATIOS[0], globalThis.devicePixelRatio || 1), maxTileCacheZoomLevels: 2 } : {});
 
 // Контурите на избраното и посоченото остават над другите плоски слоеве.
 const OUTLINES = new Set(['temples-outline', 'th-hover-fill', 'th-hover-line', 'th-selected-line']);
@@ -106,10 +108,29 @@ export function tuneMap(map) {
   calmLabels(map);
   calmGround(map);
   if (!phone) return;
-  // Текстура за земята 1536 вместо 2048 пиксела на плочка: почти наполовина по-малко видеопамет.
-  const pool = map.painter?.renderToTexture?.pool;
-  if (pool && !pool._objects.length) pool._tileSize = Math.round(pool._tileSize * 0.75);
+  lightPool(map);
   watchSpeed(map);
+}
+
+/**
+ * Текстурите за земята: 1536 вместо 2048 пиксела на плочка и общ буфер за дълбочина. MapLibre прави по един за
+ * всяка текстура, още толкова памет, а рисува в тях една по една и преди всяка изчиства маската. Вика се пак,
+ * когато след загубен контекст MapLibre направи нови (scene.js).
+ */
+export function lightPool(map) {
+  const pool = map.painter?.renderToTexture?.pool;
+  if (!pool?._createObject || pool._objects.length || Object.hasOwn(pool, '_createObject')) return;
+  pool._tileSize = Math.round(pool._tileSize * 0.75);
+  const context = pool._context, create = pool._createObject, { createRenderbuffer } = context;
+  let depth;
+  pool._createObject = function (id) {
+    context.createRenderbuffer = (...size) => (depth ??= createRenderbuffer.apply(context, size));
+    try {
+      return create.call(this, id);
+    } finally {
+      delete context.createRenderbuffer;
+    }
+  };
 }
 
 /** Чака, докато пръстът е на екрана и още малко след това: тежка работа тогава би спряла жеста. */

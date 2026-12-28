@@ -1,4 +1,4 @@
-import { DEM_TILE_SIZE, intersectsCity, mercX, mercY, sampleTerrarium, smoothUrbanTile } from './terrain-smooth.js?v=62aba3a5';
+import { DEM_TILE_SIZE, intersectsCity, mercX, mercY, sampleTerrarium, smoothUrbanTile } from './terrain-smooth.js?v=9d1bca7c';
 
 export const DEM_MAX_ZOOM = 12;
 export const EXAGGERATION = 1.25;
@@ -8,7 +8,7 @@ const size = DEM_TILE_SIZE;
 const correctedAt = (z, x, y) => z >= 7 && intersectsCity(z, x, y);
 
 // Запазваме незавършените заявки отделно, за да не ги измести пълен кеш.
-function cacheTiles(load) {
+function cacheTiles(load, limit = 24) {
   const ready = new Map(), pending = new Map();
   return async (z, x, y) => {
     const key = `${z}/${x}/${y}`;
@@ -21,7 +21,7 @@ function cacheTiles(load) {
     if (pending.has(key)) return pending.get(key);
     const request = load(z, x, y).then((tile) => {
       ready.set(key, tile);
-      if (ready.size > 24) ready.delete(ready.keys().next().value);
+      if (ready.size > limit) ready.delete(ready.keys().next().value);
       return tile;
     }).finally(() => pending.delete(key));
     pending.set(key, request);
@@ -30,7 +30,9 @@ function cacheTiles(load) {
 }
 
 /** Плочките за релефа, сенчестия релеф и височината на камерата ползват едни и същи кешове. */
-export function createTerrainTiles(createCanvas, { transfer = false } = {}) {
+export function createTerrainTiles(createCanvas, { transfer = false, phone = false } = {}) {
+  // Разчетена плочка е 1 MB; на телефон остават по-малко, а свалените байтове стигат да се разчете пак.
+  const [decodedLimit, correctedLimit] = phone ? [12, 6] : [24, 24];
   let decodeContext;
   const rawTile = cacheTiles(async (z, x, y) => {
     const response = await fetch(`https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`);
@@ -48,14 +50,14 @@ export function createTerrainTiles(createCanvas, { transfer = false } = {}) {
     } finally {
       bitmap.close();
     }
-  });
+  }, decodedLimit);
   const correctedTile = cacheTiles(async (z, x, y) => {
     const neighbours = [];
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) neighbours.push(pixelTile(z, x + dx, y + dy));
     }
     return smoothUrbanTile(await Promise.all(neighbours), z, x, y);
-  });
+  }, correctedLimit);
 
   async function tile(z, x, y) {
     let pixels;

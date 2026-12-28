@@ -15,18 +15,18 @@
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
-import { createCity } from './city/layer.js?v=62aba3a5';
-import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=62aba3a5';
-import { createHighlight } from './highlight.js?v=62aba3a5';
-import { addLights, refreshEnvironment } from './lights.js?v=62aba3a5';
-import { createLod } from './lod.js?v=62aba3a5';
-import { requestModel, takeModel } from './model-builder.js?v=62aba3a5';
-import { templeJob } from './model-recipes.js?v=62aba3a5';
-import { phone } from './phone.js?v=62aba3a5';
-import { nearest, obstacles, screenRay, shell } from './pick.js?v=62aba3a5';
-import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=62aba3a5';
-import { createSun } from './sun.js?v=62aba3a5';
-import { visibleModels } from './visibility.js?v=62aba3a5';
+import { createCity } from './city/layer.js?v=9d1bca7c';
+import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=9d1bca7c';
+import { createHighlight } from './highlight.js?v=9d1bca7c';
+import { addLights, refreshEnvironment } from './lights.js?v=9d1bca7c';
+import { createLod } from './lod.js?v=9d1bca7c';
+import { requestModel, takeModel } from './model-builder.js?v=9d1bca7c';
+import { templeJob } from './model-recipes.js?v=9d1bca7c';
+import { lightPool, phone } from './phone.js?v=9d1bca7c';
+import { nearest, obstacles, screenRay, shell } from './pick.js?v=9d1bca7c';
+import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=9d1bca7c';
+import { createSun } from './sun.js?v=9d1bca7c';
+import { visibleModels } from './visibility.js?v=9d1bca7c';
 
 /**
  * Моделът стои на място: частите му се пресмятат наново само ако релефът го е преместил или е дошла нова част
@@ -145,7 +145,6 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     layer.scene.environment = null;
     // При възстановяване MapLibre създава нов painter със стандартните
     // размери. Запазваме настройките от tuneMap без нови слушатели.
-    const tileSize = map.painter?.renderToTexture?.pool?._tileSize;
     const meshSize = map.terrain?.meshSize;
     const order = map.getLayersOrder();
     const custom = order.map(id => map.getLayer(id)).filter(l => l.type === 'custom');
@@ -156,10 +155,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       }
       restoring = false;
       if (meshSize && map.terrain) map.terrain.meshSize = meshSize;
-      if (phone) {
-        const pool = map.painter?.renderToTexture?.pool;
-        if (tileSize && pool && !pool._objects.length) pool._tileSize = tileSize;
-      }
+      if (phone) lightPool(map);
       cityFilter = '';
       updateFilter();
     });
@@ -176,7 +172,8 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       compiling.add(done);
       layer.renderer.compileAsync(object, layer.camera, layer.scene).then(() => {
         // three.js чете променливите на шейдъра чак при първото рисуване и чака видеокартата насред движението.
-        for (const program of layer.renderer.info.programs) if (program.isReady()) program.getUniforms();
+        const lost = restoring || layer.renderer.getContext().isContextLost();
+        if (!lost) for (const program of layer.renderer.info.programs) if (program.isReady()) program.getUniforms();
         done();
       });
     });

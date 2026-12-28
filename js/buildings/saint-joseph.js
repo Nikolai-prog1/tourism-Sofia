@@ -1,8 +1,8 @@
 // Катедралата „Св. Йосиф“: входът е на запад, камбанарията е до северната стена.
 // Мерките са в метри от опорната точка на контура 68134.300.562.1.
 import * as THREE from '../../vendor/three/three.module.js';
-import { localPlan, metresFrom } from '../frame.js?v=62aba3a5';
-import { Parts, lathe } from './kit.js?v=62aba3a5';
+import { localPlan, metresFrom } from '../frame.js?v=9d1bca7c';
+import { Parts, lathe } from './kit.js?v=9d1bca7c';
 
 export const view = { bearing: 58, pitch: 70, maxZoom: 18.4 };
 

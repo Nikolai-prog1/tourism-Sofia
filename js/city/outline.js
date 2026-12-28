@@ -6,7 +6,7 @@
 //   axisAngle(ring)       → главната ос в радиани, (-π/4, π/4]
 //
 // ring е обратно на часовника, без повторена крайна точка; party[i] е вярно, ако стена i е калкан.
-import { area } from './skeleton.js?v=62aba3a5';
+import { area } from './skeleton.js?v=9d1bca7c';
 
 const JOG = 1.3;       // м: по-къса чупка се изглажда
 const DEVIATION = 0.3; // м: толкова може да се отмести стената при сливане и изправяне

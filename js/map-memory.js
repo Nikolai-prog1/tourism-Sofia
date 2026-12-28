@@ -13,7 +13,7 @@
 //
 // Кукичките са по имената на методите във вградената библиотека. Ако нова версия ги няма, картата
 // работи, както без този файл; тестът казва, че трябва да се проверят.
-import { firstGround, surfaceOf } from './ground-ray.js?v=62aba3a5';
+import { firstGround, surfaceOf } from './ground-ray.js?v=9d1bca7c';
 
 const EXTENT = 8192;
 

@@ -8,15 +8,22 @@
 // job е от model-recipes.js. По-малкият order минава пръв (разстоянието до центъра на картата); urgent е
 // избраният обект и минава пред всички. На компютър частите на модела са слети (model-pack.js); на телефон
 // lod.js прави своите варианти от отделните. Без нишка или при грешка в нея моделът се строи тук, както преди.
-import { fitChurchTerrain } from './buildings/boyana-ground.js?v=62aba3a5';
-import { unpackModel } from './model-pack.js?v=62aba3a5';
-import { recipeFor } from './model-recipes.js?v=62aba3a5';
-import { phone } from './phone.js?v=62aba3a5';
+//
+// На телефон готовите модели не се трупат в паметта: наведнъж се строят най-много AHEAD, а следващият тръгва,
+// щом lod.js каже, че пълната геометрия на някой вече може да се махне (model.settled). model.rebuild() строи
+// същия модел още веднъж, когато тя пак потрябва.
+import { fitChurchTerrain } from './buildings/boyana-ground.js?v=9d1bca7c';
+import { packModel, unpackModel } from './model-pack.js?v=9d1bca7c';
+import { recipeFor } from './model-recipes.js?v=9d1bca7c';
+import { phone } from './phone.js?v=9d1bca7c';
 
-const IDLE = 30_000; // мс без работа, след които нишката се затваря и паметта ѝ се освобождава
+const IDLE = phone ? 4_000 : 30_000; // мс без работа, след които нишката се затваря и паметта ѝ се освобождава
 const URGENT = -1;
+const AHEAD = phone ? 4 : Infinity;
+const HELD = 10_000; // мс, след които взет или невзет модел вече не задържа следващите
 const entries = new Map(); // задача → { id, job, order, model, done, view }
-let worker = null, broken = false, resting = 0;
+const held = new Set(); // задачите, които заемат място от AHEAD
+let worker = null, broken = false, resting = 0, nextId = 0;
 
 const nameOf = ({ kind, key }) => `${kind} ${key}`;
 function deferred() {
@@ -25,11 +32,27 @@ function deferred() {
   return { promise, resolve };
 }
 
+function letGo(entry) {
+  if (held.delete(entry)) send();
+}
+/** Праща на нишката чакащите задачи, за които има място; избраният обект не чака. */
+function send() {
+  const queued = [...entries.values()].filter((entry) => entry.queued).sort((a, b) => a.order - b.order);
+  for (const entry of queued) {
+    if (held.size >= AHEAD && entry.order !== URGENT) return;
+    entry.queued = false;
+    held.add(entry);
+    worker.postMessage({ id: entry.id, job: entry.job, order: entry.order, merge: !phone });
+  }
+}
+
 function finish(entry, model) {
   entry.model = model;
   entry.building = false;
   entry.view.resolve(null); // ако нишката не го е казала, поглед няма
   entry.done.resolve();
+  if (!model) letGo(entry);
+  else if (AHEAD < Infinity) setTimeout(letGo, HELD, entry);
   clearTimeout(resting);
   if (worker && ![...entries.values()].some(({ building }) => building)) resting = setTimeout(close, IDLE);
 }
@@ -41,6 +64,7 @@ function close() {
 /** Без нишка: един по един, за да има кадри между тях. */
 let turn = Promise.resolve();
 function buildHere(entry) {
+  entry.queued = false;
   turn = turn.then(() => new Promise((resolve) => { setTimeout(resolve); })).then(async () => {
     if (!entry.building) return;
     const { view, prepare, build } = await recipeFor(entry.job);
@@ -75,7 +99,7 @@ function open() {
   if (worker || broken) return worker;
   if (typeof Worker !== 'function') return null;
   try {
-    worker = new Worker(new URL('./model-worker.js?v=62aba3a5', import.meta.url), { type: 'module', name: phone ? 'phone' : '' });
+    worker = new Worker(new URL('./model-worker.js?v=9d1bca7c', import.meta.url), { type: 'module', name: phone ? 'phone' : '' });
     worker.onmessage = receive;
     worker.onerror = stop;
   } catch (error) {
@@ -84,19 +108,21 @@ function open() {
   return worker;
 }
 
-export function requestModel(job, { order = 0, urgent = false } = {}) {
-  const name = nameOf(job), rank = urgent ? URGENT : order;
+export const requestModel = (job, { order = 0, urgent = false } = {}) => request(nameOf(job), job, urgent ? URGENT : order);
+
+function request(name, job, rank) {
   let entry = entries.get(name);
   if (!entry) {
     const thread = open();
-    entry = { id: entries.size, job, order: rank, building: true, model: false, done: deferred(), view: deferred() };
+    entry = { id: nextId++, job, order: rank, building: true, queued: Boolean(thread), model: false, done: deferred(), view: deferred() };
     entries.set(name, entry);
     clearTimeout(resting);
-    if (thread) thread.postMessage({ id: entry.id, job, order: rank, merge: !phone });
+    if (thread) send();
     else buildHere(entry);
   } else if (entry.building && rank < entry.order) {
     entry.order = rank;
-    worker?.postMessage({ id: entry.id, order: rank });
+    if (entry.queued) send();
+    else worker?.postMessage({ id: entry.id, order: rank });
   }
   return entry.done.promise;
 }
@@ -104,13 +130,43 @@ export function requestModel(job, { order = 0, urgent = false } = {}) {
 export function takeModel(job) {
   const entry = entries.get(nameOf(job));
   if (!entry) return false;
-  const { model } = entry;
+  const model = portable(entry.model);
   if (!model) return model;
   entry.model = false; // групата влиза в сцената веднъж
-  if (model.isObject3D) return model;
+  if (model.isObject3D) {
+    letGo(entry); // остава цял
+    return model;
+  }
+  const group = unpacked(model);
+  if (phone) Object.assign(group, { settled: () => letGo(entry), rebuild: () => rebuild(job) });
+  return group;
+}
+
+/** На телефон и построеният на страницата модел става като от нишката, за да може да се освобождава (lod.js). */
+function portable(model) {
+  if (!phone || !model?.isObject3D) return model;
+  try {
+    return packModel(model).packed;
+  } catch (error) {
+    console.warn('Модел без повторен строеж:', error);
+    return model;
+  }
+}
+
+function unpacked(model) {
   const group = unpackModel(model), { ground } = group.userData;
   if (ground) fitChurchTerrain(group, ground.outline, ground.entrance);
   return group;
+}
+
+/** Същият модел още веднъж. Записът в entries остава за първия: задачата е отделна и не чака реда на останалите. */
+async function rebuild(job) {
+  const name = `${nameOf(job)} отново`;
+  await request(name, job, URGENT);
+  const entry = entries.get(name), model = portable(entry.model);
+  entries.delete(name);
+  letGo(entry);
+  return model && !model.isObject3D ? unpacked(model) : null;
 }
 
 export async function viewOf(job) {

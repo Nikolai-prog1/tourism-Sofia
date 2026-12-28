@@ -1,6 +1,7 @@
 // Релеф от Mapterhorn и височина за собствените three.js модели.
-import { DEM_TILE_SIZE } from './terrain-smooth.js?v=62aba3a5';
-import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js?v=62aba3a5';
+import { phone } from './phone.js?v=9d1bca7c';
+import { DEM_TILE_SIZE } from './terrain-smooth.js?v=9d1bca7c';
+import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js?v=9d1bca7c';
 
 const SOURCE = 'mapterhorn-dem';
 const DEM_PROTOCOL = 'sofia-ground';
@@ -28,7 +29,7 @@ function createTerrainRequests() {
   const pending = new Map();
   if (typeof Worker === 'function' && typeof globalThis.OffscreenCanvas?.prototype.transferToImageBitmap === 'function') {
     try {
-      worker = new Worker(new URL('./terrain-worker.js?v=62aba3a5', import.meta.url), { type: 'module' });
+      worker = new Worker(new URL('./terrain-worker.js?v=9d1bca7c', import.meta.url), { type: 'module', name: phone ? 'phone' : '' });
     } catch (error) {
       console.warn('Релефът се обработва в основната нишка:', error);
     }
