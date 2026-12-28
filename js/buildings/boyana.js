@@ -2,10 +2,10 @@
 // Корнизите и отворите са по южната фасада и надлъжния разрез на Г. Стойков (ICOMOS),
 // сверени със съвременни снимки. Височините са оразмерени по широчината на кадастралния план.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts } from './kit.js?v=a4b34140';
-import { archPoints, cross } from './nevsky-domes.js?v=a4b34140';
-import { fitChurchTerrain } from './boyana-ground.js?v=a4b34140';
-import { metresFrom } from '../frame.js?v=a4b34140';
+import { Parts } from './kit.js?v=4b58d7f5';
+import { archPoints, cross } from './nevsky-domes.js?v=4b58d7f5';
+import { fitChurchTerrain } from './boyana-ground.js?v=4b58d7f5';
+import { metresFrom } from '../frame.js?v=4b58d7f5';
 
 const AXIS = -8;
 const ANCHOR = [23.2662286, 42.644644];

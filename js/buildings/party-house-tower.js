@@ -6,12 +6,12 @@
 // купол и осмостенният обелиск, на който до 1990 г. е стояла петолъчката. Височините са по три
 // снимки (±0,3 м до фенера, ±0,5 м за обелиска).
 import * as THREE from '../../vendor/three/three.module.js';
-import { lathe } from './kit.js?v=a4b34140';
-import { CORNICE, SHOULDER, around, crown } from './party-house-front.js?v=a4b34140';
+import { lathe } from './kit.js?v=4b58d7f5';
+import { CORNICE, SHOULDER, around, crown } from './party-house-front.js?v=4b58d7f5';
 import {
   CY, balustrade, bead, cube, facet, glaze, lid, merge, move, openWall, plate, quads, size, slab, spin, surround, tau,
-} from './party-house-kit.js?v=a4b34140';
-import { flag } from './party-house-parts.js?v=a4b34140';
+} from './party-house-kit.js?v=4b58d7f5';
+import { flag } from './party-house-parts.js?v=4b58d7f5';
 
 const TX = 29.8, T = 7.7;
 const FOOT = 34.75, NECK = 39.95, TOP = 41.65, RAIL = 42.85, FIRST = 44.95, SECOND = 46.2, DECK = 49.3;

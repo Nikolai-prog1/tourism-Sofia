@@ -14,7 +14,7 @@
 //
 // Резултатът е същият, както без този файл (tests/labels.test.mjs). Кукичките са по имената на методите във
 // вградената библиотека; ако нова версия ги няма, картата работи без тях, а тестът казва да се проверят.
-import { classOf, replace } from './map-memory.js?v=a4b34140';
+import { classOf, replace } from './map-memory.js?v=4b58d7f5';
 
 export const HOOKS = {
   placement: ['updateLayerOpacities', 'updateBucketOpacities', 'getBucketParts', 'placeLayerBucketPart'],

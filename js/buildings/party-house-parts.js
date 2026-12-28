@@ -2,7 +2,7 @@
 // знамето на България. Прозорецът и зидарията са за Президентството (presidency.js), знамето е и за
 // Партийния дом, чиито останали средства са в party-house-kit.js.
 import * as THREE from '../../vendor/three/three.module.js';
-import { window } from './kit.js?v=a4b34140';
+import { window } from './kit.js?v=4b58d7f5';
 
 /** Прозорец с кръст от разделители. */
 export function pane(f, u, z, w, h, opts = {}) {

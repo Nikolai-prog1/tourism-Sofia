@@ -20,14 +20,14 @@
 // запад тя се вижда само косо (същите редове и едикула) и осите ѝ не са измерени. Покривите и залата са по въздушната снимка на Esri,
 // поправена за наклона ѝ; височините в двора са приблизителни (±2 м).
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, bays, inscription, outline } from './kit.js?v=a4b34140';
-import { arcBand } from './nevsky-domes.js?v=a4b34140';
-import { door as leaves, lantern, portico, PORTICO_WALL } from './party-house-front.js?v=a4b34140';
+import { Parts, bays, inscription, outline } from './kit.js?v=4b58d7f5';
+import { arcBand } from './nevsky-domes.js?v=4b58d7f5';
+import { door as leaves, lantern, portico, PORTICO_WALL } from './party-house-front.js?v=4b58d7f5';
 import {
   ATTIC, BASE, CY, balustrade, bead, flatCapital, glaze, lid, masonry, openWall, plate, slab, steps, surround, voussoirs,
-} from './party-house-kit.js?v=a4b34140';
-import { flag } from './party-house-parts.js?v=a4b34140';
-import { tower } from './party-house-tower.js?v=a4b34140';
+} from './party-house-kit.js?v=4b58d7f5';
+import { flag } from './party-house-parts.js?v=4b58d7f5';
+import { tower } from './party-house-tower.js?v=4b58d7f5';
 
 const AXIS = 167.6;
 export const view = { bearing: 102, pitch: 58, maxZoom: 18.2 };
