@@ -1,9 +1,9 @@
 // Скулптурата на Паметника на българския опълченец: войникът със Самарското знаме, четирите релефа и
 // гирляндата. „figure“ е с начало горния край на пиедестала, „reliefs“ е от горната площадка нагоре.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { crags, garland, mini, side, tablet } from './ornament.js?v=4b58d7f5';
-import { SIDES, boot, button, grip, hand, head, leg, medal, ridge, sleeve } from './people.js?v=4b58d7f5';
-import { BRONZE, Cast, Clay, along, ball, bell, block, both, chain, ellipsoid, girdle, limb, loft, placed, plate, pose, relief, smooth } from './sculpt.js?v=4b58d7f5';
+import { crags, garland, mini, side, tablet } from './ornament.js?v=62aba3a5';
+import { SIDES, boot, button, grip, hand, head, leg, medal, ridge, sleeve } from './people.js?v=62aba3a5';
+import { BRONZE, Cast, Clay, along, ball, bell, block, both, chain, ellipsoid, girdle, limb, loft, placed, plate, pose, relief, smooth } from './sculpt.js?v=62aba3a5';
 
 const SCALE = 1.4;
 const LOOK = { ...BRONZE, deep: '#1a1912', base: '#57533c', high: '#8f8866', patina: '#667a63', amount: 0.24 };

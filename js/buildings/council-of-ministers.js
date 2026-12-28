@@ -10,11 +10,11 @@
 // Общите части за Ларгото са в largo-parts.js, а своите на сградата – в council-parts.js
 // и council-detail.js (леки стени и дограма, капители и релефи).
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, spread } from './kit.js?v=4b58d7f5';
-import { ashlar, contour, downpipe, quad, sweep, tricolor } from './facade-parts.js?v=4b58d7f5';
-import { BASE, CAP, DECK, EAVE, FLOORS, PLINTH, RADIUS, SPRING, arcade, arched, brackets, cornice, court, hipped, ledge, loggia, middle, niche, nicheTrim, pair, porch, portal, stairTower, strips, waist, wide } from './council-parts.js?v=4b58d7f5';
-import { glaze, pane, pierced, plainWindow, stones } from './council-detail.js?v=4b58d7f5';
-import { rooflight, rustic, vault } from './largo-parts.js?v=4b58d7f5';
+import { Parts, spread } from './kit.js?v=62aba3a5';
+import { ashlar, contour, downpipe, quad, sweep, tricolor } from './facade-parts.js?v=62aba3a5';
+import { BASE, CAP, DECK, EAVE, FLOORS, PLINTH, RADIUS, SPRING, arcade, arched, brackets, cornice, court, hipped, ledge, loggia, middle, niche, nicheTrim, pair, porch, portal, stairTower, strips, waist, wide } from './council-parts.js?v=62aba3a5';
+import { glaze, pane, pierced, plainWindow, stones } from './council-detail.js?v=62aba3a5';
+import { rooflight, rustic, vault } from './largo-parts.js?v=62aba3a5';
 
 const AXIS = -12.3;
 export const view = { bearing: 338, pitch: 58, maxZoom: 17.9 };

@@ -2,10 +2,10 @@
 // бучарденият гранит, капителите и релефите. Релефът във фронтона и ключовият камък са
 // височинни полета по снимка: фигурите се сливат в камъка, вместо да са отделни тела върху него.
 import * as THREE from '../../vendor/three/three.module.js';
-import { lathe, spread } from './kit.js?v=4b58d7f5';
-import { fuse, tube } from './facade-parts.js?v=4b58d7f5';
-import { relief } from './facade-ornament.js?v=4b58d7f5';
-import { M, RX, RY, RZ, S, skin } from './largo-parts.js?v=4b58d7f5';
+import { lathe, spread } from './kit.js?v=62aba3a5';
+import { fuse, tube } from './facade-parts.js?v=62aba3a5';
+import { relief } from './facade-ornament.js?v=62aba3a5';
+import { M, RX, RY, RZ, S, skin } from './largo-parts.js?v=62aba3a5';
 
 const PI = Math.PI, cube = new THREE.BoxGeometry(1, 1, 1), nut = new THREE.OctahedronGeometry(1);
 const noise = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };

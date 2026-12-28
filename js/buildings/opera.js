@@ -9,9 +9,9 @@
 // нулата, затова етажите на задната фасада са малко сбити.
 // Колонадата, фризът и маските са в opera-parts.js.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, inscription, spread } from './kit.js?v=4b58d7f5';
-import { ashlar, downpipe, glaze, pierced, quad, sill, slope, sweep, trim } from './facade-parts.js?v=4b58d7f5';
-import { halfIonic, modillion, portico, redDoor } from './opera-parts.js?v=4b58d7f5';
+import { Parts, inscription, spread } from './kit.js?v=62aba3a5';
+import { ashlar, downpipe, glaze, pierced, quad, sill, slope, sweep, trim } from './facade-parts.js?v=62aba3a5';
+import { halfIonic, modillion, portico, redDoor } from './opera-parts.js?v=62aba3a5';
 
 const AXIS = 8.0;
 export const view = { bearing: 340, pitch: 58, maxZoom: 18.6 };

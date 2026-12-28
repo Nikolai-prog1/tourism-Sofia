@@ -11,11 +11,11 @@
 // Затова трите врати в южния край стигат по-ниско, отколкото в действителност.
 // Леките геометрии са в balkan-detail.js, частите на хотела – в balkan-parts.js.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, localPlan, spread } from './kit.js?v=4b58d7f5';
-import { ashlar, downpipe, quad, sweep } from './facade-parts.js?v=4b58d7f5';
-import { BASE, DECK, EAVE, FLOORS, SPRING, arcade, awning, balcony, bay, carvedWindow, casino, crest, crownHood, entrance, flutes, northDoor, plainWindow, plazaDoor, portal, royal, shellHood, shops, wide, zone } from './balkan-parts.js?v=4b58d7f5';
-import { brackets, cornice, glaze, limestone, metalRoof, pane, pierced, plate, railing, rustic, sheet, skylight, trim, wreath } from './balkan-detail.js?v=4b58d7f5';
-import { letters, rooflight } from './largo-parts.js?v=4b58d7f5';
+import { Parts, localPlan, spread } from './kit.js?v=62aba3a5';
+import { ashlar, downpipe, quad, sweep } from './facade-parts.js?v=62aba3a5';
+import { BASE, DECK, EAVE, FLOORS, SPRING, arcade, awning, balcony, bay, carvedWindow, casino, crest, crownHood, entrance, flutes, northDoor, plainWindow, plazaDoor, portal, royal, shellHood, shops, wide, zone } from './balkan-parts.js?v=62aba3a5';
+import { brackets, cornice, glaze, limestone, metalRoof, pane, pierced, plate, railing, rustic, sheet, skylight, trim, wreath } from './balkan-detail.js?v=62aba3a5';
+import { letters, rooflight } from './largo-parts.js?v=62aba3a5';
 
 const AXIS = -12.8;
 export const view = { bearing: 100, pitch: 58, maxZoom: 18.2 };

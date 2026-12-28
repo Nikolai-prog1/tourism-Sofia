@@ -2,8 +2,8 @@
 // +X е към градината, +Y към входа от северозапад. Залата и ниското крило
 // следват контура. Откритият портик продължава на северозапад от него.
 import * as THREE from '../../vendor/three/three.module.js';
-import { metresFrom } from '../frame.js?v=4b58d7f5';
-import { Parts, band, lathe, localPlan, outline } from './kit.js?v=4b58d7f5';
+import { metresFrom } from '../frame.js?v=62aba3a5';
+import { Parts, band, lathe, localPlan, outline } from './kit.js?v=62aba3a5';
 
 const AXIS = 42.8;
 const ANCHOR = [23.3225446, 42.6994991];

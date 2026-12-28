@@ -8,10 +8,10 @@
 // job е от model-recipes.js. По-малкият order минава пръв (разстоянието до центъра на картата); urgent е
 // избраният обект и минава пред всички. На компютър частите на модела са слети (model-pack.js); на телефон
 // lod.js прави своите варианти от отделните. Без нишка или при грешка в нея моделът се строи тук, както преди.
-import { fitChurchTerrain } from './buildings/boyana-ground.js?v=4b58d7f5';
-import { unpackModel } from './model-pack.js?v=4b58d7f5';
-import { recipeFor } from './model-recipes.js?v=4b58d7f5';
-import { phone } from './phone.js?v=4b58d7f5';
+import { fitChurchTerrain } from './buildings/boyana-ground.js?v=62aba3a5';
+import { unpackModel } from './model-pack.js?v=62aba3a5';
+import { recipeFor } from './model-recipes.js?v=62aba3a5';
+import { phone } from './phone.js?v=62aba3a5';
 
 const IDLE = 30_000; // мс без работа, след които нишката се затваря и паметта ѝ се освобождава
 const URGENT = -1;
@@ -75,7 +75,7 @@ function open() {
   if (worker || broken) return worker;
   if (typeof Worker !== 'function') return null;
   try {
-    worker = new Worker(new URL('./model-worker.js?v=4b58d7f5', import.meta.url), { type: 'module', name: phone ? 'phone' : '' });
+    worker = new Worker(new URL('./model-worker.js?v=62aba3a5', import.meta.url), { type: 'module', name: phone ? 'phone' : '' });
     worker.onmessage = receive;
     worker.onerror = stop;
   } catch (error) {

@@ -5,8 +5,8 @@
 // Повърхнините са в рамката на стената: x по нея, y навън, z нагоре; точките са обратно на
 // часовника, гледано отвън.
 import * as THREE from '../../vendor/three/three.module.js';
-import { lathe, spread } from './kit.js?v=4b58d7f5';
-import { fuse, tube } from './facade-parts.js?v=4b58d7f5';
+import { lathe, spread } from './kit.js?v=62aba3a5';
+import { fuse, tube } from './facade-parts.js?v=62aba3a5';
 
 const PI = Math.PI, cube = new THREE.BoxGeometry(1, 1, 1);
 const M = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), S = (x, y, z) => new THREE.Matrix4().makeScale(x, y, z);
