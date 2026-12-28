@@ -22,7 +22,7 @@ import { addLights, refreshEnvironment } from './lights.js';
 import { createLod } from './lod.js';
 import { requestModel, takeModel } from './model-builder.js';
 import { templeJob } from './model-recipes.js';
-import { phone } from './phone.js';
+import { lightPool, phone } from './phone.js';
 import { nearest, obstacles, screenRay, shell } from './pick.js';
 import { addTerrainFoundation, PLACES_ZOOM } from './places.js';
 import { createSun } from './sun.js';
@@ -145,7 +145,6 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
     layer.scene.environment = null;
     // При възстановяване MapLibre създава нов painter със стандартните
     // размери. Запазваме настройките от tuneMap без нови слушатели.
-    const tileSize = map.painter?.renderToTexture?.pool?._tileSize;
     const meshSize = map.terrain?.meshSize;
     const order = map.getLayersOrder();
     const custom = order.map(id => map.getLayer(id)).filter(l => l.type === 'custom');
@@ -156,10 +155,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       }
       restoring = false;
       if (meshSize && map.terrain) map.terrain.meshSize = meshSize;
-      if (phone) {
-        const pool = map.painter?.renderToTexture?.pool;
-        if (tileSize && pool && !pool._objects.length) pool._tileSize = tileSize;
-      }
+      if (phone) lightPool(map);
       cityFilter = '';
       updateFilter();
     });
@@ -176,7 +172,8 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       compiling.add(done);
       layer.renderer.compileAsync(object, layer.camera, layer.scene).then(() => {
         // three.js чете променливите на шейдъра чак при първото рисуване и чака видеокартата насред движението.
-        for (const program of layer.renderer.info.programs) if (program.isReady()) program.getUniforms();
+        const lost = restoring || layer.renderer.getContext().isContextLost();
+        if (!lost) for (const program of layer.renderer.info.programs) if (program.isReady()) program.getUniforms();
         done();
       });
     });

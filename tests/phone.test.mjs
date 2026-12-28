@@ -2,8 +2,9 @@
 //   node --test "tests/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
-import { drapedMoves, lowerRatio, phone } from '../web/js/phone.js';
+import { drapedMoves, lightPool, lowerRatio, phone } from '../web/js/phone.js';
 
 register('./support/three-hooks.mjs', import.meta.url);
 const THREE = await import('three');
@@ -90,4 +91,26 @@ for (const quality of ['low', 'high']) test(`сенките се рисуват 
   assert.equal(draws([400, 0], 14), true, 'под прага картата на сенките се изчиства веднъж');
   assert.equal(draws([400, 0], 14), false);
   assert.equal(draws([400, 0], 17), true);
+});
+
+test('текстурите за земята са с общ буфер за дълбочина', () => {
+  let made = 0;
+  class Context { createRenderbuffer(...size) { return { number: ++made, size }; } }
+  class Pool {
+    constructor() { Object.assign(this, { _context: new Context(), _tileSize: 2048, _objects: [] }); }
+    _createObject(id) { return { id, depth: this._context.createRenderbuffer('формат', this._tileSize, this._tileSize) }; }
+  }
+  const pool = new Pool(), map = { painter: { renderToTexture: { pool } } };
+  lightPool(map);
+  lightPool(map); // втори път нищо не се сменя
+  const [a, b] = [pool._createObject(0), pool._createObject(1)];
+  assert.equal(a.depth, b.depth);
+  assert.deepEqual(a.depth.size, ['формат', 1536, 1536]);
+  assert.notEqual(pool._context.createRenderbuffer(), a.depth, 'останалите буфери са си отделни');
+  assert.doesNotThrow(() => lightPool({ painter: {} }));
+});
+
+test('методите на MapLibre, които lightPool замества, съществуват', () => {
+  const library = readFileSync(new URL('../web/vendor/maplibre/maplibre-gl.js', import.meta.url), 'utf8');
+  for (const name of ['_createObject(', 'createRenderbuffer(']) assert.ok(library.includes(name), name);
 });

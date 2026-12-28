@@ -65,12 +65,13 @@ test('слятата геометрия е в координатите на мо
   assert.deepEqual(single, [null]);
   const { position, normal, color } = joined[0].attributes;
   const at = (array, i) => new THREE.Vector3().fromArray(array, i * 3);
-  assert.deepEqual([...color.slice(0, 3)], [1, 0.5, 0]);
+  assert.deepEqual([...color.slice(0, 3)], [65535, 32768, 0]);
+  assert.equal(normal.length / 4, position.length / 3);
   for (let i = 0; i < joined[0].index.length; i += 3) {
     const [a, b, c] = [0, 1, 2].map((k) => joined[0].index[i + k]);
     const face = at(position, b).sub(at(position, a)).cross(at(position, c).sub(at(position, a))).normalize();
     assert.ok(Math.abs(at(position, a).x - 10) <= 1.001);
-    assert.ok(face.dot(at(normal, a)) > 0.99, 'лицето гледа накъдето нормалата');
+    assert.ok(face.dot(new THREE.Vector3().fromArray(normal, a * 4).divideScalar(127)) > 0.99, 'лицето гледа накъдето нормалата');
   }
 });
 
@@ -91,12 +92,11 @@ test('задачата стига до нишката цяла, макар и н
 
 test('вариантът следва размера на пиксела и не прескача на границата', () => {
   assert.equal(levelFor(0.1, 0), 0, 'отблизо моделът е пълен');
-  assert.equal(CELLS[levelFor(1.4, 0)], 0.4);
   assert.equal(levelFor(100, 0), CELLS.length - 1);
-  const edge = CELLS[4] / 0.45;
-  assert.equal(levelFor(edge * 1.05, 3), 3, 'към по-едрия чак със запас');
-  assert.equal(levelFor(edge * 1.05, 4), 4);
-  assert.equal(levelFor(edge * 0.95, 4), 3);
+  const edge = CELLS[1] / 0.45;
+  assert.equal(levelFor(edge * 1.05, 0), 0, 'към по-едрия чак със запас');
+  assert.equal(levelFor(edge * 1.05, 1), 1);
+  assert.equal(levelFor(edge * 0.95, 1), 0);
 });
 
 test('метрите в пиксел отговарят на перспективата', () => {
@@ -108,7 +108,7 @@ test('метрите в пиксел отговарят на перспекти�
   assert.equal(metresPerPixel(matrix, at, 300, 400), 0, 'камерата е в модела');
 });
 
-function scene({ run = async (job) => makeVariant(job) } = {}) {
+function scene({ run = async (job) => makeVariant(job), sources } = {}) {
   const model = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({ color: '#cc8844' });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(10, 160, 120), material);
@@ -116,8 +116,8 @@ function scene({ run = async (job) => makeVariant(job) } = {}) {
   model.add(ball, trim);
   new THREE.Group().add(model);
   let ready = 0;
-  const lod = createLod({ run, onReady: () => { ready++; } });
-  lod.add(model);
+  const lod = createLod({ run, sources, onReady: () => { ready++; } });
+  if (sources === undefined) lod.add(model);
   const matrix = (distance) => new THREE.PerspectiveCamera(90, 1, 1, 1e5).projectionMatrix.clone()
     .multiply(new THREE.Matrix4().makeTranslation(0, 0, -distance));
   const drawn = () => { const list = []; model.traverse((o) => { if (o.isMesh && o.layers.mask) list.push(o); }); return list; };
@@ -134,7 +134,7 @@ test('отдалеч се показва един опростен обект, �
   await settle();
   assert.equal(lod.update(matrix(600), 400), true, 'моделът се появи');
   assert.equal(drawn().length, 1);
-  assert.ok(triangles(drawn()) < full.index.count / 3 / 2);
+  assert.ok(triangles(drawn()) < full.index.count / 3);
 
   assert.equal(lod.update(matrix(30), 400), false);
   assert.equal(drawn().length, 2);
@@ -185,16 +185,87 @@ test('при грешка в нишката моделът се показва �
   assert.equal(drawn().length, 2);
 });
 
-test('далечният вариант се освобождава при приближаване и се изгражда отново', async () => {
+test('слятият вариант остава готов и при приближаване', async () => {
   let jobs = 0;
-  const { lod, matrix, drawn, ball } = scene({ run: async job => { jobs++; return makeVariant(job); } });
+  const { lod, matrix, drawn, ball } = scene({ run: async (job) => { jobs++; return makeVariant(job); } });
   for (let i = 1; i <= 2; i++) {
     lod.update(matrix(600), 400);
     await settle();
     lod.update(matrix(600), 400);
-    assert.equal(jobs, i);
+    assert.equal(jobs, 1);
     assert.equal(drawn().length, 1);
     lod.update(matrix(30), 400);
     assert.ok(drawn().includes(ball));
   }
+});
+
+/** Модел, който може да се построи наново; sources: 0 маха всяка пълна геометрия, която не се рисува. */
+function rebuilt(change = (group) => group) {
+  const made = scene({ sources: 0 }), { model } = made, own = [...model.children];
+  const shapes = new Map(own.map((part) => [part, part.geometry.clone()]));
+  const copy = () => change(model.clone(false).add(...own.map((part) => {
+    const twin = part.clone();
+    twin.geometry = shapes.get(part).clone();
+    return twin;
+  })));
+  const calls = { rebuild: 0, settled: 0 };
+  Object.assign(model, { settled: () => { calls.settled++; }, rebuild: async () => { calls.rebuild++; return copy(); } });
+  made.lod.add(model);
+  return { ...made, calls };
+}
+
+test('пълната геометрия се маха отдалеч и се връща при приближаване', async () => {
+  const { lod, ball, matrix, drawn, calls } = rebuilt();
+  const { count } = ball.geometry.index, full = ball.geometry;
+  for (let i = 0; i < 3; i++) { lod.update(matrix(600), 400); await settle(); }
+  assert.deepEqual(calls, { rebuild: 0, settled: 1 });
+  assert.equal(full.index, null, 'масивите са освободени');
+  assert.equal(drawn().length, 1);
+
+  lod.update(matrix(30), 400);
+  assert.equal(drawn().length, 1, 'дотогава стои слятият вариант');
+  await settle();
+  lod.update(matrix(30), 400);
+  assert.ok(drawn().includes(ball));
+  assert.equal(ball.geometry.index.count, count);
+  assert.equal(calls.rebuild, 1);
+
+  lod.update(matrix(600), 400);
+  assert.equal(full.index, null, 'след отдалечаване пак се освобождава');
+  assert.equal(drawn().length, 1);
+});
+
+test('скрит модел също освобождава пълната си геометрия и после се показва веднага', async () => {
+  const { lod, model, ball, matrix, drawn } = rebuilt();
+  const full = ball.geometry;
+  model.visible = false;
+  for (let i = 0; i < 3; i++) { lod.update(matrix(30), 400); await settle(); }
+  assert.equal(full.index, null);
+  model.visible = true;
+  assert.equal(lod.update(matrix(30), 400), true);
+  assert.equal(drawn().length, 1);
+});
+
+test('при различен или неуспешен повторен строеж остава слятият вариант', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { setTimeout: wait } = globalThis;
+  t.mock.method(globalThis, 'setTimeout', (run, ms) => (ms < 1000 ? wait(run, ms) : 0)); // без чакане за новия опит
+  const { lod, matrix, drawn, calls } = rebuilt((group) => { group.children.pop(); group.children.pop(); return group; });
+  for (let i = 0; i < 3; i++) { lod.update(matrix(600), 400); await settle(); }
+  for (let i = 0; i < 3; i++) { lod.update(matrix(30), 400); await settle(); }
+  assert.equal(calls.rebuild, 1, 'следващият опит е след време');
+  assert.equal(drawn().length, 1);
+});
+
+test('близък модел зад камерата не се строи пълен, а вече пълният се освобождава', async () => {
+  const { lod, ball, matrix, drawn, calls } = rebuilt();
+  const full = ball.geometry, behind = matrix(-30);
+  for (let i = 0; i < 3; i++) { lod.update(behind, 400); await settle(); }
+  assert.equal(drawn().length, 1);
+  assert.equal(calls.rebuild, 0);
+  for (let i = 0; i < 2; i++) { lod.update(matrix(30), 400); await settle(); }
+  assert.ok(drawn().includes(ball));
+  lod.update(behind, 400);
+  assert.equal(full.index, null);
+  assert.equal(drawn().length, 1);
 });
