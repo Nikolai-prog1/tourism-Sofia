@@ -15,18 +15,18 @@
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат и кои сгради от подложката да се скрият под моделите.
 import * as THREE from 'three';
-import { createCity } from './city/layer.js?v=efaa036e';
-import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=efaa036e';
-import { createHighlight } from './highlight.js?v=efaa036e';
-import { addLights, refreshEnvironment } from './lights.js?v=efaa036e';
-import { createLod } from './lod.js?v=efaa036e';
-import { requestModel, takeModel } from './model-builder.js?v=efaa036e';
-import { templeJob } from './model-recipes.js?v=efaa036e';
-import { phone } from './phone.js?v=efaa036e';
-import { nearest, obstacles, screenRay, shell } from './pick.js?v=efaa036e';
-import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=efaa036e';
-import { createSun } from './sun.js?v=efaa036e';
-import { visibleModels } from './visibility.js?v=efaa036e';
+import { createCity } from './city/layer.js?v=a4b34140';
+import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=a4b34140';
+import { createHighlight } from './highlight.js?v=a4b34140';
+import { addLights, refreshEnvironment } from './lights.js?v=a4b34140';
+import { createLod } from './lod.js?v=a4b34140';
+import { requestModel, takeModel } from './model-builder.js?v=a4b34140';
+import { templeJob } from './model-recipes.js?v=a4b34140';
+import { phone } from './phone.js?v=a4b34140';
+import { nearest, obstacles, screenRay, shell } from './pick.js?v=a4b34140';
+import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=a4b34140';
+import { createSun } from './sun.js?v=a4b34140';
+import { visibleModels } from './visibility.js?v=a4b34140';
 
 /**
  * Моделът стои на място: частите му се пресмятат наново само ако релефът го е преместил или е дошла нова част

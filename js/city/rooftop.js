@@ -4,10 +4,10 @@
 //   addRooftop(pen, building, d, next)   // дребното между тях, само отблизо
 //
 // Двете се строят поотделно, но знаят едно за друго: местата на обемите се смятат от номера на сградата.
-import { mix, WHITE } from './design.js?v=efaa036e';
-import { insideRing } from './inside.js?v=efaa036e';
-import { KIND } from './pen.js?v=efaa036e';
-import { bush, CLOTH, dice, frame, lathe, LEAF, umbrella, WOOD } from './props.js?v=efaa036e';
+import { mix, WHITE } from './design.js?v=a4b34140';
+import { insideRing } from './inside.js?v=a4b34140';
+import { KIND } from './pen.js?v=a4b34140';
+import { bush, CLOTH, dice, frame, lathe, LEAF, umbrella, WOOD } from './props.js?v=a4b34140';
 
 const PLANT = [196, 193, 186], METAL = [176, 182, 186], GLASS = [112, 146, 164], BRICK = [190, 116, 86];
 

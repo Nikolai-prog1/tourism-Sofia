@@ -1,8 +1,8 @@
 // Св. Климент Охридски: висока фигура от три груби каменни блока с вдигнати ръце. Главата, дланите и двете
 // пера са от бронз. Мерките са от снимка отпред; +Y е напред.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { SIDES, grip, hand } from './people.js?v=efaa036e';
-import { BRONZE, Cast, Clay, along, block, both, chain, ellipsoid, half, limb, loft, placed, plate, pose, relief } from './sculpt.js?v=efaa036e';
+import { SIDES, grip, hand } from './people.js?v=a4b34140';
+import { BRONZE, Cast, Clay, along, block, both, chain, ellipsoid, half, limb, loft, placed, plate, pose, relief } from './sculpt.js?v=a4b34140';
 
 const STONE = { deep: '#6d6552', base: '#aaa28e', high: '#d3ccba', patina: '#8c8673', amount: 0.12, roughness: 0.96, metalness: 0 };
 const DARK = { ...BRONZE, deep: '#0d0e0e', base: '#2f3130', high: '#5b5c57', patina: '#55685f', amount: 0.12, roughness: 0.55 };

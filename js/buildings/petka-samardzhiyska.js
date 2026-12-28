@@ -1,8 +1,8 @@
 // „Св. Петка Самарджийска“ в подлеза на Сердика. +X към апсидата, +Y към ЦУМ.
 // Контур 68134.405.1.1. Височините са оценени по западната фасада и снимките от двете страни.
 import * as THREE from '../../vendor/three/three.module.js';
-import { metresFrom } from '../frame.js?v=efaa036e';
-import { inscription, Parts } from './kit.js?v=efaa036e';
+import { metresFrom } from '../frame.js?v=a4b34140';
+import { inscription, Parts } from './kit.js?v=a4b34140';
 
 const AXIS = 10.5;
 const ANCHOR = [23.3221749, 42.6978612];

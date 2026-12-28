@@ -7,17 +7,17 @@
 // средата на плочката, а z = 0 е земята при сградата (височината ѝ слага шейдърът). trees е списък
 // [номер, дърво]: за шейдъра номерата на дърветата продължават тези на сградите.
 // offset е мястото на средата на плочката спрямо пл. „Св. Неделя“. Без three и DOM: върви в нишка.
-import { addDetails } from './details.js?v=efaa036e';
-import { design, draw, mix, WHITE } from './design.js?v=efaa036e';
-import { COURT, PARTY, STREET } from './format.js?v=efaa036e';
-import { grow } from './outline.js?v=efaa036e';
-import { BANDS, KIND, Pen, SHOP, YARD } from './pen.js?v=efaa036e';
-import { lengthOf } from './props.js?v=efaa036e';
-import { addHuts } from './rooftop.js?v=efaa036e';
-import { area, skeleton } from './skeleton.js?v=efaa036e';
-import { addStadium } from './stadium.js?v=efaa036e';
-import { addTemple } from './temple.js?v=efaa036e';
-import { addLeaves, addTree } from './trees.js?v=efaa036e';
+import { addDetails } from './details.js?v=a4b34140';
+import { design, draw, mix, WHITE } from './design.js?v=a4b34140';
+import { COURT, PARTY, STREET } from './format.js?v=a4b34140';
+import { grow } from './outline.js?v=a4b34140';
+import { BANDS, KIND, Pen, SHOP, YARD } from './pen.js?v=a4b34140';
+import { lengthOf } from './props.js?v=a4b34140';
+import { addHuts } from './rooftop.js?v=a4b34140';
+import { area, skeleton } from './skeleton.js?v=a4b34140';
+import { addStadium } from './stadium.js?v=a4b34140';
+import { addTemple } from './temple.js?v=a4b34140';
+import { addLeaves, addTree } from './trees.js?v=a4b34140';
 
 const FOOT = 9;           // м под земята: на наклон стената стига до нея и от ниската страна
 const FASCIA = 0.3;       // м: дебелината на стрехата

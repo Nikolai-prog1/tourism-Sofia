@@ -21,51 +21,51 @@
 // Ключът е записът от тематичния слой. Моделът важи и за другите записи в същия кадастрален
 // контур (например 'arhitektura:24' покрива и 'galerii:5').
 export const detailed = {
-  'arhitektura:19': () => import('./ndk.js?v=efaa036e'), // Национален дворец на културата
-  't:1311': () => import('./boyana.js?v=efaa036e'), // Боянска църква
-  't:1315': () => import('./saint-joseph.js?v=efaa036e'), // Католическа катедрала „Св. Йосиф“
-  't:2276': () => import('./nevsky.js?v=efaa036e'), // Храм-паметник „Св. Александър Невски“
-  't:2758': () => import('./russian-church.js?v=efaa036e'), // Руската църква „Св. Николай Чудотворец“
-  't:2759': () => import('./rotunda.js?v=efaa036e'), // Ротонда „Св. Георги“
-  't:2760': () => import('./petka-samardzhiyska.js?v=efaa036e'), // „Св. Петка Самарджийска“
-  't:1323': () => import('./saint-sofia.js?v=efaa036e'), // Базилика „Света София“
-  't:1322': () => import('./synagogue.js?v=efaa036e'), // Софийска синагога (и 'arhitektura:22')
-  't:2678': () => import('./sveta-nedelya.js?v=efaa036e'), // Катедрален храм „Св. Неделя“
-  't:2321': () => import('./sveta-paraskeva.js?v=efaa036e'), // „Св. великомъченица Параскева“
-  't:2757': () => import('./sedmochislenitsi.js?v=efaa036e'), // „Св. Седмочисленици“ (и 'arhitektura:10')
-  't:2679': () => import('./banya-bashi.js?v=efaa036e'), // Джамия „Баня Баши“ (и 'arhitektura:0')
-  'arhitektura:27': () => import('./synod-palace.js?v=efaa036e'),
-  'arhitektura:18': () => import('./parliament.js?v=efaa036e'), // Народно събрание
-  'arhitektura:12': () => import('./academy.js?v=efaa036e'), // БАН
-  'arhitektura:11': () => import('./library.js?v=efaa036e'), // Народна библиотека
-  'arhitektura:13': () => import('./bnb.js?v=efaa036e'), // БНБ
-  'arhitektura:28': () => import('./palace.js?v=efaa036e'), // Княжески дворец, галерия „Двореца“
-  'arhitektura:24': () => import('./printing-house.js?v=efaa036e'), // Държавна печатница, „Квадрат 500“
-  'arhitektura:7': () => import('./justice.js?v=efaa036e'), // Съдебна палата
-  'arhitektura:9': () => import('./university.js?v=efaa036e'), // Софийски университет
-  'arhitektura:20': () => import('./party-house.js?v=efaa036e'), // Партиен дом
-  'arhitektura:30': () => import('./balkan-palace.js?v=efaa036e'), // Хотел „София Балкан Палас“
-  'arhitektura:31': () => import('./council-of-ministers.js?v=efaa036e'), // Министерски съвет
-  'arhitektura:32': () => import('./presidency.js?v=efaa036e'), // Президентство
-  'muzei:16': () => import('./nim.js?v=efaa036e'), // Национален исторически музей
-  'arhitektura:16': () => import('./tzum.js?v=efaa036e'), // ЦУМ
-  'arhitektura:15': () => import('./halls.js?v=efaa036e'), // Централни хали
-  'arhitektura:6': () => import('./mineral-bath.js?v=efaa036e'), // Минерална баня, Регионален исторически музей
-  'arhitektura:21': () => import('./opera.js?v=efaa036e'), // Софийска опера и балет
-  'arhitektura:2': () => import('./buyuk-mosque.js?v=efaa036e'), // Буюк джамия, НАИМ (и 'muzei:14')
-  'pametnici:0': () => import('./battenberg.js?v=efaa036e'), // Гробницата на Батенберг
-  'pametnici:1': () => import('./evlogi.js?v=efaa036e'), // Евлоги и Христо Георгиеви
-  'pametnici:3': () => import('./slaveykovi.js?v=efaa036e'), // Петко и Пенчо Славейкови
-  'pametnici:4': () => import('./doctors.js?v=efaa036e'), // Докторският паметник
-  'pametnici:5': () => import('./evtimiy.js?v=efaa036e'), // Патриарх Евтимий
-  'pametnici:6': () => import('./kliment.js?v=efaa036e'), // Св. Климент Охридски
-  'pametnici:7': () => import('./kiril.js?v=efaa036e'), // Св. св. Кирил и Методий
-  'pametnici:8': () => import('./letets.js?v=efaa036e'), // На българския летец
-  'pametnici:9': () => import('./opalchenets.js?v=efaa036e'), // Паметник на българския опълченец
-  'pametnici:10': () => import('./tsar.js?v=efaa036e'), // Цар Освободител
-  'pametnici:11': () => import('./soldier.js?v=efaa036e'), // Незнайният воин и лъвът
-  'pametnici:12': () => import('./levski.js?v=efaa036e'), // Васил Левски
-  'pametnici:14': () => import('./sofia-statue.js?v=efaa036e'), // Статуята на Св. София
-  'pametnici:16': () => import('./atanasov.js?v=efaa036e'), // Джон Атанасов
-  'pametnici:17': () => import('./vazov.js?v=efaa036e'), // Иван Вазов
+  'arhitektura:19': () => import('./ndk.js?v=a4b34140'), // Национален дворец на културата
+  't:1311': () => import('./boyana.js?v=a4b34140'), // Боянска църква
+  't:1315': () => import('./saint-joseph.js?v=a4b34140'), // Католическа катедрала „Св. Йосиф“
+  't:2276': () => import('./nevsky.js?v=a4b34140'), // Храм-паметник „Св. Александър Невски“
+  't:2758': () => import('./russian-church.js?v=a4b34140'), // Руската църква „Св. Николай Чудотворец“
+  't:2759': () => import('./rotunda.js?v=a4b34140'), // Ротонда „Св. Георги“
+  't:2760': () => import('./petka-samardzhiyska.js?v=a4b34140'), // „Св. Петка Самарджийска“
+  't:1323': () => import('./saint-sofia.js?v=a4b34140'), // Базилика „Света София“
+  't:1322': () => import('./synagogue.js?v=a4b34140'), // Софийска синагога (и 'arhitektura:22')
+  't:2678': () => import('./sveta-nedelya.js?v=a4b34140'), // Катедрален храм „Св. Неделя“
+  't:2321': () => import('./sveta-paraskeva.js?v=a4b34140'), // „Св. великомъченица Параскева“
+  't:2757': () => import('./sedmochislenitsi.js?v=a4b34140'), // „Св. Седмочисленици“ (и 'arhitektura:10')
+  't:2679': () => import('./banya-bashi.js?v=a4b34140'), // Джамия „Баня Баши“ (и 'arhitektura:0')
+  'arhitektura:27': () => import('./synod-palace.js?v=a4b34140'),
+  'arhitektura:18': () => import('./parliament.js?v=a4b34140'), // Народно събрание
+  'arhitektura:12': () => import('./academy.js?v=a4b34140'), // БАН
+  'arhitektura:11': () => import('./library.js?v=a4b34140'), // Народна библиотека
+  'arhitektura:13': () => import('./bnb.js?v=a4b34140'), // БНБ
+  'arhitektura:28': () => import('./palace.js?v=a4b34140'), // Княжески дворец, галерия „Двореца“
+  'arhitektura:24': () => import('./printing-house.js?v=a4b34140'), // Държавна печатница, „Квадрат 500“
+  'arhitektura:7': () => import('./justice.js?v=a4b34140'), // Съдебна палата
+  'arhitektura:9': () => import('./university.js?v=a4b34140'), // Софийски университет
+  'arhitektura:20': () => import('./party-house.js?v=a4b34140'), // Партиен дом
+  'arhitektura:30': () => import('./balkan-palace.js?v=a4b34140'), // Хотел „София Балкан Палас“
+  'arhitektura:31': () => import('./council-of-ministers.js?v=a4b34140'), // Министерски съвет
+  'arhitektura:32': () => import('./presidency.js?v=a4b34140'), // Президентство
+  'muzei:16': () => import('./nim.js?v=a4b34140'), // Национален исторически музей
+  'arhitektura:16': () => import('./tzum.js?v=a4b34140'), // ЦУМ
+  'arhitektura:15': () => import('./halls.js?v=a4b34140'), // Централни хали
+  'arhitektura:6': () => import('./mineral-bath.js?v=a4b34140'), // Минерална баня, Регионален исторически музей
+  'arhitektura:21': () => import('./opera.js?v=a4b34140'), // Софийска опера и балет
+  'arhitektura:2': () => import('./buyuk-mosque.js?v=a4b34140'), // Буюк джамия, НАИМ (и 'muzei:14')
+  'pametnici:0': () => import('./battenberg.js?v=a4b34140'), // Гробницата на Батенберг
+  'pametnici:1': () => import('./evlogi.js?v=a4b34140'), // Евлоги и Христо Георгиеви
+  'pametnici:3': () => import('./slaveykovi.js?v=a4b34140'), // Петко и Пенчо Славейкови
+  'pametnici:4': () => import('./doctors.js?v=a4b34140'), // Докторският паметник
+  'pametnici:5': () => import('./evtimiy.js?v=a4b34140'), // Патриарх Евтимий
+  'pametnici:6': () => import('./kliment.js?v=a4b34140'), // Св. Климент Охридски
+  'pametnici:7': () => import('./kiril.js?v=a4b34140'), // Св. св. Кирил и Методий
+  'pametnici:8': () => import('./letets.js?v=a4b34140'), // На българския летец
+  'pametnici:9': () => import('./opalchenets.js?v=a4b34140'), // Паметник на българския опълченец
+  'pametnici:10': () => import('./tsar.js?v=a4b34140'), // Цар Освободител
+  'pametnici:11': () => import('./soldier.js?v=a4b34140'), // Незнайният воин и лъвът
+  'pametnici:12': () => import('./levski.js?v=a4b34140'), // Васил Левски
+  'pametnici:14': () => import('./sofia-statue.js?v=a4b34140'), // Статуята на Св. София
+  'pametnici:16': () => import('./atanasov.js?v=a4b34140'), // Джон Атанасов
+  'pametnici:17': () => import('./vazov.js?v=a4b34140'), // Иван Вазов
 };

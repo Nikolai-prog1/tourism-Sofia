@@ -7,10 +7,10 @@
 // Крилата обграждат двор с ниска банкова зала под стъклен покрив (ортофото).
 // Портикът, балконът, статуите и часовникът са в bnb-parts.js.
 import * as THREE from '../../vendor/three/three.module.js';
-import { Parts, inscription, spread } from './kit.js?v=efaa036e';
-import { ashlar, glaze, pierced, slab, slope, string, sweep, trim, tricolor } from './facade-parts.js?v=efaa036e';
-import { crest, wallFlag } from './facade-ornament.js?v=efaa036e';
-import { clock, cornerPorch, lanternBalcony, portico, pylon } from './bnb-parts.js?v=efaa036e';
+import { Parts, inscription, spread } from './kit.js?v=a4b34140';
+import { ashlar, glaze, pierced, slab, slope, string, sweep, trim, tricolor } from './facade-parts.js?v=a4b34140';
+import { crest, wallFlag } from './facade-ornament.js?v=a4b34140';
+import { clock, cornerPorch, lanternBalcony, portico, pylon } from './bnb-parts.js?v=a4b34140';
 
 const AXIS = -38.4;
 export const view = { bearing: 218, pitch: 60, maxZoom: 18.7 };

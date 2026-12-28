@@ -6,9 +6,9 @@
 //
 // Задачата е от прости данни: { kind, key, … }; key е записът, чийто е моделът. view е погледът към сградата,
 // prepare({ urgent }) чака отливките на паметник (buildings/casting.js), build() връща група от three.js.
-import { ringsAround } from './frame.js?v=efaa036e';
-import { makeProjector, ORIGIN } from './geom.js?v=efaa036e';
-import { detailed } from './buildings/registry.js?v=efaa036e';
+import { ringsAround } from './frame.js?v=a4b34140';
+import { makeProjector, ORIGIN } from './geom.js?v=a4b34140';
+import { detailed } from './buildings/registry.js?v=a4b34140';
 
 export function jobOf({ model, footprint }, at) {
   if (model?.kind === 'national-theatre' && footprint) return { kind: 'theatre', key: model.key, footprint };
@@ -24,12 +24,12 @@ const recipes = {
     return { view: module.view, prepare: module.prepare, build: () => module.build(footprint, project) };
   },
   async temple({ key, temple }) {
-    const [{ buildTemple }, module] = await Promise.all([import('./temple.js?v=efaa036e'), detailed[key]?.()]);
+    const [{ buildTemple }, module] = await Promise.all([import('./temple.js?v=a4b34140'), detailed[key]?.()]);
     const { centroid, rings } = temple.building;
     return { view: module?.view, build: () => buildTemple(ringsAround([rings[0]], centroid, project)[0], temple) };
   },
   async theatre({ footprint }) {
-    const { buildNationalTheatre, THEATRE_VIEW } = await import('./theatre.js?v=efaa036e');
+    const { buildNationalTheatre, THEATRE_VIEW } = await import('./theatre.js?v=a4b34140');
     return { view: THEATRE_VIEW, build: () => buildNationalTheatre(footprint, project) };
   },
 };

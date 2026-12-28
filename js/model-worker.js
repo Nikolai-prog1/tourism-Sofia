@@ -11,7 +11,7 @@ globalThis.matchMedia ??= () => ({ matches: self.name === 'phone' });
 globalThis.document ??= { createElement: () => new OffscreenCanvas(1, 1) };
 
 const LOADING = 6; // файла на сгради наведнъж: близките да не чакат кода на всички останали
-const tools = Promise.all([import('./model-recipes.js?v=efaa036e'), import('./model-pack.js?v=efaa036e')]);
+const tools = Promise.all([import('./model-recipes.js?v=a4b34140'), import('./model-pack.js?v=a4b34140')]);
 const items = new Map(); // id → { id, job, order, merge, recipe }
 const waiting = []; // чакат файла си
 const ready = []; // заредени и с отлети скулптури, чакат строеж

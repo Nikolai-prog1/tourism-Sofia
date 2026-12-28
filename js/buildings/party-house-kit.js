@@ -6,7 +6,7 @@
 // Стената е отворена: лицето ѝ има истински отвори, а стъклото стои навътре в дълбочината им.
 // Плочите по фасадата нямат гръб, а гладките камъни са само лица, за да е лек моделът.
 import * as THREE from '../../vendor/three/three.module.js';
-import { lathe } from './kit.js?v=efaa036e';
+import { lathe } from './kit.js?v=a4b34140';
 
 export const tau = Math.PI * 2;
 // Общи височини (вписани камери по снимки, вж. party-house.js) и оста на портика и кулата.

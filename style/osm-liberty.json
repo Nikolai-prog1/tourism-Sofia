@@ -3714,7 +3714,7 @@
    "layout": {
     "icon-image": "{class}",
     "text-anchor": "left",
-    "text-field": "{name_en}",
+    "text-field": "{name}",
     "text-font": [
      "Roboto Condensed Italic"
     ],
@@ -3836,7 +3836,7 @@
     ]
    ],
    "layout": {
-    "text-field": "{name_en}",
+    "text-field": "{name}",
     "text-font": [
      "Roboto Condensed Italic"
     ],
@@ -3877,7 +3877,7 @@
     ]
    ],
    "layout": {
-    "text-field": "{name_en}",
+    "text-field": "{name}",
     "text-font": [
      "Roboto Regular"
     ],
@@ -3930,7 +3930,7 @@
      ]
     },
     "text-anchor": "bottom",
-    "text-field": "{name_en}",
+    "text-field": "{name}",
     "text-font": [
      "Roboto Regular"
     ],
@@ -3988,7 +3988,13 @@
      ]
     },
     "text-anchor": "bottom",
-    "text-field": "{name_en}",
+    "text-variable-anchor": [
+     "bottom",
+     "top",
+     "left",
+     "right"
+    ],
+    "text-field": "{name}",
     "text-font": [
      "Roboto Medium"
     ],
@@ -4034,7 +4040,7 @@
     ]
    ],
    "layout": {
-    "text-field": "{name_en}",
+    "text-field": "{name}",
     "text-font": [
      "Roboto Condensed Italic"
     ],
@@ -4077,7 +4083,7 @@
     ]
    ],
    "layout": {
-    "text-field": "{name_en}",
+    "text-field": "{name}",
     "text-font": [
      "Roboto Condensed Italic"
     ],
@@ -4122,7 +4128,7 @@
     ]
    ],
    "layout": {
-    "text-field": "{name_en}",
+    "text-field": "{name}",
     "text-font": [
      "Roboto Condensed Italic"
     ],
@@ -4167,7 +4173,7 @@
     ]
    ],
    "layout": {
-    "text-field": "{name_en}",
+    "text-field": "{name}",
     "text-font": [
      "Roboto Condensed Italic"
     ],
@@ -4208,7 +4214,7 @@
     ]
    ],
    "layout": {
-    "text-field": "{name_en}",
+    "text-field": "{name}",
     "text-font": [
      "Roboto Condensed Italic"
     ],
