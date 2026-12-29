@@ -1,6 +1,7 @@
 // Обзорната карта гледа на север. Докато основната камера се движи,
 // променяме само червената рамка. При излизане от района местим и фона.
 import { MAP_NAME, tr } from './i18n.js';
+import { releaseOnLeave } from './leave.js';
 import { askAgain } from './retry.js';
 
 export function addOverview(map) {
@@ -111,6 +112,7 @@ export function addOverview(map) {
           style: { version: 8, sources: { openmaptiles: sources.openmaptiles }, layers: base, sprite, glyphs },
           center: downtown, zoom: 10.3,
         });
+        releaseOnLeave(overview);
       } catch (error) {
         // Някои телефони нямат ресурс за второ WebGL платно.
         box.hidden = true;

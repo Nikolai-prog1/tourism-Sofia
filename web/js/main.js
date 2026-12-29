@@ -18,6 +18,7 @@ import { createHover } from './hover.js';
 import { preferredKey } from './pick.js';
 import { once, readJSON } from './data.js';
 import { askAgain, fetchAgain } from './retry.js';
+import { releaseOnLeave } from './leave.js';
 import { createFinder } from './finder.js';
 import { createObjLists } from './objlist.js';
 import { addOverview } from './overview.js';
@@ -137,6 +138,7 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true },
   ...lightView(),
 });
+releaseOnLeave(map);
 askAgain(map);
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 addLocate(map, (text) => message($('#map-status'), text, Boolean(text)));
