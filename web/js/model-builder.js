@@ -15,11 +15,11 @@
 import { fitChurchTerrain } from './buildings/boyana-ground.js';
 import { packModel, unpackModel } from './model-pack.js';
 import { recipeFor } from './model-recipes.js';
-import { light } from './phone.js';
+import { light, saving } from './phone.js';
 
 const IDLE = light ? 4_000 : 30_000; // мс без работа, след които нишката се затваря и паметта ѝ се освобождава
 const URGENT = -1;
-const AHEAD = light ? 4 : Infinity;
+const AHEAD = saving ? 1 : light ? 4 : Infinity;
 const HELD = 10_000; // мс, след които взет или невзет модел вече не задържа следващите
 const entries = new Map(); // задача → { id, job, order, model, done, view }
 const held = new Set(); // задачите, които заемат място от AHEAD

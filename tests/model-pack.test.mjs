@@ -6,7 +6,7 @@ import { register } from 'node:module';
 
 register('./support/three-hooks.mjs', import.meta.url);
 const THREE = await import('three');
-const { BLOCK, Unpackable, packModel, unpackModel } = await import('../web/js/model-pack.js');
+const { BLOCK, Unpackable, halved, packModel, unpackModel } = await import('../web/js/model-pack.js');
 const { painted, weather, WORN } = await import('../web/js/surface.js');
 
 /** Моделът, както пристига на страницата: копие през structuredClone с прехвърлени буфери. */
@@ -205,4 +205,11 @@ test('общият материал чете повърхността от въ�
   for (const text of ['diffuseColor.rgb *= vPaint;', 'roughnessFactor = vFinish.x;', 'metalnessFactor = vFinish.y;', '1.0 - vFinish.z * 0.090']) {
     assert.ok(shader.fragmentShader.includes(text), text);
   }
+});
+
+test('В пестеливия режим картината на модела е наполовина: всеки пиксел е средното от четири', () => {
+  const data = Uint8Array.from([0, 0, 0, 255, 100, 0, 0, 255, 8, 8, 8, 255, 8, 8, 8, 255,
+    100, 0, 0, 255, 200, 40, 0, 255, 8, 8, 8, 255, 8, 8, 8, 255]);
+  assert.deepEqual(halved({ data, width: 4, height: 2 }), { data: Uint8Array.from([100, 10, 0, 255, 8, 8, 8, 255]), width: 2, height: 1 });
+  assert.deepEqual(halved({ data: Uint8Array.from([10, 20, 30, 40]), width: 2, height: 2 }).data, Uint8Array.from([25]), 'един канал');
 });

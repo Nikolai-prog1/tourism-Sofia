@@ -22,7 +22,7 @@ import { addLights, refreshEnvironment } from './lights.js';
 import { createLod } from './lod.js';
 import { requestModel, takeModel } from './model-builder.js';
 import { templeJob } from './model-recipes.js';
-import { light, lightPool } from './phone.js';
+import { light, lightPool, saving } from './phone.js';
 import { nearest, obstacles, screenRay, shell } from './pick.js';
 import { addTerrainFoundation, PLACES_ZOOM } from './places.js';
 import { createSun } from './sun.js';
@@ -57,11 +57,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   let plain = null; // обикновените сгради в изгледа; събират се при първото посочване
   const highlighter = createHighlight(hoverColor);
   const city = createCity({
-    map, origin, terrain, light,
+    map, origin, terrain, light, saving,
     compile: async (object) => { await layer.lightsReady; return compile(object); },
     still: Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
   });
-  const lod = light ? createLod({ onReady: () => map.triggerRepaint(), prepare: compile }) : null;
+  const lod = light ? createLod({ onReady: () => map.triggerRepaint(), prepare: compile, saving }) : null;
   let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
   /** MapLibre custom layer със собствена three.js сцена, в метри спрямо началото на сцената. */

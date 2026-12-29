@@ -1,4 +1,4 @@
-// Олекотени 3D модели за телефон: детайлите, които отдалеч са под един пиксел, не се рисуват.
+// Олекотени 3D модели за телефон и слаб компютър: детайлите, които отдалеч са под един пиксел, не се рисуват.
 //
 //   const lod = createLod({ onReady, prepare });
 //   lod.add(модел)                       // при добавяне в сцената
@@ -18,7 +18,10 @@
 //   model.rebuild()   // обещание за същия модел, построен наново (model-builder.js); без него нищо не се маха
 //   model.settled()   // вика се, щом пълната геометрия вече може да се махне
 //
-// На компютър не се ползва (scene.js, phone.js). Тестове: tests/lod.test.mjs.
+// saving е пестеливият режим (phone.js): пълна е само геометрията, която се вижда отблизо, а слетият вариант е
+// с два пъти по-едри кубчета, тоест детайлите под пиксел отпадат.
+//
+// Ползва се само в лекия режим (scene.js, phone.js). Тестове: tests/lod.test.mjs.
 import * as THREE from '../vendor/three/three.module.js';
 import { inPieces, makeVariant } from './lod-index.js';
 
@@ -159,7 +162,8 @@ function createRunner() {
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-export function createLod({ onReady = () => {}, prepare = async () => {}, run = createRunner(), sources = SOURCES } = {}) {
+export function createLod({ onReady = () => {}, prepare = async () => {}, run = createRunner(), saving = false } = {}) {
+  const sources = saving ? 0 : SOURCES, coarser = saving ? 2 : 1;
   const entries = new Map();
   const large = (entry) => entry.parts.filter((part) => part.large);
   let busy = false, resting = true;
@@ -231,7 +235,7 @@ export function createLod({ onReady = () => {}, prepare = async () => {}, run = 
     const parts = entry.parts.filter(({ large, surface }) => large || (whole && surface));
     model.updateWorldMatrix(true, true);
     const toModel = model.matrixWorld.clone().invert();
-    const { single, joined } = await run({ cell: CELLS[level], parts: parts.map((part) => ({
+    const { single, joined } = await run({ cell: CELLS[level] * coarser, parts: parts.map((part) => ({
       attributes: Object.fromEntries(Object.entries(part.full.attributes)
         .map(([name, { array, itemSize }]) => [name, { array, itemSize }])),
       index: part.full.index?.array,

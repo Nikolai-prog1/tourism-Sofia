@@ -1,5 +1,6 @@
 import { beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 mock.timers.enable({ apis: ['setTimeout'] });
 const region = [[22.6, 42.02], [23.85, 42.98]];
@@ -9,7 +10,8 @@ globalThis.sessionStorage = { getItem: (key) => kept.get(key) ?? null, setItem: 
 globalThis.location = { href: 'https://sofia.test/#stage' };
 globalThis.addEventListener = (type, run) => { listeners[type] = run; };
 globalThis.document = { visibilityState: 'visible', addEventListener: globalThis.addEventListener };
-const { forgetVisit, keepVisit, lastVisit } = await import('../web/js/visit.js');
+globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+const { forgetVisit, keepVisit, lastVisit, noteStop } = await import('../web/js/visit.js');
 
 const VIEW = '#view=23.270500,42.657000,16.400,40.0,55.0';
 const state = { view: VIEW, padding: { top: 85, right: 30, bottom: 30, left: 380 }, layers: ['scans-3d:::'], arrived: true };
@@ -49,6 +51,18 @@ test('Спиране на екрана се брои, скрит раздел н
   assert.equal(visit().crashes, 2);
   assert.equal(visit(() => listeners.pagehide()), null);
   assert.equal(lastVisit(region).crashes, 0, 'редовен край започва броенето отначало');
+});
+
+test('Спирането на екрана включва пестеливия режим, а редовният край не', () => {
+  keepVisit(() => state)();
+  listeners.pagehide();
+  noteStop();
+  assert.equal(kept.has('sofia-saving'), false);
+  keepVisit(() => state)();
+  noteStop();
+  assert.ok(Date.now() - kept.get('sofia-saving') < 1000);
+  const phone = readFileSync(new URL('../web/js/phone.js', import.meta.url), 'utf8');
+  assert.match(phone, /SAVING_KEY = 'sofia-saving'/, 'phone.js чете същия ключ');
 });
 
 test('След минута спокойна работа броенето започва отначало', () => {

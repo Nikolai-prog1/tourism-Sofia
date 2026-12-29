@@ -4,12 +4,14 @@
 //   const visit = lastVisit(REGION)      // преди картата: { view, padding, layers, arrived, crashes } или null
 //   const keep = keepVisit(() => …)      // keep() записва веднага; функцията връща { view, padding, layers, arrived }
 //   forgetVisit()                        // от началната страница картата се отваря отначало
+//   noteStop()                           // веднъж, преди main.js: спряла ли е картата миналия път на екрана
 //
 // Помни се само в този раздел (sessionStorage) и само за същия адрес. Споделената връзка пази камерата, а не
 // слоевете на човека, който я праща (view-link.js).
 import { readView } from './view-link.js';
 
 const KEY = 'sofia-visit';
+const SAVING_KEY = 'sofia-saving'; // чете го phone.js
 // Ако картата спре толкова пъти поред, преди да е работила спокойно, следващото отваряне е отначало.
 const GIVE_UP = 3;
 const CALM_MS = 60000;
@@ -57,3 +59,14 @@ export function keepVisit(describe) {
 }
 
 export const forgetVisit = () => storage((store) => store.removeItem(KEY));
+
+/**
+ * Картата е изчезнала, докато е била на екрана: на телефон така свършва паметта. Записва го за phone.js, който
+ * следващия път я отваря в пестелив режим.
+ */
+export function noteStop() {
+  if (!storage((store) => JSON.parse(store.getItem(KEY)))?.awake) return;
+  try {
+    globalThis.localStorage.setItem(SAVING_KEY, String(Date.now()));
+  } catch { /* При забранено съхранение режимът остава обикновен. */ }
+}

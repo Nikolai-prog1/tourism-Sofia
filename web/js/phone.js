@@ -2,6 +2,7 @@
 //
 //   phone                       // основният показалец е пръст или браузърът е мобилен
 //   light                       // лек режим: телефон, таблет или компютър със слаба видеокарта
+//   saving                      // пестелив: лек режим на устройство, на което паметта вече е свършвала
 //   lightView()                 // настройки за new maplibregl.Map
 //   tuneMap(map)                // след като релефът и слоевете са добавени
 //   await rest()                // rest = restAfterTouch(платното): пръстът не е на екрана
@@ -55,9 +56,21 @@ const tablet = globalThis.navigator?.maxTouchPoints > 1 && /Mac|iP/.test(globalT
 const graphics = phone || tablet ? '' : graphicsName();
 export const light = phone || tablet || weakGraphics(graphics) || wasSlow(graphics);
 
+// Пестелив режим за седмица: миналия път браузърът е спрял картата, докато е била на екрана (visit.js), значи
+// паметта на устройството не стига. Видът е същият, само картината е малко по-мека.
+const SAVING_KEY = 'sofia-saving', WEEK_MS = 7 * 24 * 3600 * 1000;
+function wasStopped() {
+  try {
+    return Date.now() - Number(globalThis.localStorage.getItem(SAVING_KEY)) < WEEK_MS;
+  } catch {
+    return false;
+  }
+}
+export const saving = light && wasStopped();
+
 // Над 2 физически пиксела на CSS пиксел разликата не се вижда, а работата расте с квадрата. На компютър под 1
 // не се слиза: там надписите се размазват.
-const RATIOS = phone ? [2, 1.5] : [2, 1.5, 1];
+const RATIOS = saving ? [1.5] : phone ? [2, 1.5] : [2, 1.5, 1];
 const SLOW_FRAME_MS = 25; // под 40 кадъра в секунда
 const FRAMES = 12, MEASURE_MS = 1100; // толкова движение стига за преценка
 const REFRESH_MS = 1000 / 60;
@@ -66,7 +79,7 @@ const WEAK_PIXELS = 2.5e6; // малко над 1920 × 1080: с повече с
 /** Плочките извън изгледа се пазят за два мащаба вместо за пет; при връщане идват от кеша на браузъра. */
 export function lightView({ devicePixelRatio: ratio = 1, innerWidth = 0, innerHeight = 0 } = globalThis) {
   if (!light) return {};
-  if (phone) return { pixelRatio: Math.min(RATIOS[0], ratio), maxTileCacheZoomLevels: 2 };
+  if (phone) return { pixelRatio: Math.min(RATIOS[0], ratio), maxTileCacheZoomLevels: saving ? 0 : 2 };
   const enough = enoughRatio(innerWidth * innerHeight);
   // Без нужда не се задава: така MapLibre следва мащаба на браузъра и преместването на друг екран.
   return { maxTileCacheZoomLevels: 2, ...(enough < ratio && { pixelRatio: enough }) };
@@ -191,7 +204,7 @@ export function tuneMap(map) {
 export function lightPool(map) {
   const pool = map.painter?.renderToTexture?.pool;
   if (!pool?._createObject || pool._objects.length || Object.hasOwn(pool, '_createObject')) return;
-  pool._tileSize = Math.round(pool._tileSize * 0.75);
+  pool._tileSize = Math.round(pool._tileSize * (saving ? 0.5 : 0.75));
   const context = pool._context, create = pool._createObject, { createRenderbuffer } = context;
   let depth;
   pool._createObject = function (id) {

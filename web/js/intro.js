@@ -7,7 +7,7 @@ import { createObjLists } from './objlist.js';
 import { norm } from './layers.js';
 import { FAITH } from './details.js';
 import { cssVar } from './geom.js';
-import { forgetVisit } from './visit.js';
+import { forgetVisit, noteStop } from './visit.js';
 
 const $ = (selector) => document.querySelector(selector);
 const root = $('#intro');
@@ -340,6 +340,7 @@ function startHome() {
     else forgetVisit();
   }
   window.addEventListener('popstate', navigate);
+  noteStop();
   navigate();
 
   for (const [id, label] of topics) {

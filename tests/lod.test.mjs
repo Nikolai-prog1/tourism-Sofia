@@ -108,7 +108,7 @@ test('метрите в пиксел отговарят на перспекти�
   assert.equal(metresPerPixel(matrix, at, 300, 400), 0, 'камерата е в модела');
 });
 
-function scene({ run = async (job) => makeVariant(job), sources } = {}) {
+function scene({ run = async (job) => makeVariant(job), saving } = {}) {
   const model = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({ color: '#cc8844' });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(10, 160, 120), material);
@@ -116,8 +116,8 @@ function scene({ run = async (job) => makeVariant(job), sources } = {}) {
   model.add(ball, trim);
   new THREE.Group().add(model);
   let ready = 0;
-  const lod = createLod({ run, sources, onReady: () => { ready++; } });
-  if (sources === undefined) lod.add(model);
+  const lod = createLod({ run, saving, onReady: () => { ready++; } });
+  if (!saving) lod.add(model);
   const matrix = (distance) => new THREE.PerspectiveCamera(90, 1, 1, 1e5).projectionMatrix.clone()
     .multiply(new THREE.Matrix4().makeTranslation(0, 0, -distance));
   const drawn = () => { const list = []; model.traverse((o) => { if (o.isMesh && o.layers.mask) list.push(o); }); return list; };
@@ -199,9 +199,9 @@ test('слятият вариант остава готов и при прибл
   }
 });
 
-/** Модел, който може да се построи наново; sources: 0 маха всяка пълна геометрия, която не се рисува. */
+/** Модел, който може да се построи наново; saving маха всяка пълна геометрия, която не се рисува. */
 function rebuilt(change = (group) => group) {
-  const made = scene({ sources: 0 }), { model } = made, own = [...model.children];
+  const made = scene({ saving: true }), { model } = made, own = [...model.children];
   const shapes = new Map(own.map((part) => [part, part.geometry.clone()]));
   const copy = () => change(model.clone(false).add(...own.map((part) => {
     const twin = part.clone();

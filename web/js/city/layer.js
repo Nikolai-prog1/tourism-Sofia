@@ -28,14 +28,15 @@ const PARTS = 16;            // квадрати с детайли в плочк
 // иначе сградите биха израствали наново. upload е колко байта се качват в един кадър.
 const FULL = { reach: 3.6, small: 1.8, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6 };
 const LIGHT = { reach: 2.5, small: 2, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6 };
+const SAVING = { ...LIGHT, keep: 16, parts: 12 }; // пестеливият режим: видът е същият, запасът е по-малък
 const LOADING = 8;           // толкова плочки се теглят наведнъж
 const RETRY_MS = 10000;      // след толкова паднала плочка се иска отново
 const DETAIL_SHADOWS = 0.55; // метри в пиксел в средата: по-отдалеч сянката на комин или балкон не личи
 
 const drop = function () { this.array = null; };
 
-export function createCity({ map, origin, terrain, light = false, still = false, compile }) {
-  const limits = light ? LIGHT : FULL;
+export function createCity({ map, origin, terrain, light = false, saving = false, still = false, compile }) {
+  const limits = saving ? SAVING : light ? LIGHT : FULL;
   const scale = origin.meterInMercatorCoordinateUnits();
   const group = new THREE.Group();
   group.name = 'city';
