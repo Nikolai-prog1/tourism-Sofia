@@ -7,6 +7,7 @@ import { createObjLists } from './objlist.js';
 import { norm } from './layers.js';
 import { FAITH } from './details.js';
 import { cssVar } from './geom.js';
+import { forgetVisit } from './visit.js';
 
 const $ = (selector) => document.querySelector(selector);
 const root = $('#intro');
@@ -171,6 +172,7 @@ async function showDescription(hash) {
 function home() {
   mapPage?.leaveMap();
   history.replaceState(null, '', location.pathname + location.search);
+  forgetVisit();
   screen(true);
 }
 
@@ -335,6 +337,7 @@ function startHome() {
   function navigate() {
     if (location.hash) enter(location.hash, false);
     else if (!isOpen()) home();
+    else forgetVisit();
   }
   window.addEventListener('popstate', navigate);
   navigate();

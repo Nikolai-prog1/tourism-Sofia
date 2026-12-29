@@ -22,6 +22,7 @@ import { createObjLists } from './objlist.js';
 import { addOverview } from './overview.js';
 import { addLocate } from './locate.js';
 import { bindViewLink, readView, viewHash } from './view-link.js';
+import { keepVisit, lastVisit } from './visit.js';
 import { phone, phoneView, restAfterTouch, tuneMap } from './phone.js';
 import { createVehicles } from './vehicles.js';
 import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js';
@@ -32,6 +33,7 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (s) => document.querySelector(s);
 
 const HOME = { center: [23.32965, 42.69542], zoom: 16.8, pitch: 51, bearing: 101 };
+const visit = lastVisit(REGION);
 
 const C = {
   land: cssVar('--map-land'), land2: cssVar('--map-land-2'), park: cssVar('--map-park'), water: cssVar('--map-water'),
@@ -118,6 +120,7 @@ const map = new maplibregl.Map({
     'Popup.Close': tr('Затвори прозореца'),
   },
   ...HOME,
+  ...visit?.view,
   // Докато релефът се зарежда, центърът на изгледа е на земята: когато дойде плочката, камерата
   // се вдига заедно с нея и картината не подскача. Полетите (flight.js) управляват височината сами.
   centerClampedToGround: true,
@@ -229,7 +232,7 @@ async function flyToScan(id) {
   document.title = s.name + ' · ' + pageTitle;
   if (state.poi) closePoi();
   if (state.selected >= 0) closeDetail();
-  flight.to({ center: [s.lon, s.lat], zoom: 19, pitch: 62, bearing: map.getBearing() + 25 },
+  aim(request, { center: [s.lon, s.lat], zoom: 19, pitch: 62, bearing: map.getBearing() + 25 },
     { padding: { left: 0, right: 0, top: 0, bottom: 0 } });
   markCurrent(`s:${s.id}`);
 }
@@ -317,43 +320,42 @@ const mapReady = new Promise((resolve) => map.once('style.load', () => {
     syncModels();
   });
   wireMapEvents();
-  homeView(true);
+  if (visit) flight.to(visit.view, { padding: visit.padding, initial: true });
+  else homeView(true);
   loadLandmarksWithRetry();
   resolve();
 }));
 
-// Само при смяна на езика в същия раздел. Споделените адреси пазят единствено камерата.
-const layerKey = 'sofia-language-layers';
+// Помни се при презареждане и при смяна на езика в същия раздел. Споделените адреси пазят единствено камерата.
 const layerInputs = () => [...document.querySelectorAll('input[data-layer], input[data-theme], input[data-transit], input[data-faith]')];
 const layerId = input => ['layer', 'theme', 'transit', 'faith'].map(key => input.dataset[key] || '').join(':');
+const keep = keepVisit(() => ({ view: viewHash(map), padding: map.getPadding(), arrived: true,
+  layers: layerInputs().filter(input => input.checked).map(layerId) }));
+map.on('moveend', () => keep());
+$('#layers').addEventListener('change', () => keep());
 
 export function switchLanguage(link) {
+  // Изгледът е и в адреса, за да се пази и при забранено локално съхранение.
   if (location.hash === '#stage' || location.hash.startsWith('#view=')) link.hash = viewHash(map);
-  const checked = layerInputs().filter(input => input.checked).map(layerId);
-  try {
-    sessionStorage.setItem(layerKey, JSON.stringify({ url: link.href, checked, time: Date.now() }));
-  } catch { /* Изгледът се пази в адреса и при забранено локално съхранение. */ }
+  keep({ url: link.href });
 }
 
 function restoreLayers() {
-  let saved;
-  try {
-    saved = JSON.parse(sessionStorage.getItem(layerKey));
-    sessionStorage.removeItem(layerKey);
-  } catch { return; }
-  if (saved?.url !== location.href || Date.now() - saved.time > 60000 || !Array.isArray(saved.checked)) return;
+  if (!visit) return;
   for (const input of layerInputs()) {
-    const checked = saved.checked.includes(layerId(input));
+    const checked = visit.layers.includes(layerId(input));
     if (input.checked === checked) continue;
     input.checked = checked;
     if (input.dataset.theme) toggleTheme(themes.byId[input.dataset.theme], false);
     else if (!input.dataset.transit) input.dispatchEvent(new Event('change'));
   }
+  keep();
 }
 const pageTitle = document.title;
 
 function recordObject(hash) {
   if (location.hash !== hash) history.pushState(null, '', hash);
+  keep({ arrived: false }); // камерата тепърва ще лети към обекта
 }
 
 function focusCard(selector) {
@@ -366,6 +368,7 @@ function focusCard(selector) {
 function clearObject() {
   document.title = pageTitle;
   history.replaceState(null, '', '#stage');
+  keep();
   if (compact.matches || document.activeElement === document.body || document.activeElement.closest('.panel--detail'))
     showLayers.focus({ preventScroll: true });
 }
@@ -378,6 +381,9 @@ function invalidAddress() {
 }
 
 let selection = 0;
+// Изборът, с който след презареждане се отваря същият обект: камерата вече е на мястото си.
+let resumed;
+const aim = (request, ...view) => { if (request !== resumed) flight.to(...view); };
 const layerRequests = new Map();
 function message(el, text = '', error = false) {
   el.textContent = text;
@@ -1035,7 +1041,7 @@ async function select(id) {
     const model = models.get(id), height = model?.userData.height;
     await prepareModel(model);
     if (request !== selection) return;
-    flight.to(templeCamera(b, height, map.getBearing(), view || undefined),
+    aim(request, templeCamera(b, height, map.getBearing(), view || undefined),
       { padding: detailPadding($('#detail')), lift: modelLift(height) });
   }
   markCurrent(`t:${id}`);
@@ -1101,7 +1107,7 @@ async function openPoi(l, record, clickAt) {
   if (l.id === 'parkove') {
     document.title = p.name + ' · ' + pageTitle;
     outline('th-selected', [f]);
-    openPark(f, placePhotos.get(key) ?? [], clickAt, at);
+    openPark(f, placePhotos.get(key) ?? [], clickAt, at, request);
     return;
   }
 
@@ -1166,11 +1172,11 @@ async function openPoi(l, record, clickAt) {
   const view = own ?? l.view ?? landmarks?.landmarkView(l, f, atlas);
   const camera = poiCamera({ geometry: f.geometry, footprint, at, view, line: !!p.line, route, zoom: map.getZoom(), bearing: map.getBearing() });
   const { padding: margin, ...frame } = camera.options ?? {};
-  flight.to(camera.fly ?? { bounds: camera.fit, margin, ...frame },
+  aim(request, camera.fly ?? { bounds: camera.fit, margin, ...frame },
     { padding, lift: modelLift(placeModels.boundsOf(model)?.max.z) });
 }
 
-function openPark(f, photos, clickAt, at) {
+function openPark(f, photos, clickAt, at, request) {
   const p = f.properties;
   const body = document.createElement('section');
   body.className = 'park-card';
@@ -1190,7 +1196,7 @@ function openPark(f, photos, clickAt, at) {
     if (details.open && !section.firstChild) nearby(section, access.length ? access : [clickAt ?? at]);
   });
   if (!clickAt) {
-    flight.to({ bounds: TH.boundsOf(f), margin: 28, pitch: 32, maxZoom: 16.9 }, { padding: {
+    aim(request, { bounds: TH.boundsOf(f), margin: 28, pitch: 32, maxZoom: 16.9 }, { padding: {
       top: 60, left: $('#layers').hidden ? 18 : $('#layers').getBoundingClientRect().right + 12, right: 20,
       bottom: compact.matches ? Math.ceil(map.getContainer().clientHeight * 0.42) : 20,
     } });
@@ -1278,10 +1284,13 @@ export function leaveMap() {
   if (live.checked) transport?.toggleLive({ checked: false });
 }
 
+let opened = false;
 export async function openMap(hash, returning) {
   const request = ++selection;
   await mapReady;
   if (request !== selection || $('#stage').inert) return;
+  const again = !opened && visit?.arrived;
+  opened = true;
   const live = $('[data-transit="live"]');
   if (transport) { if (live.checked && returning) transport.toggleLive(live); }
   else document.querySelectorAll('[data-transit]:checked').forEach(applyTransit);
@@ -1303,9 +1312,11 @@ export async function openMap(hash, returning) {
     closeDetail();
     transport?.hidePopup();
     if (compact.matches) togglePanel(false);
+    if (again) return;
     const left = $('#layers').hidden ? 24 : $('#layers').getBoundingClientRect().right + 20;
     return flight.to(view, { padding: { left, top: 85, right: 30, bottom: 30 }, initial: true });
   }
+  if (again) resumed = selection + 1;
   const temple = hash.match(/^#hram-(\d+)$/);
   const scan = hash.match(/^#sken-([a-z0-9_-]+)$/);
   const poi = hash.match(/^#obekt-([a-z_]+)-(\d+)$/);
