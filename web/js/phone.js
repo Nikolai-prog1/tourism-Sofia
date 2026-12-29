@@ -2,7 +2,7 @@
 //
 //   phone                       // основният показалец е пръст или браузърът е мобилен
 //   light                       // лек режим: телефон, таблет или компютър със слаба видеокарта
-//   saving                      // пестелив: лек режим на устройство, на което паметта вече е свършвала
+//   saving                      // пестелив: лек режим на устройство с малко памет или спирало картата
 //   lightView()                 // настройки за new maplibregl.Map
 //   tuneMap(map)                // след като релефът и слоевете са добавени
 //   await rest()                // rest = restAfterTouch(платното): пръстът не е на екрана
@@ -57,8 +57,10 @@ const tablet = globalThis.navigator?.maxTouchPoints > 1 && /Mac|iP/.test(globalT
 const graphics = phone || tablet ? '' : graphicsName();
 export const light = phone || tablet || weakGraphics(graphics) || wasSlow(graphics);
 
-// Пестелив режим за седмица: миналия път браузърът е спрял картата, докато е била на екрана (visit.js), значи
-// паметта на устройството не стига. Видът е същият, само картината е малко по-мека.
+// Пестелив режим: видът е същият, само картината е малко по-мека. Включва се на устройства с 2–3 GB памет
+// (Chrome закръгля до 2, а Safari и Firefox не казват) и за седмица, след като браузърът е спрял картата, докато е
+// била на екрана (visit.js).
+const SMALL_GB = 2;
 const SAVING_KEY = 'sofia-saving', WEEK_MS = 7 * 24 * 3600 * 1000;
 function wasStopped() {
   try {
@@ -67,7 +69,7 @@ function wasStopped() {
     return false;
   }
 }
-export const saving = light && wasStopped();
+export const saving = light && (globalThis.navigator?.deviceMemory <= SMALL_GB || wasStopped());
 
 // Над 2 физически пиксела на CSS пиксел разликата не се вижда, а работата расте с квадрата. На компютър под 1
 // не се слиза: там надписите се размазват.

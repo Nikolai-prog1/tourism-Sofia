@@ -96,6 +96,20 @@ test('на слаба видеокарта голям екран с висока
   assert.ok(enoughRatio(1366 * 768) > 1.5);
 });
 
+test('телефон с малко памет започва в пестелив режим, а останалите не', async () => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const saving = async (gigabytes, mobile = true) => {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { deviceMemory: gigabytes, userAgentData: { mobile } } });
+    return (await import(`../web/js/phone.js?${gigabytes}-${mobile}`)).saving;
+  };
+  try {
+    assert.deepEqual([await saving(1), await saving(2), await saving(4), await saving(undefined)], [true, true, false, false]);
+    assert.equal(await saving(2, false), false, 'компютър с бърза видеокарта не се пипа');
+  } finally {
+    Object.defineProperty(globalThis, 'navigator', before);
+  }
+});
+
 test('извън браузър и на компютър олекотяването е изключено', () => {
   assert.equal(phone, false);
   assert.equal(light, false);
