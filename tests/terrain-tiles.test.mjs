@@ -1,5 +1,5 @@
 // Плочките на релефа, когато Mapterhorn не отговаря (web/js/terrain-tiles.js): градът пак има земя.
-import { beforeEach, mock, test } from 'node:test';
+import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTerrainTiles } from '../web/js/terrain-tiles.js';
 
@@ -25,16 +25,50 @@ test('Без Mapterhorn земята е равна на котата на цен
   assert.equal(asked, before, 'след първия отказ не се чака пак');
 });
 
-test('Увиснала заявка се отказва след осем секунди', async () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  globalThis.fetch = (url, { signal }) => new Promise((resolve, reject) => { asked++; signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))); });
-  const waiting = createTerrainTiles(canvas, { transfer: true }).tile(...VITOSHA);
-  await Promise.resolve();
-  mock.timers.tick(8000);
-  const flat = await waiting;
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('Градът не чака закъсняла плочка, а тя продължава да идва и не се тегли отначало', async (t) => {
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pass = async (ms) => { await settle(); now += ms; t.mock.timers.tick(ms); await settle(); };
+  const arrive = [];
+  globalThis.fetch = (url, { signal }) => new Promise((resolve, reject) => {
+    asked++;
+    signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
+    arrive.push(() => resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }));
+  });
+  const tiles = createTerrainTiles(canvas, { transfer: true });
+  const first = tiles.tile(...CITY);
+  await pass(8000);
+  const flat = await first, requests = asked;
   assert.ok(Math.abs(height(flat) - 550) < 1);
-  assert.equal(flat.cacheControl, 'max-age=60', 'увисналият сайт не се пита често');
-  mock.timers.reset();
+  assert.equal(flat.cacheControl, 'max-age=10');
+  const second = tiles.tile(...CITY);
+  await pass(1000);
+  assert.equal((await second).cacheControl, 'max-age=10', 'след първата закъсняла се чака само секунда');
+  assert.equal(asked, requests, 'същите заявки, без нови');
+  for (const done of arrive) done();
+  await pass(0);
+  const real = await tiles.tile(...CITY);
+  assert.equal(real.cacheControl, 'max-age=86400');
+  assert.ok(Math.abs(height(real) - 550) > 1);
+  assert.equal(asked, requests);
+});
+
+test('Увиснала заявка се отказва след две минути и сайтът не се пита често', async (t) => {
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pass = async (ms) => { await settle(); now += ms; t.mock.timers.tick(ms); await settle(); };
+  globalThis.fetch = (url, { signal }) => new Promise((resolve, reject) => { asked++; signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))); });
+  const tiles = createTerrainTiles(canvas, { transfer: true });
+  const first = tiles.tile(...VITOSHA);
+  await pass(8000);
+  assert.ok(Math.abs(height(await first) - 550) < 1);
+  await pass(112000);
+  assert.equal((await tiles.tile(...VITOSHA)).cacheControl, 'max-age=60');
+  assert.equal(asked, 1);
 });
 
 test('Ако само една плочка липсва, извън града остава грешка, а в града земята е равна', async () => {

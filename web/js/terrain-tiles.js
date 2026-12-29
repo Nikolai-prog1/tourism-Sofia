@@ -7,8 +7,10 @@ export const EXAGGERATION = 1.25;
 const bitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
 const size = DEM_TILE_SIZE;
 const correctedAt = (z, x, y) => z >= 7 && intersectsCity(z, x, y);
-const ANSWER_MS = 8000; // толкова се чака плочка от Mapterhorn
+const ANSWER_MS = 8000; // толкова градът чака земята си
+const STUCK_MS = 120000; // след толкова заявката е увиснала
 const MAX_PAUSE = 60; // s; паузата след отказ започва от 4 s и всеки път се удвоява, а ако заявката увисне, е толкова
+const LATE_PAUSE = 10; // s; през толкова се пита дошла ли е закъснялата плочка
 const guesses = new WeakSet(); // равна земя вместо липсващи данни; не се помни
 
 // Запазваме незавършените заявки отделно, за да не ги измести пълен кеш.
@@ -40,15 +42,17 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
   const [decodedLimit, correctedLimit] = light ? [12, 6] : [24, 24];
   const read = pixelReader(createCanvas, size);
   // Ако не е отговорил нито веднъж, през паузата не се пита за всяка плочка поотделно.
-  let reached = false, pause = 2, pausedUntil = 0;
+  let reached = false, late = false, pause = 2, pausedUntil = 0;
   const rawTile = cacheTiles(async (z, x, y) => {
-    if (!reached && performance.now() < pausedUntil) throw new Error('Mapterhorn не отговаря');
-    const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), ANSWER_MS);
+    const now = performance.now();
+    if (!reached && now < pausedUntil) throw new Error('Mapterhorn не отговаря');
+    const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), STUCK_MS);
     try {
       const response = await fetch(`https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`, { signal: controller.signal });
       if (!response.ok) throw new Error(`Mapterhorn: HTTP ${response.status}`);
       const bytes = await response.arrayBuffer();
       reached = true;
+      late = performance.now() - now > ANSWER_MS;
       pause = 2;
       return bytes;
     } catch (error) {
@@ -61,6 +65,17 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
       clearTimeout(timeout);
     }
   });
+  function guess() {
+    const flat = flatTile(size);
+    guesses.add(flat);
+    return flat;
+  }
+  // При бавна връзка градът не чака: дотогава земята е равна, а плочката продължава да идва. Отказана и поискана
+  // отначало, тя при 3G не стига никога и само хаби трафик. След първата закъсняла другите се чакат по секунда.
+  const inTime = (tile) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { late = true; resolve(guess()); }, late ? 1000 : ANSWER_MS);
+    tile.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
   // Сградите чакат земята под себе си. Без данни градът стои на равна земя, каквато е и иначе в чертите му; извън
   // него земята е равна само ако Mapterhorn изобщо не отговаря, иначе MapLibre взема по-едрата съседна плочка.
   const pixelTile = cacheTiles(async (z, x, y) => {
@@ -69,9 +84,7 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
       bytes = await rawTile(z, x, y);
     } catch (error) {
       if (reached && !correctedAt(z, x, y)) throw error;
-      const flat = flatTile(size);
-      guesses.add(flat);
-      return flat;
+      return guess();
     }
     const bitmap = await createImageBitmap(new Blob([bytes]), bitmapOptions);
     try {
@@ -83,7 +96,7 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
   const correctedTile = cacheTiles(async (z, x, y) => {
     const asked = [];
     for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) asked.push(pixelTile(z, x + dx, y + dy));
+      for (let dx = -1; dx <= 1; dx++) asked.push(inTime(pixelTile(z, x + dx, y + dy)));
     }
     const neighbours = await Promise.all(asked), corrected = smoothUrbanTile(neighbours, z, x, y);
     if (neighbours.some((tile) => guesses.has(tile))) guesses.add(corrected);
@@ -103,16 +116,16 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
         console.warn('Градският релеф остава без корекция:', error);
       }
     }
-    if (!pixels && !transfer) {
+    if (!pixels && !transfer && reached) {
       const bytes = await rawTile(z, x, y).catch(() => null);
       if (bytes) return { data: bytes.slice(0), cacheControl: 'max-age=86400' };
     }
-    pixels ??= await pixelTile(z, x, y);
+    pixels ??= await (reached ? pixelTile(z, x, y) : inTime(pixelTile(z, x, y)));
     const canvas = createCanvas(size);
     canvas.getContext('2d').putImageData(new ImageData(pixels, size, size), 0, 0);
     return {
       data: transfer ? canvas.transferToImageBitmap() : await createImageBitmap(canvas, bitmapOptions),
-      cacheControl: `max-age=${guesses.has(pixels) ? pause : 86400}`,
+      cacheControl: `max-age=${guesses.has(pixels) ? Math.max(pause, late ? LATE_PAUSE : 0) : 86400}`,
     };
   }
 
