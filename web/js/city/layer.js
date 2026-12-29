@@ -30,6 +30,7 @@ const PARTS = 16;            // квадрати с детайли в плочк
 const FULL = { reach: 3.6, small: 1.8, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6 };
 const LIGHT = { reach: 2.5, small: 2, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6 };
 const SAVING = { ...LIGHT, keep: 16, parts: 12 }; // пестеливият режим: видът е същият, запасът е по-малък
+const NARROW = 393;          // CSS пиксели: на по-тесен екран градът стига толкова далеч, колкото на iPhone 15
 const LOADING = 8;           // толкова плочки се теглят наведнъж
 const RETRY_MS = 10000;      // след толкова паднала плочка се иска отново
 const SECOND_MS = 1500;      // след толкова се пуска втора нишка, ако първата не тръгне
@@ -288,7 +289,7 @@ export function createCity({ map, origin, terrain, light = false, saving = false
     if (!still) shared.uTime.value += Math.min(0.05, Math.max(0, now - last) / 1000);
     last = now;
     shared.uDepth.value.set(e[3], e[7], e[11], e[15]);
-    const pixel = 2 / (width * Math.hypot(e[0], e[4], e[8]));
+    const pixel = 2 / (Math.max(width, NARROW) * Math.hypot(e[0], e[4], e[8]));
     shared.uReach.value.x = pixel;
     eye.set(0, 0, 1, 0).applyMatrix4(inverse.copy(matrix).invert());
     shared.uEye.value.set(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w);

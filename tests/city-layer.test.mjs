@@ -48,8 +48,8 @@ function setup(options) {
   const camera = new THREE.PerspectiveCamera(37, 1.5, 1, 20000);
   camera.up.set(0, 1, 0);
   return {
-    city, terrain,
-    frame() { return city.update({ matrix: this.matrix, width: WIDTH, metresPerPixel: this.metres, now: now += 16 }); },
+    city, terrain, width: WIDTH,
+    frame() { return city.update({ matrix: this.matrix, width: this.width, metresPerPixel: this.metres, now: now += 16 }); },
     /** Гледа отвесно към точката; един пиксел в средата е metres метра. */
     look(x, y, metres) {
       this.metres = metres;
@@ -97,6 +97,22 @@ test('зареждат се само плочките в изгледа и сг�
   for (const tile of seen(view.city)) assert.equal(stateOf(tile)[0], 600, 'новата плочка на релефа мести и сградите');
   const { center } = meshes(view.city)[0].geometry.boundingSphere;
   assert.ok(center.z > 600 && center.z < 640);
+});
+
+test('на тесен телефон градът стига толкова далеч, колкото на iPhone 15', async () => {
+  const tiles = async (width, metres) => {
+    const view = setup({ light: true });
+    view.width = width;
+    await view.city.open();
+    view.city.show(true);
+    view.look(0, 0, metres);
+    await view.settle();
+    return seen(view.city).length;
+  };
+  const wanted = await tiles(393, 1.17);
+  assert.ok(wanted > 0);
+  assert.equal(await tiles(320, 1.17), wanted);
+  assert.equal(await tiles(320, 1.4), 0, 'и там има край');
 });
 
 test('детайлите идват отблизо и си отиват отдалеч', async () => {
