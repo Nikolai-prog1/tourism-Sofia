@@ -63,7 +63,7 @@
 @media (max-width: 1020px) {
   .stage { overflow: clip; --sheet-head: 68px; --sheet-peek: calc(var(--sheet-head) + env(safe-area-inset-bottom)); }
   .panel { left: 0; right: 0; top: auto; bottom: 0; width: 100%; border: none; border-radius: 22px 22px 0 0; padding-bottom: max(12px,env(safe-area-inset-bottom)); box-shadow: 0 -6px 26px #20114724; }
-  .panel--detail { max-height: 44dvh; }
+  .panel--detail { max-height: calc(44 * var(--dvh)); }
   .panel--detail.is-full { max-height: calc(100% - var(--nav-h) - 8px); }
   .panel__head { padding-block: 10px; }
   .group__summary { min-height: 58px; }
@@ -73,7 +73,7 @@
   .has-detail .maplibregl-ctrl-top-right { right: 0; }
   .map .maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: max(10px,env(safe-area-inset-right)); }
   .map-status { top: calc(var(--nav-h) + 8px); bottom: auto; }
-  .park-card, .transit-popup__body { max-height: 38dvh; }
+  .park-card, .transit-popup__body { max-height: calc(38 * var(--dvh)); }
   .map :is(.park-popup,.transit-popup) {
     inset: auto 0 max(12px, env(safe-area-inset-bottom)); margin-inline: auto; transform: none !important;
     z-index: 3;
@@ -84,7 +84,7 @@
   /* Местим целия панел, за да остане списъкът на същия ред при връщане. */
   .panel--layers {
     --travel: max(0px, 100% - var(--sheet-peek));
-    height: min(74dvh, 100% - var(--nav-h) - 8px);
+    height: min(74 * var(--dvh), 100% - var(--nav-h) - 8px);
     max-height: none;
     scroll-padding-top: var(--sheet-head);
     transform: translateY(clamp(0px, var(--rest, 0px) + var(--drag-y, 0px), var(--travel)));
@@ -159,6 +159,6 @@
 @media (max-width: 1020px) {
   .overview, .has-detail .overview { right: max(66px, env(safe-area-inset-right) + 58px); }
   .overview .iconbtn[aria-expanded=true] { width: 44px; height: 44px; }
-  .overview__map { width: min(212px,65vw); height: min(152px,33dvh); }
+  .overview__map { width: min(212px,65vw); height: min(152px,33 * var(--dvh)); }
   .stage:has(.panel:not([hidden],.is-lowered), .park-popup, .transit-popup) .overview { display: none; }
 }

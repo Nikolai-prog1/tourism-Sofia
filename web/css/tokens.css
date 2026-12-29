@@ -20,3 +20,6 @@
   --shadow-card: none;
   --tracking-display: -0.005em; --display-weight: 400;
 }
+/* Един процент от видимата височина. Преди Chrome 108 и Safari 15.4 няма dvh: там картичката би покрила целия екран. */
+:root { --dvh: 1vh; }
+@supports (height: 1dvh) { :root { --dvh: 1dvh; } }

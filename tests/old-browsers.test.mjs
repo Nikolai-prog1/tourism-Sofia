@@ -25,6 +25,13 @@ test('Скриптовете не търсят с :has(): във Firefox пре�
   assert.deepEqual(found, []);
 });
 
+test('Височината е в --dvh: без заместител в Chrome преди 108 картичката покрива целия екран', () => {
+  const styles = readdirSync(new URL('css/', web)).map((name) => [name, readFileSync(new URL('css/' + name, web), 'utf8')]);
+  assert.deepEqual(styles.filter(([, text]) => /\d[dsl]v[hw]\b/.test(text)).map(([name]) => name), ['tokens.css']);
+  assert.match(styles.find(([name]) => name === 'tokens.css')[1],
+    /:root \{ --dvh: 1vh; \}\s+@supports \(height: 1dvh\) \{ :root \{ --dvh: 1dvh; \} \}/);
+});
+
 test('Адрес с наша схема не се чете с new URL: преди Chrome 130 и във Firefox до 2024 г. името на сайта остава в пътя', () => {
   const found = scripts.filter(([, text]) => /addProtocol\(/.test(text) && /new URL\(url\)/.test(text)).map(([name]) => name);
   assert.deepEqual(found, []);

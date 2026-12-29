@@ -55,7 +55,7 @@ body { font-size: 17px; line-height: 1.6; }
 .iconbtn:hover { border-color: var(--color-accent); background: color-mix(in oklab, var(--color-accent) 10%, transparent); }
 
 /* Stage: the map */
-.stage { position: relative; height: 100vh; height: 100dvh; background: var(--color-paper-2); isolation: isolate; }
+.stage { position: relative; height: calc(100 * var(--dvh)); background: var(--color-paper-2); isolation: isolate; }
 .map { position: absolute; inset: 0; }
 /* Картата се показва, щом подложката и релефът под изгледа са заредени (main.js, showLoadedMap). */
 .map .maplibregl-canvas { transition: opacity var(--dur-long) var(--ease-out); }
@@ -156,7 +156,7 @@ body { font-size: 17px; line-height: 1.6; }
 /* Търсачка */
 .finder { position: relative; display: grid; gap: var(--space-xs); }
 .finder__icon { position: absolute; left: 12px; top: 13px; color: var(--color-muted); pointer-events: none; }
-.finder input { width: 100%; min-height: 44px; padding: var(--space-xs) var(--space-sm) var(--space-xs) 38px; background: var(--color-paper-2); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--panel-radius); font: inherit; font-size: var(--text-sm); transition: border-color var(--dur-short) var(--ease-out); }
+.finder input { width: 100%; appearance: none; min-height: 44px; padding: var(--space-xs) var(--space-sm) var(--space-xs) 38px; background: var(--color-paper-2); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--panel-radius); font: inherit; font-size: var(--text-sm); transition: border-color var(--dur-short) var(--ease-out); }
 .finder input:hover { border-color: var(--color-muted); }
 .finder input::placeholder { color: var(--color-muted); }
 .finder input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
@@ -229,7 +229,7 @@ body { font-size: 17px; line-height: 1.6; }
 .park-popup .maplibregl-popup-close-button, .transit-popup .maplibregl-popup-close-button {
   display: grid; place-items: center; width: 34px; height: 34px; color: var(--color-ink); font-size: 22px;
 }
-.park-card { width: min(287px, calc(100vw - 62px)); max-height: 58dvh; overflow-y: auto; overscroll-behavior: contain; }
+.park-card { width: min(287px, calc(100vw - 62px)); max-height: calc(58 * var(--dvh)); overflow-y: auto; overscroll-behavior: contain; }
 .park-card h3, .transit-popup__body h3 { margin: 0 20px 8px 0; }
 .park-card > h3 { font-size: var(--text-lg); line-height: 1.1; }
 .park-gallery { margin-bottom: 8px; }
