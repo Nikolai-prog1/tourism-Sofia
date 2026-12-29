@@ -16,6 +16,17 @@ function flatten(value) {
   const excess = t > 30 ? t : Math.log1p(Math.exp(t));
   return Math.round((FLAT.level + FLAT.knee * excess) * 256) + TERRARIUM_ZERO;
 }
+/** Равна земя на котата на центъра: стои в града, когато няма данни за релефа (terrain-tiles.js). */
+export function flatTile(size = DEM_TILE_SIZE) {
+  const value = FLAT.level * 256 + TERRARIUM_ZERO, pixels = new Uint8ClampedArray(size * size * 4);
+  for (let i = 0; i < pixels.length; i += 4) {
+    pixels[i] = value >> 16;
+    pixels[i + 1] = value >> 8 & 255;
+    pixels[i + 2] = value & 255;
+    pixels[i + 3] = 255;
+  }
+  return pixels;
+}
 export const mercX = (lon) => (lon + 180) / 360;
 export const mercY = (lat) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
 const CITY_WORLD = Object.fromEntries(Object.entries(CITY).map(([name, box]) => [name, {

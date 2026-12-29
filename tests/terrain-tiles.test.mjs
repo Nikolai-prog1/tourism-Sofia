@@ -1,0 +1,48 @@
+// Плочките на релефа, когато Mapterhorn не отговаря (web/js/terrain-tiles.js): градът пак има земя.
+import { beforeEach, mock, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createTerrainTiles } from '../web/js/terrain-tiles.js';
+
+const CITY = [12, 2313, 1510], VITOSHA = [12, 2312, 1513];
+globalThis.ImageData = class { constructor(data) { this.data = data; } };
+globalThis.createImageBitmap = async (source) => ({ source, close() {} });
+const canvas = () => ({
+  getContext() { return { putImageData: (image) => { this.image = image; }, clearRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(512 * 512 * 4).fill(130) }) }; },
+  transferToImageBitmap() { return this.image; },
+});
+const height = ({ data }, i = 0) => data[i] * 256 + data[i + 1] + data[i + 2] / 256 - 32768;
+let asked;
+beforeEach(() => { asked = 0; });
+
+test('Без Mapterhorn земята е равна на котата на центъра и не се пита за всяка плочка', async () => {
+  globalThis.fetch = async () => { asked++; throw new TypeError('Failed to fetch'); };
+  const tiles = createTerrainTiles(canvas, { transfer: true });
+  const city = await tiles.tile(...CITY);
+  assert.equal(city.data.length, 512 * 512 * 4);
+  assert.ok(Math.abs(height(city) - 550) < 1 && Math.abs(height(city, 4 * 100000) - 550) < 1);
+  const before = asked;
+  assert.ok(Math.abs(height(await tiles.tile(...VITOSHA)) - 550) < 1);
+  assert.equal(asked, before, 'след първия отказ не се чака пак');
+});
+
+test('Увиснала заявка се отказва след осем секунди', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  globalThis.fetch = (url, { signal }) => new Promise((resolve, reject) => { asked++; signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))); });
+  const waiting = createTerrainTiles(canvas, { transfer: true }).tile(...VITOSHA);
+  await Promise.resolve();
+  mock.timers.tick(8000);
+  assert.ok(Math.abs(height(await waiting) - 550) < 1);
+  mock.timers.reset();
+});
+
+test('Ако само една плочка липсва, извън града остава грешка, а в града земята е равна', async () => {
+  globalThis.fetch = async (url) => {
+    asked++;
+    return url.includes('/2312/1513') || url.includes('/2313/1510') ? { ok: false, status: 503 } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+  };
+  const tiles = createTerrainTiles(canvas, { transfer: true });
+  await tiles.tile(12, 2300, 1500);
+  await assert.rejects(tiles.tile(...VITOSHA), /503/);
+  const city = await tiles.tile(...CITY);
+  assert.ok(city.data.length === 512 * 512 * 4);
+});

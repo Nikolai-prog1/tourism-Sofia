@@ -1,4 +1,4 @@
-import { DEM_TILE_SIZE, intersectsCity, mercX, mercY, sampleTerrarium, smoothUrbanTile } from './terrain-smooth.js';
+import { DEM_TILE_SIZE, flatTile, intersectsCity, mercX, mercY, sampleTerrarium, smoothUrbanTile } from './terrain-smooth.js';
 
 export const DEM_MAX_ZOOM = 12;
 export const EXAGGERATION = 1.25;
@@ -6,6 +6,8 @@ export const EXAGGERATION = 1.25;
 const bitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
 const size = DEM_TILE_SIZE;
 const correctedAt = (z, x, y) => z >= 7 && intersectsCity(z, x, y);
+const ANSWER_MS = 8000; // толкова се чака плочка от Mapterhorn
+const PAUSE_MS = 60000; // толкова не се пита пак, ако не е отговорил нито веднъж
 
 // Запазваме незавършените заявки отделно, за да не ги измести пълен кеш.
 function cacheTiles(load, limit = 24) {
@@ -33,14 +35,33 @@ function cacheTiles(load, limit = 24) {
 export function createTerrainTiles(createCanvas, { transfer = false, light = false } = {}) {
   // Разчетена плочка е 1 MB; в лекия режим остават по-малко, а свалените байтове стигат да се разчете пак.
   const [decodedLimit, correctedLimit] = light ? [12, 6] : [24, 24];
-  let decodeContext;
+  let decodeContext, reached = false, silentUntil = 0;
   const rawTile = cacheTiles(async (z, x, y) => {
-    const response = await fetch(`https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`);
-    if (!response.ok) throw new Error(`Mapterhorn: HTTP ${response.status}`);
-    return response.arrayBuffer();
+    if (performance.now() < silentUntil) throw new Error('Mapterhorn не отговаря');
+    const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), ANSWER_MS);
+    try {
+      const response = await fetch(`https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`, { signal: controller.signal });
+      if (!response.ok) throw new Error(`Mapterhorn: HTTP ${response.status}`);
+      const bytes = await response.arrayBuffer();
+      reached = true;
+      return bytes;
+    } catch (error) {
+      if (!reached) silentUntil = performance.now() + PAUSE_MS;
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
   });
+  // Сградите чакат земята под себе си. Без данни градът стои на равна земя, каквато е и иначе в чертите му; извън
+  // него земята е равна само ако Mapterhorn изобщо не отговаря, иначе MapLibre взема по-едрата съседна плочка.
   const pixelTile = cacheTiles(async (z, x, y) => {
-    const bytes = await rawTile(z, x, y);
+    let bytes;
+    try {
+      bytes = await rawTile(z, x, y);
+    } catch (error) {
+      if (reached && !correctedAt(z, x, y)) throw error;
+      return flatTile(size);
+    }
     const bitmap = await createImageBitmap(new Blob([bytes]), bitmapOptions);
     try {
       decodeContext ??= createCanvas(size).getContext('2d', { willReadFrequently: true });
@@ -68,7 +89,10 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
         console.warn('Градският релеф остава без корекция:', error);
       }
     }
-    if (!pixels && !transfer) return (await rawTile(z, x, y)).slice(0);
+    if (!pixels && !transfer) {
+      const bytes = await rawTile(z, x, y).catch(() => null);
+      if (bytes) return bytes.slice(0);
+    }
     pixels ??= await pixelTile(z, x, y);
     const canvas = createCanvas(size);
     canvas.getContext('2d').putImageData(new ImageData(pixels, size, size), 0, 0);
