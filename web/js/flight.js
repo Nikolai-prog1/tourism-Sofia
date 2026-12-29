@@ -44,6 +44,15 @@ export function createFlight(map, terrain, { reduced, shown }) {
     if (map._elevationFreeze && !map.isEasing() && map.getCenterClampedToGround()) map._finalizeElevation?.();
   });
 
+  // Загубената графика спира полета по средата и центърът пада на морското равнище: камерата остава под земята, а
+  // картата е празна до първото докосване. Затова след връщането сме направо там, накъдето е летяла.
+  let last, cut;
+  map.on('webglcontextlost', () => { cut = detachAnimation && last; });
+  map.on('webglcontextrestored', () => {
+    if (cut) to(cut.target, { ...cut.options, initial: true });
+    cut = null;
+  });
+
   function mapGround(center) {
     const height = map.queryTerrainElevation(center);
     // MapLibre дава 0 и когато още няма плочка. В обхвата на картата няма морско равнище.
@@ -141,6 +150,7 @@ export function createFlight(map, terrain, { reduced, shown }) {
 
   function to(target, options = {}) {
     stop();
+    last = { target, options };
     const id = request;
     if (visible || options.initial) start(id, target, options);
     else shown.then(() => { if (id === request) start(id, target, options); });

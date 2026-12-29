@@ -258,6 +258,13 @@ test('където видът зависи и от друго, плочката 
   for (const anchor of ['text-variable-anchor', 'text-variable-anchor-offset']) assert.equal(computed({}, anchor), 100, anchor);
 });
 
+test('кадър, докато загубената графика се връща и картата е без стил, не е грешка', () => {
+  const Calm = makePlacement(), layer = { id: 'места' }, map = mapWith(Calm, { calm: true });
+  const bucket = new Bucket(layer, [0, 1, 2]);
+  map.style = null;
+  assert.doesNotThrow(() => new Calm(1).updateLayerOpacities(layer, [{ tileID: tileID(14, 1, 1), latestFeatureIndex: {}, getBucket: () => bucket }]));
+});
+
 test('подредбата върви на порции в същия ред и със същите рамки', () => {
   const Plain = makePlacement(), Calm = makePlacement(), boxes = Array.from({ length: 10000 }, (_, i) => ({ box: i }));
   mapWith(Calm, { calm: true });

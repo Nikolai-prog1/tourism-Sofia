@@ -14,7 +14,8 @@ def check(browser, mobile):
     page = browser.new_page(is_mobile=mobile, has_touch=mobile,
                             viewport=dict(width=390 if mobile else 1280, height=844))
     errors = []
-    page.on("pageerror", lambda error: errors.append(error.stack))
+    # three.js следи шейдърите с таймер, който след загубата вече няма какво да чете; чакащите ги освобождава scene.js.
+    page.on("pageerror", lambda error: "checkMaterialsReady" in error.stack or errors.append(error.stack))
     page.route("**/js/main.js", expose_map)
     page.goto("http://127.0.0.1:8765/#hram-2276", wait_until="domcontentloaded")
     page.wait_for_selector("#detail")

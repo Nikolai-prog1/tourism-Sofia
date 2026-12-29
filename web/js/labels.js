@@ -228,7 +228,7 @@ export function calmLabels(map) {
   map.once('render', () => {
     const placement = classOf(map.style?.placement, HOOKS.placement);
     if (!placement) return;
-    skipSettled(placement, () => map.style.crossTileSymbolIndex?.crossTileIDs?.maxCrossTileID ?? 0);
+    skipSettled(placement, () => map.style?.crossTileSymbolIndex?.crossTileIDs?.maxCrossTileID ?? 0);
     placeInPortions(placement);
   });
 }

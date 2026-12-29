@@ -130,6 +130,23 @@ test('полет, който и без това остава над градск
   }
 });
 
+test('прекъснат от загубена графика полет свършва на мястото си, на земята', () => {
+  const map = flyingMap(), target = toward(5);
+  const flight = createFlight(map, { groundAt: () => new Promise(() => {}) }, { reduced: () => false });
+  const lose = () => {
+    map.fire('webglcontextlost');
+    map.fire('moveend'); // MapLibre спира движението, докато връща картата
+    map.fire('webglcontextrestored');
+  };
+  flight.to(target);
+  assert.equal(map.clamped, false);
+  lose();
+  assert.deepEqual(map.jumps, [target.center]);
+  assert.equal(map.clamped, true, 'иначе камерата остава под земята');
+  lose();
+  assert.equal(map.jumps.length, 1, 'без полет няма какво да се довършва');
+});
+
 test('спрян полет не тръгва, когато картата се покаже', async () => {
   const map = fakeMap();
   let show;
