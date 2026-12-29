@@ -33,6 +33,7 @@ const maplibregl = window.maplibregl;
 if (location.hash.startsWith('#hram-')) history.scrollRestoration = 'manual';
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (s) => document.querySelector(s);
+const said = new WeakMap(); // последното съобщение на елемента: преводачът в браузъра сменя показаното
 
 const HOME = { center: [23.32965, 42.69542], zoom: 16.8, pitch: 51, bearing: 101 };
 const visit = lastVisit(REGION);
@@ -395,6 +396,7 @@ const aim = (request, ...view) => { if (request !== resumed) flight.to(...view);
 const layerRequests = new Map();
 function message(el, text = '', error = false) {
   el.textContent = text;
+  said.set(el, text);
   el.hidden = !text;
   el.classList.toggle('is-error', error);
 }
@@ -419,7 +421,7 @@ async function loadToggle(input, load, status = $('#map-status')) {
   } finally {
     if (layerRequests.get(input) === request) {
       layerRequests.delete(input);
-      if (![...layerRequests.values()].some(r => r.status === status) && status.textContent === tr('Зарежда се…'))
+      if (![...layerRequests.values()].some(r => r.status === status) && said.get(status) === tr('Зарежда се…'))
         message(status);
     }
   }

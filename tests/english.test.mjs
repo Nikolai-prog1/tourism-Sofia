@@ -28,6 +28,12 @@ test('Всеки текст в tr(…) има превод', () => {
   assert.deepEqual(missing, []);
 });
 
+test('Кодът не сравнява показания текст: преводачът в браузъра го сменя', () => {
+  const found = readdirSync(new URL('js/', web), { recursive: true }).filter((name) => name.endsWith('.js'))
+    .filter((name) => /\b(?:textContent|innerText)\s*[!=]==|[!=]==\s*[\w$.]*\.(?:textContent|innerText)\b/.test(read(`js/${name.replaceAll('\\', '/')}`)));
+  assert.deepEqual(found, []);
+});
+
 test('Показваните данни са преведени', () => {
   // Тези полета не се показват.
   const hidden = new Set(['file', 'building', 'about', 'source', 'fit']);

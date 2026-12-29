@@ -394,13 +394,14 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
     const message = el('span', tr('Свързване с ЦГМ…'));
     const connection = el('span', '');
     connection.setAttribute('role', 'status');
+    let said;
     status.replaceChildren(connection, message, ' · ', external(tr('ЦГМ'), 'https://urbandata.sofia.bg/dataset/gtfs-vehicle-positions'));
     stopPositions = pollRealtime('vehicle-positions', (result, error) => {
       const shown = drawVehicles(result);
       const text = result && shown ? `${tr('{n} превозни средства', { n: shown })} · ${timeLabel.format(result.time * 1000)}`
         : error ? tr('Временна грешка при връзка с ЦГМ.') : tr('Изчакват се актуални позиции от ЦГМ.');
       const state = result && shown ? tr('Свързано с ЦГМ.') : text;
-      if (connection.textContent !== state) connection.textContent = state;
+      if (said !== state) connection.textContent = said = state;
       message.textContent = result && shown ? ' ' + text : '';
     });
     updateArrivals();
