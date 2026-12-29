@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 import { phone } from './phone.js';
 import { groundShade } from './sun.js';
 import { pointAt, toGeo } from './vehicle-motion.js';

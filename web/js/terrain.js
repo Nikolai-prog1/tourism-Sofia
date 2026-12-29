@@ -88,7 +88,7 @@ function createTerrainRequests() {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = size;
       return canvas;
-    });
+    }, { phone });
     const result = await fallback[method](...args);
     if (!signal?.aborted) return result;
     result?.close?.();

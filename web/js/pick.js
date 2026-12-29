@@ -10,7 +10,7 @@
 // Моделите имат милиони триъгълници, а обикновените сгради са хиляди. Затова лъчът първо се сравнява с
 // габаритите (crossed): на блоковете от триъгълници, които model-pack.js е записал, и на сградите.
 // Тестовете са в tests/pick.test.mjs.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 import { ringsAround } from './frame.js';
 import { BLOCK } from './model-pack.js';
 

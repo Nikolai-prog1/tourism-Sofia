@@ -11,7 +11,7 @@
 //
 // Нито един varying не е flat, макар повечето да са еднакви за цялото лице: в Chrome на Windows flat минава
 // през емулиран геометричен шейдър и сградите струват три пъти повече. Целите числа се закръглят.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three/three.module.js';
 import { BANDS, KIND, SHOP, STEP, YARD } from './pen.js';
 
 export const STATE_WIDTH = 64;

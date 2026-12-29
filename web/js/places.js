@@ -1,5 +1,5 @@
 // Приблизителни 3D модели на туристическите обекти. Размерите са в метри.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 import { insideRing } from './geom.js';
 import { ringsAround } from './frame.js';
 import { isUnderground, placeOf } from './layers.js';

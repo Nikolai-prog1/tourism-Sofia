@@ -19,7 +19,7 @@
 //   model.settled()   // вика се, щом пълната геометрия вече може да се махне
 //
 // На компютър не се ползва (scene.js, phone.js). Тестове: tests/lod.test.mjs.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 import { inPieces, makeVariant } from './lod-index.js';
 
 /** Страна на кубчето в метри по варианти; нулата е пълният модел. */

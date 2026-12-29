@@ -14,7 +14,7 @@
 // Обемите са за записи, които нямат видим модел: [{ key, ref, footprint: { at, rings, height } }].
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат и кои сгради от подложката да се скрият под моделите.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 import { createCity } from './city/layer.js';
 import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js';
 import { createHighlight } from './highlight.js';

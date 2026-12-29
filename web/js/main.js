@@ -1235,8 +1235,8 @@ document.querySelectorAll('canvas[data-icon]').forEach((canvas) => {
   const icon = canvas.dataset.icon;
   paintIcon(canvas, icon, C.faith[icon] ?? C.templeSel);
 });
-document.querySelectorAll('#temples-sub .lrow:has([data-faith])').forEach((row) => {
-  const faith = row.querySelector('[data-faith]').dataset.faith;
+document.querySelectorAll('#temples-sub [data-faith]').forEach((input) => {
+  const { faith } = input.dataset, row = input.closest('.lrow');
   lists.attach(row, start.counts[faith], (index) => finder.temples(index, faith));
 });
 lists.attach($('#scan-row'), start.counts.scans, finder.scans);

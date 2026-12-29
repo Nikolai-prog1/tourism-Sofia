@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 import { once, readJSON } from './data.js';
 
 export const FACADES_ZOOM = 17;

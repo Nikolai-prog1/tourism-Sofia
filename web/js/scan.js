@@ -1,6 +1,6 @@
 // Фотограметрични модели (GLB с POSITION + COLOR_0 + индекси), поставени по data/scans.json.
 // Минимален четец на GLB, без GLTFLoader: файловете се генерират от scripts/decimate_scan.py.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 
 const srgbToLinear = (c) => (c < 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4));
 // При 8-битов цвят има само 256 различни стойности на канал.

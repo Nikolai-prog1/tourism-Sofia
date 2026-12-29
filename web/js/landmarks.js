@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 import { insideRing } from './geom.js';
 import { ringsAround } from './frame.js';
 import { placeOf } from './layers.js';

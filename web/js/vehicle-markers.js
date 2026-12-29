@@ -13,6 +13,21 @@ export function lineLabel(mode, name) {
 
 // Движението на знаците и моделите използва един кадър. Така MapLibre
 // не обработва отново GeoJSON с целия автопарк при всяко преместване.
+/** Табелка със заоблени ъгли. roundRect липсва в Safari до 16 и във Firefox до 112. */
+export function plate(ctx, x, y, width, height, radius) {
+  if (ctx.roundRect) {
+    ctx.roundRect(x, y, width, height, radius);
+    return;
+  }
+  const right = x + width, bottom = y + height;
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(right, y, right, bottom, radius);
+  ctx.arcTo(right, bottom, x, bottom, radius);
+  ctx.arcTo(x, bottom, x, y, radius);
+  ctx.arcTo(x, y, right, y, radius);
+  ctx.closePath();
+}
+
 export function vehicleMarkers(map) {
   const canvas = document.createElement('canvas');
   canvas.className = 'transit-vehicles';
@@ -93,7 +108,7 @@ export function vehicleMarkers(map) {
     for (const { x, y, r, half, color, text, mode, f } of labels) {
       ctx.globalAlpha = f.pose?.opacity ?? 1;
       ctx.beginPath();
-      ctx.roundRect(x - half, y - r, 2 * half, 2 * r, mode === 'bus' ? r : mode === 'tram' ? 2 : 6);
+      plate(ctx, x - half, y - r, 2 * half, 2 * r, mode === 'bus' ? r : mode === 'tram' ? 2 : 6);
       ctx.fillStyle = color;
       ctx.fill();
       ctx.stroke();
