@@ -1,8 +1,8 @@
 // Евлоги и Христо Георгиеви (Кирил Шиваров, 1934): двамата братя в кресла с висок гръб, с палта, преметнати
 // през страничните облегалки. Всяка фигура е отделна отливка с начало пода на плинта.
 import * as THREE from '../../../vendor/three/three.module.js';
-import { SIDES, foot, grip, hand, head, leg, ridge, shoe, sitting, sleeve, suit, within } from './people.js?v=9d1bca7c';
-import { BRONZE, Cast, Clay, block, chain, ellipsoid, pose, relief, smooth } from './sculpt.js?v=9d1bca7c';
+import { SIDES, foot, grip, hand, head, leg, ridge, shoe, sitting, sleeve, suit, within } from './people.js?v=5b881977';
+import { BRONZE, Cast, Clay, block, chain, ellipsoid, pose, relief, smooth } from './sculpt.js?v=5b881977';
 
 const SCALE = 1.47;
 const LOOK = { ...BRONZE, deep: '#101215', base: '#34383d', high: '#6b7076', patina: '#5f6e6c', amount: 0.14, roughness: 0.46, metalness: 0.34 };

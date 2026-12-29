@@ -1,8 +1,8 @@
-import * as THREE from 'three';
-import { phone } from './phone.js?v=9d1bca7c';
-import { groundShade } from './sun.js?v=9d1bca7c';
-import { pointAt, toGeo } from './vehicle-motion.js?v=9d1bca7c';
-import { destinationBoards, vehicleGeometry } from './vehicle-models.js?v=9d1bca7c';
+import * as THREE from '../vendor/three/three.module.js';
+import { light } from './phone.js?v=5b881977';
+import { groundShade } from './sun.js?v=5b881977';
+import { pointAt, toGeo } from './vehicle-motion.js?v=5b881977';
+import { destinationBoards, vehicleGeometry } from './vehicle-models.js?v=5b881977';
 
 // Дължина и ширина на частите в метри и височината им, за сянката.
 const BODY = { front: [7.83, 2.4], middle: [8.15, 2.4], rear: [7.83, 2.4], joint: [1.04, 2.12] }, BUS = [12, 2.55], ROOF = 3.15;
@@ -87,7 +87,7 @@ export function createVehicles(map, scene, project, terrain) {
     mesh.name = 'gtfs-' + kind;
     mesh.count = 0;
     mesh.frustumCulled = false;
-    mesh.receiveShadow = !phone && kind !== 'boards';
+    mesh.receiveShadow = !light && kind !== 'boards';
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     meshes.set(kind, mesh);
     scene.add(mesh);
@@ -189,7 +189,7 @@ export function createVehicles(map, scene, project, terrain) {
   };
   map.on?.('moveend', () => { drawn = null; }); // камерата може да е прескочила на друго място
   /** getFrame() дава колите за кадъра, а lines са имената на всички линии за табелите. */
-  return (getFrame, lines) => {
+  function show(getFrame, lines) {
     source = getFrame;
     if (source && !boards) {
       boards = destinationBoards(lines);
@@ -199,5 +199,8 @@ export function createVehicles(map, scene, project, terrain) {
       draw([]);
       map.triggerRepaint?.();
     }
-  };
+  }
+  /** Има ли в последния кадър модел на екрана или близо до него. */
+  show.shown = () => [...meshes.values()].some((mesh) => mesh.count > 0);
+  return show;
 }

@@ -15,7 +15,7 @@
 //
 // Кукичките са по имената на методите във вградената библиотека; ако нова версия ги няма, картата работи без тях,
 // а tests/ground-textures.test.mjs казва да се проверят.
-import { classOf, replace } from './map-memory.js?v=9d1bca7c';
+import { classOf, replace } from './map-memory.js?v=5b881977';
 
 export const HOOKS = { textures: ['prepareForRender'], tileManager: ['freeRtt', 'getRenderableTiles'] };
 export const BUDGET = 3;

@@ -7,11 +7,11 @@
 // При грешка отговорът е { id, error } и страницата строи модела сама.
 
 // phone.js пита за вида на екрана, а надписите се рисуват върху платно. Нишката няма нито едното, нито другото.
-globalThis.matchMedia ??= () => ({ matches: self.name === 'phone' });
+globalThis.matchMedia ??= () => ({ matches: self.name === 'light' });
 globalThis.document ??= { createElement: () => new OffscreenCanvas(1, 1) };
 
 const LOADING = 6; // файла на сгради наведнъж: близките да не чакат кода на всички останали
-const tools = Promise.all([import('./model-recipes.js?v=9d1bca7c'), import('./model-pack.js?v=9d1bca7c')]);
+const tools = Promise.all([import('./model-recipes.js?v=5b881977'), import('./model-pack.js?v=5b881977')]);
 const items = new Map(); // id → { id, job, order, merge, recipe }
 const waiting = []; // чакат файла си
 const ready = []; // заредени и с отлети скулптури, чакат строеж

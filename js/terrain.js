@@ -1,7 +1,7 @@
 // Релеф от Mapterhorn и височина за собствените three.js модели.
-import { phone } from './phone.js?v=9d1bca7c';
-import { DEM_TILE_SIZE } from './terrain-smooth.js?v=9d1bca7c';
-import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js?v=9d1bca7c';
+import { light } from './phone.js?v=5b881977';
+import { hidesPixels } from './pixels.js?v=5b881977';
+import { createTerrainTiles, DEM_MAX_ZOOM, DEM_TILE_SIZE, EXAGGERATION } from './terrain-tiles.js?v=5b881977';
 
 const SOURCE = 'mapterhorn-dem';
 const DEM_PROTOCOL = 'sofia-ground';
@@ -24,12 +24,21 @@ const FRAME_BUDGET_MS = 2;
 
 const aborted = () => new DOMException('Отказана плочка', 'AbortError');
 
+function pageCanvas(size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  return canvas;
+}
+// Ако браузърът крие пикселите, вместо височини идват случайни числа: тогава картата остава без релеф.
+let hidden;
+const flat = () => (hidden ??= hidesPixels(pageCanvas));
+
 function createTerrainRequests() {
   let worker, fallback, nextId = 0;
   const pending = new Map();
   if (typeof Worker === 'function' && typeof globalThis.OffscreenCanvas?.prototype.transferToImageBitmap === 'function') {
     try {
-      worker = new Worker(new URL('./terrain-worker.js?v=9d1bca7c', import.meta.url), { type: 'module', name: phone ? 'phone' : '' });
+      worker = new Worker(new URL('./terrain-worker.js?v=5b881977', import.meta.url), { type: 'module', name: light ? 'light' : '' });
     } catch (error) {
       console.warn('Релефът се обработва в основната нишка:', error);
     }
@@ -84,11 +93,7 @@ function createTerrainRequests() {
         if (worker || signal?.aborted) throw error;
       }
     }
-    fallback ??= createTerrainTiles((size) => {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = size;
-      return canvas;
-    });
+    fallback ??= createTerrainTiles(pageCanvas, { light });
     const result = await fallback[method](...args);
     if (!signal?.aborted) return result;
     result?.close?.();
@@ -295,6 +300,7 @@ export function createTerrain(map, origin, scale) {
 
   return {
     addToMap() {
+      if (flat()) return;
       const source = {
         type: 'raster-dem',
         tiles: [`${DEM_PROTOCOL}://{z}/{x}/{y}`],
@@ -329,7 +335,7 @@ export function createTerrain(map, origin, scale) {
         'atmosphere-blend': 0,
       });
     },
-    groundAt: (center) => terrainRequest('groundAt', [center]),
+    groundAt: async (center) => (flat() ? 0 : terrainRequest('groundAt', [center])),
     /** Височината на релефа в метри на сцената в точка (x, y) или null, докато плочката не е заредена. */
     heightAt,
     /** Същата височина от плочките, заредени в този момент; arrivals расте с всяка нова. */

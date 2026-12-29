@@ -103,6 +103,8 @@ export default {
   'сътрудниците на OpenStreetMap': 'OpenStreetMap contributors',
   'Релеф:': 'Terrain:',
   'Mapterhorn и източници на данните': 'Mapterhorn and its data sources',
+  '. Градът е с изгладен релеф:': '. The terrain of the city is smoothed:',
+  '. Организациите, които отговарят за „Коперник“, не носят отговорност за използването на данните.': '. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.',
   'Музеи, галерии, театри, концертни зали, забележителни сгради, паметници, археология, манастири и туристически центрове: базата данни на проекта по материали на': 'Museums, galleries, theatres, concert halls, landmark buildings, monuments, archaeology, monasteries and tourist centres: the project database, based on material from',
   'Паркове, градини и входовете им: базата данни на проекта, по данни на Столична община': 'Parks, gardens and their entrances: the project database, based on data from Sofia Municipality',
   'ЦГМ предоставя': 'The Sofia Urban Mobility Centre provides',

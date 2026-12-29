@@ -1,6 +1,6 @@
 // Светлините и отраженията на 3D сцената. Отделно от temple.js, за да не зарежда страницата моделите на
 // храмовете: те се строят в друга нишка (model-builder.js).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 
 /** Светлините се добавят веднага, а отраженията за златото се зареждат асинхронно. */
 export async function addLights(scene, renderer, onSun) {
@@ -21,7 +21,7 @@ export async function addLights(scene, renderer, onSun) {
 // Отраженията са в GPU текстура, която се губи заедно с WebGL контекста.
 export async function refreshEnvironment(scene, renderer) {
   try {
-    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+    const { RoomEnvironment } = await import('../vendor/three/addons/environments/RoomEnvironment.js');
     const pm = new THREE.PMREMGenerator(renderer);
     const room = new RoomEnvironment();
     try {

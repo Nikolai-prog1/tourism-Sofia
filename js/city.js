@@ -4,9 +4,10 @@
 //
 //   addCityLayer(map, atlas)            // веднъж; после showCityLayer(map, 'grey' | 'look' | null)
 //   cityMinzoom(map)                    // от кой мащаб се виждат сградите, в който и да е вид; undefined, ако са скрити
-import { insideRing } from './geom.js?v=9d1bca7c';
-import { tr } from './i18n.js?v=9d1bca7c';
-import { cityShade } from './city-shade.js?v=9d1bca7c';
+import { insideRing } from './geom.js?v=5b881977';
+import { tr } from './i18n.js?v=5b881977';
+import { cityShade } from './city-shade.js?v=5b881977';
+import { fetchAgain } from './retry.js?v=5b881977';
 
 const CHOICE = 'sofia-city-look';
 const LOOK = 'city-look';
@@ -37,7 +38,7 @@ export function modeledPartPoints(map, ids) {
 
 export async function loadCity() {
   try {
-    const response = await fetch('data/city/manifest.json', { cache: 'no-cache' });
+    const response = await fetchAgain('data/city/manifest.json', { cache: 'no-cache' });
     if (response.ok) return await response.json();
   } catch (error) {
     console.warn('Кадастрален слой:', error);
@@ -58,7 +59,8 @@ export function addCityLayer(map, atlas) {
   const limit = 1024 * 1024;
   let bytes = 0;
   window.maplibregl.addProtocol('kais-tile', async ({ url }, controller) => {
-    const key = new URL(url).pathname.slice(1);
+    // Без new URL: Firefox и Chrome отпреди 2024 г. не разчитат адрес с непозната схема и сградите изчезват.
+    const key = url.replace('kais-tile://buildings/', '');
     if (!tiles.has(key)) return { data: new ArrayBuffer(0) };
     const cached = recent.get(key);
     if (cached) {

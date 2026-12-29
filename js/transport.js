@@ -1,9 +1,9 @@
-import { lang, latin, locale, tr } from './i18n.js?v=9d1bca7c';
-import { once, readJSON } from './data.js?v=9d1bca7c';
-import { metres } from './geom.js?v=9d1bca7c';
-import { decodeRealtime } from './gtfs-rt.js?v=9d1bca7c';
-import { routeTracks, receive, displayed, toGeo, serverClock, decodeLine, DELAY } from './vehicle-motion.js?v=9d1bca7c';
-import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js?v=9d1bca7c';
+import { lang, latin, locale, tr } from './i18n.js?v=5b881977';
+import { once, readJSON } from './data.js?v=5b881977';
+import { metres } from './geom.js?v=5b881977';
+import { decodeRealtime } from './gtfs-rt.js?v=5b881977';
+import { routeTracks, receive, displayed, toGeo, serverClock, decodeLine, DELAY } from './vehicle-motion.js?v=5b881977';
+import { lineLabel, modes, vehicleMarkers } from './vehicle-markers.js?v=5b881977';
 
 const DATA = 'data/transport/';
 const keys = Object.keys(modes);
@@ -156,7 +156,7 @@ export function pollRealtime(channel, receive, interval = channel === 'vehicle-p
 export function createTransport(map, { Popup, status, label, halo, vehicles, flying }) {
   const active = new Set();
   let data, live = false, popup, stopPopup, vehiclePopup, stopPositions, stopArrivals;
-  let fleet = new Map(), tracks, lines, markers, vehicleFrame = 0, liveRequest = 0;
+  let fleet = new Map(), tracks, lines, markers, vehicleTimer = 0, vehicleFrame = 0, liveRequest = 0;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const stopId = 'transit-stops', liveId = 'transit-vehicles';
   const insert = (layer) => map.addLayer(layer, 'temples-points');
@@ -257,10 +257,11 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
       host.append(list);
     });
   }
-  let clock, stamp, frame, moving, models;
+  let clock, stamp, frame, moving, models, drawnAt = 0;
+  const frameTime = () => document.timeline.currentTime ?? performance.now();
   /** Местата на колите. И докато картата се движи, не се смятат във всеки кадър: тогава бърза камерата, а не те. */
   function positions() {
-    const tick = document.timeline.currentTime ?? performance.now(), zoom = map.getZoom();
+    const tick = frameTime(), zoom = map.getZoom();
     // С една четвърт по-рано, защото таймерът в renderVehicles не съвпада с кадрите.
     if (stamp != null && tick - stamp < 0.75 * pace(zoom)) return frame;
     stamp = tick;
@@ -295,8 +296,25 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
     return frame;
   }
 
-  function renderVehicles() {
-    clearTimeout(vehicleFrame);
+  function stopWaiting() {
+    clearTimeout(vehicleTimer);
+    cancelAnimationFrame(vehicleFrame);
+  }
+  /**
+   * Моделите се местят с кадър на картата, и то само с този, в който positions() ги премести. Той идва чак със следващия
+   * кадър на екрана, затова се иска един по-рано. Празните кадри дотогава не струват нищо.
+   */
+  function frameWhenDue(gap, before) {
+    vehicleFrame = requestAnimationFrame(() => {
+      const tick = frameTime();
+      if (2 * tick - before - stamp >= gap) map.triggerRepaint();
+      else frameWhenDue(gap, tick);
+    });
+  }
+
+  function renderVehicles(mapFrame) {
+    stopWaiting();
+    if (mapFrame) drawnAt = performance.now();
     // При автоматичен полет до обект не проектираме надписите през релефа
     // на всеки кадър. Последният кадър ги връща и при прекъснат полет.
     if (flying() && !vehiclePopup) {
@@ -305,10 +323,11 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
     }
     markers.draw(positions(), vehiclePopup?.id);
     if (!moving) return;
-    vehicleFrame = setTimeout(() => {
-      if (models) map.triggerRepaint();
-      else renderVehicles();
-    }, pace(map.getZoom()));
+    // Знаците са върху отделно платно. Когато на екрана няма модел, на картата стигат два кадъра в секунда: запасът
+    // около екрана (vehicles.js) е за много повече.
+    const wait = pace(map.getZoom()), still = !models || (!vehicles.shown() && performance.now() - drawnAt < 500);
+    if (still) vehicleTimer = setTimeout(renderVehicles, wait);
+    else frameWhenDue(0.75 * wait, frameTime());
   }
 
   function drawVehicles(result) {
@@ -340,7 +359,7 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
     const hadModels = models;
     stamp = null;
     if (!live || document.hidden) {
-      clearTimeout(vehicleFrame);
+      stopWaiting();
       markers.draw([]);
       vehicles(null);
       clock = serverClock();
@@ -375,13 +394,14 @@ export function createTransport(map, { Popup, status, label, halo, vehicles, fly
     const message = el('span', tr('Свързване с ЦГМ…'));
     const connection = el('span', '');
     connection.setAttribute('role', 'status');
+    let said;
     status.replaceChildren(connection, message, ' · ', external(tr('ЦГМ'), 'https://urbandata.sofia.bg/dataset/gtfs-vehicle-positions'));
     stopPositions = pollRealtime('vehicle-positions', (result, error) => {
       const shown = drawVehicles(result);
       const text = result && shown ? `${tr('{n} превозни средства', { n: shown })} · ${timeLabel.format(result.time * 1000)}`
         : error ? tr('Временна грешка при връзка с ЦГМ.') : tr('Изчакват се актуални позиции от ЦГМ.');
       const state = result && shown ? tr('Свързано с ЦГМ.') : text;
-      if (connection.textContent !== state) connection.textContent = state;
+      if (said !== state) connection.textContent = said = state;
       message.textContent = result && shown ? ' ' + text : '';
     });
     updateArrivals();

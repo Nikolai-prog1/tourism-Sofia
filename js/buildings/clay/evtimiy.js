@@ -1,8 +1,8 @@
 // Патриарх Евтимий (Марко Марков): фигурата е 2,20 м, тялото с ръцете чертае кръст. Лявата ръка държи кръст
 // пред гърдите, дясната прихваща расото; главата е леко надясно (регистър на паметниците на София).
 import * as THREE from '../../../vendor/three/three.module.js';
-import { SIDES, daub, foot, grip, hand, head, mantle, ridge, robe, shoe, sleeve } from './people.js?v=9d1bca7c';
-import { BRONZE, Cast, Clay, ball, block, both, chain, ellipsoid, loft, placed, pose, relief, smooth } from './sculpt.js?v=9d1bca7c';
+import { SIDES, daub, foot, grip, hand, head, mantle, ridge, robe, shoe, sleeve } from './people.js?v=5b881977';
+import { BRONZE, Cast, Clay, ball, block, both, chain, ellipsoid, loft, placed, pose, relief, smooth } from './sculpt.js?v=5b881977';
 
 const SCALE = 2.2 / 1.8;
 const LOOK = { ...BRONZE, deep: '#0f1211', base: '#32383a', high: '#646b67', patina: '#54857c', amount: 0.34, roughness: 0.55 };

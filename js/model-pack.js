@@ -13,7 +13,9 @@
 // не минава лъчът на мишката през всички (pick.js). Модел, който не може да се пренесе, дава грешка Unpackable
 // и се строи на страницата. Тестове: tests/model-pack.test.mjs.
 import * as THREE from '../vendor/three/three.module.js';
-import { isUsual, painted, WORN } from './surface.js?v=9d1bca7c';
+import { saving } from './phone.js?v=5b881977';
+import { hidesPixels } from './pixels.js?v=5b881977';
+import { isUsual, painted, WORN } from './surface.js?v=5b881977';
 
 export const BLOCK = 256; // триъгълника
 export class Unpackable extends Error {}
@@ -69,18 +71,36 @@ function makeMaterial({ type, values, weathered, shader }, textures) {
 const TEXTURE = ['name', 'mapping', 'channel', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'format', 'internalFormat',
   'type', 'colorSpace', 'generateMipmaps', 'premultiplyAlpha', 'flipY', 'unpackAlignment', 'rotation'];
 
+let hidden; // браузърът крие пикселите: моделът се строи на страницата, където платното отива цяло на видеокартата
+
 /** Пикселите и настройките. Платното се чете в RGBA, а готовите данни остават в своя вид. */
 function describeTexture(texture) {
   const { image, offset, repeat, center } = texture;
   const canvas = image?.getContext?.('2d');
+  if (canvas && (hidden ??= hidesPixels((size) => new OffscreenCanvas(size, size)))) throw new Unpackable('скрити пиксели');
   const data = canvas ? new Uint8Array(canvas.getImageData(0, 0, image.width, image.height).data) : image?.data?.slice?.();
   if (!data || texture.mipmaps?.length) throw new Unpackable('текстура без пиксели');
   return { data, width: image.width, height: image.height, offset: offset.toArray(), repeat: repeat.toArray(), center: center.toArray(),
     settings: Object.fromEntries(TEXTURE.map((name) => [name, texture[name]])) };
 }
 
-function makeTexture({ data, width, height, offset, repeat, center, settings }) {
-  const texture = Object.assign(new THREE.DataTexture(data, width, height), settings);
+/** Същата картина наполовина: всеки пиксел е средното от четири. */
+export function halved({ data, width, height }) {
+  const channels = data.length / (width * height), out = new data.constructor(data.length / 4), row = width * channels;
+  for (let y = 0, to = 0; y < height; y += 2) {
+    for (let x = 0; x < width; x += 2) {
+      for (let k = 0, at = y * row + x * channels; k < channels; k++, at++, to++) {
+        out[to] = (data[at] + data[at + channels] + data[at + row] + data[at + row + channels]) / 4;
+      }
+    }
+  }
+  return { data: out, width: width / 2, height: height / 2 };
+}
+
+function makeTexture({ offset, repeat, center, settings, ...image }) {
+  // В пестеливия режим големите картини са наполовина: четири пъти по-малко памет и на страницата, и на видеокартата.
+  if (saving && image.width * image.height >= 256 ** 2 && !(image.width % 2 || image.height % 2)) image = halved(image);
+  const texture = Object.assign(new THREE.DataTexture(image.data, image.width, image.height), settings);
   texture.offset.fromArray(offset);
   texture.repeat.fromArray(repeat);
   texture.center.fromArray(center);

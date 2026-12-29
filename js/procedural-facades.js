@@ -1,6 +1,6 @@
-import * as THREE from 'three';
-import { once, readJSON } from './data.js?v=9d1bca7c';
-import { insideRing } from './geom.js?v=9d1bca7c';
+import * as THREE from '../vendor/three/three.module.js';
+import { once, readJSON } from './data.js?v=5b881977';
+import { insideRing } from './geom.js?v=5b881977';
 
 const PATH = 'data/city/procedural/';
 const TILE_ZOOM = 15;

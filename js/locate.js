@@ -2,7 +2,7 @@
 // Браузърът пита за разрешение чак при натискане; местоположението не се записва и не се изпраща.
 //
 //   addLocate(map, show)        // show(текст) съобщава грешка, show() я маха
-import { tr } from './i18n.js?v=9d1bca7c';
+import { tr } from './i18n.js?v=5b881977';
 
 /** Защо няма местоположение. code е от GeolocationPositionError. */
 export const locateError = (code) => (code === 1

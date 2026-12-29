@@ -1,7 +1,7 @@
 // Покриви на Народния театър. Отделни скатове над фоайето, залата,
 // сценичната кула и двете крила към служебния двор.
 import * as THREE from '../vendor/three/three.module.js';
-import { lathe, spread } from './buildings/kit.js?v=9d1bca7c';
+import { lathe, spread } from './buildings/kit.js?v=5b881977';
 
 const sides = [-1, 1];
 const rib = new THREE.BoxGeometry(1, 1, 1);

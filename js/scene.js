@@ -14,19 +14,19 @@
 // Обемите са за записи, които нямат видим модел: [{ key, ref, footprint: { at, rings, height } }].
 // sync получава състоянието на страницата (превключватели, избран обект, въведение) и само го прилага:
 // кои модели се виждат и кои сгради от подложката да се скрият под моделите.
-import * as THREE from 'three';
-import { createCity } from './city/layer.js?v=9d1bca7c';
-import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=9d1bca7c';
-import { createHighlight } from './highlight.js?v=9d1bca7c';
-import { addLights, refreshEnvironment } from './lights.js?v=9d1bca7c';
-import { createLod } from './lod.js?v=9d1bca7c';
-import { requestModel, takeModel } from './model-builder.js?v=9d1bca7c';
-import { templeJob } from './model-recipes.js?v=9d1bca7c';
-import { lightPool, phone } from './phone.js?v=9d1bca7c';
-import { nearest, obstacles, screenRay, shell } from './pick.js?v=9d1bca7c';
-import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=9d1bca7c';
-import { createSun } from './sun.js?v=9d1bca7c';
-import { visibleModels } from './visibility.js?v=9d1bca7c';
+import * as THREE from '../vendor/three/three.module.js';
+import { createCity } from './city/layer.js?v=5b881977';
+import { modeledPartPoints, omitModeledBuildings, plainBuildings } from './city.js?v=5b881977';
+import { createHighlight } from './highlight.js?v=5b881977';
+import { addLights, refreshEnvironment } from './lights.js?v=5b881977';
+import { createLod } from './lod.js?v=5b881977';
+import { requestModel, takeModel } from './model-builder.js?v=5b881977';
+import { templeJob } from './model-recipes.js?v=5b881977';
+import { light, lightPool, saving } from './phone.js?v=5b881977';
+import { nearest, obstacles, screenRay, shell } from './pick.js?v=5b881977';
+import { addTerrainFoundation, PLACES_ZOOM } from './places.js?v=5b881977';
+import { createSun } from './sun.js?v=5b881977';
+import { visibleModels } from './visibility.js?v=5b881977';
 
 /**
  * Моделът стои на място: частите му се пресмятат наново само ако релефът го е преместил или е дошла нова част
@@ -57,11 +57,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   let plain = null; // обикновените сгради в изгледа; събират се при първото посочване
   const highlighter = createHighlight(hoverColor);
   const city = createCity({
-    map, origin, terrain, phone,
+    map, origin, terrain, light, saving,
     compile: async (object) => { await layer.lightsReady; return compile(object); },
     still: Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
   });
-  const lod = phone ? createLod({ onReady: () => map.triggerRepaint(), prepare: compile }) : null;
+  const lod = light ? createLod({ onReady: () => map.triggerRepaint(), prepare: compile, saving }) : null;
   let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
   /** MapLibre custom layer със собствена three.js сцена, в метри спрямо началото на сцената. */
@@ -83,7 +83,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       this.renderer.autoClear = false;
       this.scene.add(...modelGroups, city.group);
       this.lightsReady = addLights(this.scene, this.renderer, (sun) => {
-        this.sun = createSun(this.scene, this.renderer, sun, { quality: phone ? 'low' : 'high' });
+        this.sun = createSun(this.scene, this.renderer, sun, { quality: light ? 'low' : 'high' });
       });
       this.sun.mark(this.scene);
       this.lightsReady.then(() => m.triggerRepaint());
@@ -155,7 +155,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       }
       restoring = false;
       if (meshSize && map.terrain) map.terrain.meshSize = meshSize;
-      if (phone) lightPool(map);
+      if (light) lightPool(map);
       cityFilter = '';
       updateFilter();
     });

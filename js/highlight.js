@@ -7,8 +7,8 @@
 // Моделът се рисува още веднъж, само в бяло, в отделна текстура (маската). После маската се слага
 // върху кадъра: вътре с лек цвят, а по ръба ѝ с плътна линия. Така контурът следва куполите и
 // покривите и се вижда цял и когато друга сграда закрива част от обекта.
-import * as THREE from 'three';
-import { solidsOf } from './pick.js?v=9d1bca7c';
+import * as THREE from '../vendor/three/three.module.js';
+import { solidsOf } from './pick.js?v=5b881977';
 
 const LINE = 2.25; // дебелина на контура в CSS пиксели
 const TINT = 0.24;

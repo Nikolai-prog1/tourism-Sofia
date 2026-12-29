@@ -10,9 +10,9 @@
 // Моделите имат милиони триъгълници, а обикновените сгради са хиляди. Затова лъчът първо се сравнява с
 // габаритите (crossed): на блоковете от триъгълници, които model-pack.js е записал, и на сградите.
 // Тестовете са в tests/pick.test.mjs.
-import * as THREE from 'three';
-import { ringsAround } from './frame.js?v=9d1bca7c';
-import { BLOCK } from './model-pack.js?v=9d1bca7c';
+import * as THREE from '../vendor/three/three.module.js';
+import { ringsAround } from './frame.js?v=5b881977';
+import { BLOCK } from './model-pack.js?v=5b881977';
 
 /** Лъч в координатите на сцената през точка от екрана (пиксели от горния ляв ъгъл). */
 export function screenRay(matrix, { x, y }, { width, height }) {

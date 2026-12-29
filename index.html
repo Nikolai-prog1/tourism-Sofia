@@ -17,17 +17,19 @@
   <link rel="alternate" hreflang="bg" href="https://nikolai-prog1.github.io/tourism-Sofia/">
   <link rel="alternate" hreflang="en" href="https://nikolai-prog1.github.io/tourism-Sofia/en.html">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- При бавна връзка бутонът към картата се вижда секунди преди скрипта на страницата. Натиснат дотогава, показва зареждането веднага, а intro.js отваря картата от адреса. Преди стиловете е, за да не ги чака. -->
+  <script>
+    addEventListener('click', (event) => {
+      if (event.defaultPrevented || !event.target.closest?.('.intro__open')) return;
+      location.hash = 'stage';
+      document.body.classList.remove('is-intro');
+    });
+  </script>
   <link href="vendor/fonts/fonts.css" rel="stylesheet">
   <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet">
-  <link href="css/app.css?v=9d1bca7c" rel="stylesheet">
-  <link href="css/home.css?v=9d1bca7c" rel="stylesheet">
-  <link href="css/panels.css?v=9d1bca7c" rel="stylesheet">
-  <script type="importmap">
-    { "imports": {
-        "three": "./vendor/three/three.module.js",
-        "three/addons/": "./vendor/three/addons/"
-    } }
-  </script>
+  <link href="css/app.css?v=5b881977" rel="stylesheet">
+  <link href="css/home.css?v=5b881977" rel="stylesheet">
+  <link href="css/panels.css?v=5b881977" rel="stylesheet">
 </head>
 <body class="is-intro">
   <svg class="symbols" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
@@ -269,7 +271,7 @@
               <li>Сгради: <a href="https://kais.cadastre.bg/bg/OpenData" target="_blank" rel="noopener">КАИС, Агенция по геодезия, картография и кадастър</a>, отворени данни</li>
               <li>Основаване, архитект, стил, статут: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>, CC0</li>
               <li>Базова карта: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">сътрудниците на OpenStreetMap</a>, ODbL</li>
-              <li>Релеф: <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">Mapterhorn и източници на данните</a>.</li>
+              <li>Релеф: <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">Mapterhorn и източници на данните</a>. Градът е с изгладен релеф: <span lang="en">produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved</span>. Организациите, които отговарят за „Коперник“, не носят отговорност за използването на данните.</li>
               <li>Музеи, галерии, театри, концертни зали, забележителни сгради, паметници, археология, манастири и туристически центрове: базата данни на проекта по материали на <a href="https://visitsofia.bg" target="_blank" rel="noopener">Visit Sofia</a></li>
               <li>Паркове, градини и входовете им: базата данни на проекта, по данни на Столична община</li>
               <li>Върхове, хижи и въжени линии на Витоша: данни © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">сътрудниците на OpenStreetMap</a>, ODbL. Състоянието на лифтовете е към декември 2026 г.; провери го преди тръгване.</li>
@@ -317,6 +319,6 @@
     <div id="offline-card"></div>
     <button class="btn btn--primary" type="button" onclick="location.reload()">Опитай отново</button>
   </div>
-  <script type="module" src="js/intro.js?v=9d1bca7c" onerror="document.querySelector('.start-error').hidden=false"></script>
+  <script type="module" src="js/intro.js?v=5b881977" onerror="document.querySelector('.start-error').hidden=false"></script>
 </body>
 </html>

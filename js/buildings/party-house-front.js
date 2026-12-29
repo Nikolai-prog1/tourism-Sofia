@@ -5,12 +5,12 @@
 // тела в ъглите до 32,7 м; над него са двете стъпала на кулата. Зад колоните стената има свои
 // пиластри. Дълбочината на портика (2,2 м от оста на колоните) е приблизителна, ±0,5 м.
 import * as THREE from '../../vendor/three/three.module.js';
-import { arcBand } from './nevsky-domes.js?v=9d1bca7c';
-import { inscription, lathe } from './kit.js?v=9d1bca7c';
+import { arcBand } from './nevsky-domes.js?v=5b881977';
+import { inscription, lathe } from './kit.js?v=5b881977';
 import {
   ATTIC, BASE, CY, corinthian, cube, flatCapital, glaze, lid, masonry, merge, move, openWall, plate, polygon, sheet,
   size, slab, spin, steps, surround, voussoirs,
-} from './party-house-kit.js?v=9d1bca7c';
+} from './party-house-kit.js?v=5b881977';
 
 export const PORTICO_WALL = 37.2;
 const Y0 = -25.6, Y1 = -0.2, PX = 40.5;

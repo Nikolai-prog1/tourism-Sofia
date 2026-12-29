@@ -1,6 +1,6 @@
 // Обикновените сгради в 3D сцената: кои плочки се зареждат, кога имат детайли и къде е земята им.
 //
-//   const city = createCity({ map, origin, terrain, phone, still, compile });
+//   const city = createCity({ map, origin, terrain, light, still, compile });
 //   scene.add(city.group);
 //   await city.open();                 // чете data/city/models.json; грешка, ако няма как да се построят
 //   city.show(true);
@@ -14,8 +14,9 @@
 // Плочките идват, докато картата се движи, а не когато спре. Нищо не се сменя изведнъж: сградите
 // израстват от земята, към хоризонта потъват в нея, а детайлите избледняват според разстоянието.
 // Геометрията се строи в нишка (city-worker.js), после остава само в паметта на видеокартата.
-import * as THREE from 'three';
-import { cityMaterial, SOLID, STATE_WIDTH } from './shader.js?v=9d1bca7c';
+import * as THREE from '../../vendor/three/three.module.js';
+import { fetchAgain } from '../retry.js?v=5b881977';
+import { cityMaterial, SOLID, STATE_WIDTH } from './shader.js?v=5b881977';
 
 const GRID = 17;             // проби на релефа по страната на плочката
 const GROW_MS = 1100;
@@ -23,19 +24,22 @@ const FADE_MS = 450;
 const LAND_MS = 3;           // толкова от кадъра може да заеме наместването върху релефа
 const PARTS = 16;            // квадрати с детайли в плочката
 // reach, small и detail са в метри на пиксел: докъде се виждат сградите, дърветата с бараките и детайлите.
-// На телефон small стига да е зелен и началният изглед. keep и parts са колко плочки (около 1,5 MB) и
+// LIGHT е за лекия режим (phone.js); на телефон small стига да е зелен и началният изглед. keep и parts са колко плочки (около 1,5 MB) и
 // квадрати с детайли (около 0,5 MB) остават в паметта: колкото да стигнат за едно завъртане на картата,
 // иначе сградите биха израствали наново. upload е колко байта се качват в един кадър.
-const DESKTOP = { reach: 3.6, small: 1.8, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6 };
-const PHONE = { reach: 2.5, small: 2, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6 };
+const FULL = { reach: 3.6, small: 1.8, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6 };
+const LIGHT = { reach: 2.5, small: 2, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6 };
+const SAVING = { ...LIGHT, keep: 16, parts: 12 }; // пестеливият режим: видът е същият, запасът е по-малък
+const NARROW = 393;          // CSS пиксели: на по-тесен екран градът стига толкова далеч, колкото на iPhone 15
 const LOADING = 8;           // толкова плочки се теглят наведнъж
 const RETRY_MS = 10000;      // след толкова паднала плочка се иска отново
+const SECOND_MS = 1500;      // след толкова се пуска втора нишка, ако първата не тръгне
 const DETAIL_SHADOWS = 0.55; // метри в пиксел в средата: по-отдалеч сянката на комин или балкон не личи
 
 const drop = function () { this.array = null; };
 
-export function createCity({ map, origin, terrain, phone = false, still = false, compile }) {
-  const limits = phone ? PHONE : DESKTOP;
+export function createCity({ map, origin, terrain, light = false, saving = false, still = false, compile }) {
+  const limits = saving ? SAVING : light ? LIGHT : FULL;
   const scale = origin.meterInMercatorCoordinateUnits();
   const group = new THREE.Group();
   group.name = 'city';
@@ -63,8 +67,9 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       worker.postMessage({ id, ...message });
     });
   }
-  function start() {
-    worker = new Worker(new URL('./city-worker.js?v=9d1bca7c', import.meta.url), { type: 'module' });
+  async function start() {
+    worker?.terminate();
+    worker = new Worker(new URL('./city-worker.js?v=5b881977', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data: { id, result, error } }) => {
       const request = waiting.get(id);
       waiting.delete(id);
@@ -77,14 +82,15 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       for (const request of waiting.values()) request.reject(new Error(event.message || 'Нишката на града спря.'));
       waiting.clear();
     };
+    return ask({}); // празното съобщение проверява, че нишката е тръгнала
   }
 
   async function open() {
     if (all.length) return;
     warmed ??= warm();
-    start();
-    // Празното съобщение проверява, че нишката е тръгнала: без нея картата остава със сивите сгради.
-    const [response] = await Promise.all([fetch('data/city/models.json', { cache: 'no-cache' }), ask({})]);
+    // Без нишка картата остава със сивите сгради. Ако файл не е стигнал дотук, помага само нова: старата го помни като пропаднал.
+    const ready = start().catch(() => new Promise((resolve) => { setTimeout(resolve, SECOND_MS); }).then(start));
+    const [response] = await Promise.all([fetchAgain('data/city/models.json', { cache: 'no-cache' }), ready]);
     if (!response.ok) throw new Error(`Сградите: HTTP ${response.status}`);
     const manifest = await response.json();
     const n = 2 ** manifest.zoom;
@@ -228,6 +234,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
       if (!tile.gone) arrivals.push(...tile.cells.filter(Boolean).map((cell) => ({ tile, cell })));
     } catch (error) {
       tile.failed = last;
+      setTimeout(() => map.triggerRepaint(), RETRY_MS); // и картата да стои, плочката се иска пак
       console.warn('Сградите:', error);
     } finally {
       map.triggerRepaint();
@@ -282,7 +289,7 @@ export function createCity({ map, origin, terrain, phone = false, still = false,
     if (!still) shared.uTime.value += Math.min(0.05, Math.max(0, now - last) / 1000);
     last = now;
     shared.uDepth.value.set(e[3], e[7], e[11], e[15]);
-    const pixel = 2 / (width * Math.hypot(e[0], e[4], e[8]));
+    const pixel = 2 / (Math.max(width, NARROW) * Math.hypot(e[0], e[4], e[8]));
     shared.uReach.value.x = pixel;
     eye.set(0, 0, 1, 0).applyMatrix4(inverse.copy(matrix).invert());
     shared.uEye.value.set(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w);

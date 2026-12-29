@@ -1,5 +1,5 @@
 // X сочи напред, Z нагоре. Частите се обединяват по вид, цветовете са по върховете.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.js';
 
 const glass = '#213447', black = '#141d27', blue = '#1261b3', white = '#f6f7ef';
 const yellow = '#ffbd18', silver = '#bec8cf', sky = '#55b6df';

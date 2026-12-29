@@ -14,7 +14,7 @@
 //
 // Резултатът е същият, както без този файл (tests/labels.test.mjs). Кукичките са по имената на методите във
 // вградената библиотека; ако нова версия ги няма, картата работи без тях, а тестът казва да се проверят.
-import { classOf, replace } from './map-memory.js?v=9d1bca7c';
+import { classOf, replace } from './map-memory.js?v=5b881977';
 
 export const HOOKS = {
   placement: ['updateLayerOpacities', 'updateBucketOpacities', 'getBucketParts', 'placeLayerBucketPart'],
@@ -228,7 +228,7 @@ export function calmLabels(map) {
   map.once('render', () => {
     const placement = classOf(map.style?.placement, HOOKS.placement);
     if (!placement) return;
-    skipSettled(placement, () => map.style.crossTileSymbolIndex?.crossTileIDs?.maxCrossTileID ?? 0);
+    skipSettled(placement, () => map.style?.crossTileSymbolIndex?.crossTileIDs?.maxCrossTileID ?? 0);
     placeInPortions(placement);
   });
 }
