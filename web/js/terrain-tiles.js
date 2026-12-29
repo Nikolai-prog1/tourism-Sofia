@@ -8,7 +8,8 @@ const bitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }
 const size = DEM_TILE_SIZE;
 const correctedAt = (z, x, y) => z >= 7 && intersectsCity(z, x, y);
 const ANSWER_MS = 8000; // толкова се чака плочка от Mapterhorn
-const PAUSE_MS = 60000; // толкова не се пита пак, ако не е отговорил нито веднъж
+const MAX_PAUSE = 60; // s; паузата след отказ започва от 4 s и всеки път се удвоява, а ако заявката увисне, е толкова
+const guesses = new WeakSet(); // равна земя вместо липсващи данни; не се помни
 
 // Запазваме незавършените заявки отделно, за да не ги измести пълен кеш.
 function cacheTiles(load, limit = 24) {
@@ -23,6 +24,7 @@ function cacheTiles(load, limit = 24) {
     }
     if (pending.has(key)) return pending.get(key);
     const request = load(z, x, y).then((tile) => {
+      if (guesses.has(tile)) return tile;
       ready.set(key, tile);
       if (ready.size > limit) ready.delete(ready.keys().next().value);
       return tile;
@@ -37,18 +39,23 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
   // Разчетена плочка е 1 MB; в лекия режим остават по-малко, а свалените байтове стигат да се разчете пак.
   const [decodedLimit, correctedLimit] = light ? [12, 6] : [24, 24];
   const read = pixelReader(createCanvas, size);
-  let reached = false, silentUntil = 0;
+  // Ако не е отговорил нито веднъж, през паузата не се пита за всяка плочка поотделно.
+  let reached = false, pause = 2, pausedUntil = 0;
   const rawTile = cacheTiles(async (z, x, y) => {
-    if (performance.now() < silentUntil) throw new Error('Mapterhorn не отговаря');
+    if (!reached && performance.now() < pausedUntil) throw new Error('Mapterhorn не отговаря');
     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), ANSWER_MS);
     try {
       const response = await fetch(`https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`, { signal: controller.signal });
       if (!response.ok) throw new Error(`Mapterhorn: HTTP ${response.status}`);
       const bytes = await response.arrayBuffer();
       reached = true;
+      pause = 2;
       return bytes;
     } catch (error) {
-      if (!reached) silentUntil = performance.now() + PAUSE_MS;
+      if (performance.now() >= pausedUntil) {
+        pause = controller.signal.aborted ? MAX_PAUSE : Math.min(MAX_PAUSE, 2 * pause);
+        pausedUntil = performance.now() + 1000 * pause;
+      }
       throw error;
     } finally {
       clearTimeout(timeout);
@@ -62,7 +69,9 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
       bytes = await rawTile(z, x, y);
     } catch (error) {
       if (reached && !correctedAt(z, x, y)) throw error;
-      return flatTile(size);
+      const flat = flatTile(size);
+      guesses.add(flat);
+      return flat;
     }
     const bitmap = await createImageBitmap(new Blob([bytes]), bitmapOptions);
     try {
@@ -72,13 +81,19 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
     }
   }, decodedLimit);
   const correctedTile = cacheTiles(async (z, x, y) => {
-    const neighbours = [];
+    const asked = [];
     for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) neighbours.push(pixelTile(z, x + dx, y + dy));
+      for (let dx = -1; dx <= 1; dx++) asked.push(pixelTile(z, x + dx, y + dy));
     }
-    return smoothUrbanTile(await Promise.all(neighbours), z, x, y);
+    const neighbours = await Promise.all(asked), corrected = smoothUrbanTile(neighbours, z, x, y);
+    if (neighbours.some((tile) => guesses.has(tile))) guesses.add(corrected);
+    return corrected;
   }, correctedLimit);
 
+  /**
+   * { data, cacheControl } – отговорът на протокола за MapLibre. Когато срокът мине, тя иска плочката отново:
+   * така земята, показана без данни, става истинската, щом Mapterhorn отговори.
+   */
   async function tile(z, x, y) {
     let pixels;
     if (correctedAt(z, x, y)) {
@@ -90,12 +105,15 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
     }
     if (!pixels && !transfer) {
       const bytes = await rawTile(z, x, y).catch(() => null);
-      if (bytes) return bytes.slice(0);
+      if (bytes) return { data: bytes.slice(0), cacheControl: 'max-age=86400' };
     }
     pixels ??= await pixelTile(z, x, y);
     const canvas = createCanvas(size);
     canvas.getContext('2d').putImageData(new ImageData(pixels, size, size), 0, 0);
-    return transfer ? canvas.transferToImageBitmap() : createImageBitmap(canvas, bitmapOptions);
+    return {
+      data: transfer ? canvas.transferToImageBitmap() : await createImageBitmap(canvas, bitmapOptions),
+      cacheControl: `max-age=${guesses.has(pixels) ? pause : 86400}`,
+    };
   }
 
   async function groundAt([lon, lat]) {

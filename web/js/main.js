@@ -17,6 +17,7 @@ import { createScene } from './scene.js';
 import { createHover } from './hover.js';
 import { preferredKey } from './pick.js';
 import { once, readJSON } from './data.js';
+import { askAgain, fetchAgain } from './retry.js';
 import { createFinder } from './finder.js';
 import { createObjLists } from './objlist.js';
 import { addOverview } from './overview.js';
@@ -95,10 +96,13 @@ maplibregl.addProtocol('labels', async ({ url, type }, controller) => {
   if (!labelSources.some(prefix => source.startsWith(prefix))) throw new Error('Непознат източник на надписи');
   const timeout = setTimeout(() => controller.abort(), 6000);
   try {
-    const response = await fetch(source, { signal: controller.signal });
+    const response = await fetchAgain(source, { signal: controller.signal });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = type === 'json' ? await response.json() : await response.arrayBuffer();
     return { data };
+  } catch (error) {
+    // Без шрифт надписите са с този на устройството, а без знаците няма икони: retry.js ги иска пак.
+    throw Object.assign(error, { sprite: source.startsWith(style.sprite) });
   } finally {
     clearTimeout(timeout);
   }
@@ -133,6 +137,7 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true },
   ...lightView(),
 });
+askAgain(map);
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 addLocate(map, (text) => message($('#map-status'), text, Boolean(text)));
 

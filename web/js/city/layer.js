@@ -15,6 +15,7 @@
 // израстват от земята, към хоризонта потъват в нея, а детайлите избледняват според разстоянието.
 // Геометрията се строи в нишка (city-worker.js), после остава само в паметта на видеокартата.
 import * as THREE from '../../vendor/three/three.module.js';
+import { fetchAgain } from '../retry.js';
 import { cityMaterial, SOLID, STATE_WIDTH } from './shader.js';
 
 const GRID = 17;             // проби на релефа по страната на плочката
@@ -31,6 +32,7 @@ const LIGHT = { reach: 2.5, small: 2, detail: 0.6, keep: 40, parts: 24, upload: 
 const SAVING = { ...LIGHT, keep: 16, parts: 12 }; // пестеливият режим: видът е същият, запасът е по-малък
 const LOADING = 8;           // толкова плочки се теглят наведнъж
 const RETRY_MS = 10000;      // след толкова паднала плочка се иска отново
+const SECOND_MS = 1500;      // след толкова се пуска втора нишка, ако първата не тръгне
 const DETAIL_SHADOWS = 0.55; // метри в пиксел в средата: по-отдалеч сянката на комин или балкон не личи
 
 const drop = function () { this.array = null; };
@@ -64,7 +66,8 @@ export function createCity({ map, origin, terrain, light = false, saving = false
       worker.postMessage({ id, ...message });
     });
   }
-  function start() {
+  async function start() {
+    worker?.terminate();
     worker = new Worker(new URL('./city-worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data: { id, result, error } }) => {
       const request = waiting.get(id);
@@ -78,14 +81,15 @@ export function createCity({ map, origin, terrain, light = false, saving = false
       for (const request of waiting.values()) request.reject(new Error(event.message || 'Нишката на града спря.'));
       waiting.clear();
     };
+    return ask({}); // празното съобщение проверява, че нишката е тръгнала
   }
 
   async function open() {
     if (all.length) return;
     warmed ??= warm();
-    start();
-    // Празното съобщение проверява, че нишката е тръгнала: без нея картата остава със сивите сгради.
-    const [response] = await Promise.all([fetch('data/city/models.json', { cache: 'no-cache' }), ask({})]);
+    // Без нишка картата остава със сивите сгради. Ако файл не е стигнал дотук, помага само нова: старата го помни като пропаднал.
+    const ready = start().catch(() => new Promise((resolve) => { setTimeout(resolve, SECOND_MS); }).then(start));
+    const [response] = await Promise.all([fetchAgain('data/city/models.json', { cache: 'no-cache' }), ready]);
     if (!response.ok) throw new Error(`Сградите: HTTP ${response.status}`);
     const manifest = await response.json();
     const n = 2 ** manifest.zoom;
@@ -229,6 +233,7 @@ export function createCity({ map, origin, terrain, light = false, saving = false
       if (!tile.gone) arrivals.push(...tile.cells.filter(Boolean).map((cell) => ({ tile, cell })));
     } catch (error) {
       tile.failed = last;
+      setTimeout(() => map.triggerRepaint(), RETRY_MS); // и картата да стои, плочката се иска пак
       console.warn('Сградите:', error);
     } finally {
       map.triggerRepaint();

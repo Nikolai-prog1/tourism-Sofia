@@ -1,10 +1,11 @@
 // Релеф от Mapterhorn и височина за собствените three.js модели.
+import { renew } from './ground-textures.js';
 import { light } from './phone.js';
 import { hidesPixels } from './pixels.js';
 import { DEM_TILE_SIZE } from './terrain-smooth.js';
 import { createTerrainTiles, DEM_MAX_ZOOM, EXAGGERATION } from './terrain-tiles.js';
 
-const SOURCE = 'mapterhorn-dem';
+const SOURCE = 'mapterhorn-dem', SHADE = 'mapterhorn-hillshade-dem';
 const DEM_PROTOCOL = 'sofia-ground';
 
 // Обхватът на цялата карта: Софийско поле и планините около него, на юг до Рилския манастир
@@ -48,7 +49,7 @@ function createTerrainRequests() {
     worker.onmessage = ({ data: { id, result, error } }) => {
       const request = pending.get(id);
       if (!request) {
-        result?.close?.();
+        result?.data?.close?.();
         return;
       }
       if (error !== undefined) request.reject(new Error(error));
@@ -97,7 +98,7 @@ function createTerrainRequests() {
     fallback ??= createTerrainTiles(pageCanvas, { light });
     const result = await fallback[method](...args);
     if (!signal?.aborted) return result;
-    result?.close?.();
+    result?.data?.close?.();
     throw aborted();
   };
 }
@@ -109,7 +110,7 @@ function addUrbanTerrainProtocol() {
   window.maplibregl.addProtocol(DEM_PROTOCOL, async ({ url }, { signal }) => {
     const match = url.match(/^sofia-ground:\/\/(\d+)\/(\d+)\/(\d+)/);
     if (!match) throw new Error(`Невалидна плочка на релефа: ${url}`);
-    return { data: await terrainRequest('tile', match.slice(1).map(Number), signal) };
+    return terrainRequest('tile', match.slice(1).map(Number), signal);
   });
 }
 
@@ -133,12 +134,29 @@ export function createTerrain(map, origin, scale) {
   let unfinished = false;
 
   map.on('sourcedata', (event) => {
+    if ([SOURCE, SHADE].includes(event.sourceId) && event.tile?.refreshedUponExpiration) mendEdges(event);
     // MapLibre подава всяка заредена плочка в event.tile; 'content' е смяна на целия източник.
     if (event.sourceId === SOURCE && (event.tile || event.sourceDataType === 'content')) {
       changed = arrived = true;
       arrivals++;
     }
   });
+
+  /**
+   * Всяка плочка носи и ръба на съседните си, а MapLibre го взема само първия път. Когато на мястото на земята
+   * без данни дойде истинската, ръбовете се сменят и тук, иначе между плочките остава цепнатина.
+   */
+  function mendEdges({ sourceId, tile }) {
+    const manager = map.style.tileManagers[sourceId], { key, canonical: at } = tile.tileID;
+    for (const other of manager.getIds().map((id) => manager.getTileByID(id))) {
+      if (!tile.dem || !other.dem || !other.neighboringTiles?.[key]) continue;
+      const dx = at.x - other.tileID.canonical.x, dy = at.y - other.tileID.canonical.y;
+      other.dem.backfillBorder(tile.dem, dx, dy);
+      tile.dem.backfillBorder(other.dem, -dx, -dy);
+      other.needsTerrainPrepare = other.needsHillshadePrepare = true;
+      renew(other.dem);
+    }
+  }
 
   function refresh(now) {
     if (!changed) return;
@@ -313,10 +331,10 @@ export function createTerrain(map, origin, scale) {
       };
       addUrbanTerrainProtocol();
       map.addSource(SOURCE, source);
-      map.addSource('mapterhorn-hillshade-dem', { ...source });
+      map.addSource(SHADE, { ...source });
       const firstLabel = map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id;
       map.addLayer({
-        id: 'terrain-hillshade', type: 'hillshade', source: 'mapterhorn-hillshade-dem',
+        id: 'terrain-hillshade', type: 'hillshade', source: SHADE,
         paint: {
           'hillshade-exaggeration': 0.25,
           'hillshade-shadow-color': '#788879',

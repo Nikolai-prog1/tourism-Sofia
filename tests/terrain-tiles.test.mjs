@@ -10,7 +10,7 @@ const canvas = () => ({
   getContext() { return { putImageData: (image) => { this.image = image; }, clearRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(512 * 512 * 4).fill(130) }) }; },
   transferToImageBitmap() { return this.image; },
 });
-const height = ({ data }, i = 0) => data[i] * 256 + data[i + 1] + data[i + 2] / 256 - 32768;
+const height = ({ data: { data } }, i = 0) => data[i] * 256 + data[i + 1] + data[i + 2] / 256 - 32768;
 let asked;
 beforeEach(() => { asked = 0; });
 
@@ -18,7 +18,7 @@ test('Без Mapterhorn земята е равна на котата на цен
   globalThis.fetch = async () => { asked++; throw new TypeError('Failed to fetch'); };
   const tiles = createTerrainTiles(canvas, { transfer: true });
   const city = await tiles.tile(...CITY);
-  assert.equal(city.data.length, 512 * 512 * 4);
+  assert.equal(city.data.data.length, 512 * 512 * 4);
   assert.ok(Math.abs(height(city) - 550) < 1 && Math.abs(height(city, 4 * 100000) - 550) < 1);
   const before = asked;
   assert.ok(Math.abs(height(await tiles.tile(...VITOSHA)) - 550) < 1);
@@ -31,7 +31,9 @@ test('Увиснала заявка се отказва след осем сек
   const waiting = createTerrainTiles(canvas, { transfer: true }).tile(...VITOSHA);
   await Promise.resolve();
   mock.timers.tick(8000);
-  assert.ok(Math.abs(height(await waiting) - 550) < 1);
+  const flat = await waiting;
+  assert.ok(Math.abs(height(flat) - 550) < 1);
+  assert.equal(flat.cacheControl, 'max-age=60', 'увисналият сайт не се пита често');
   mock.timers.reset();
 });
 
@@ -44,5 +46,29 @@ test('Ако само една плочка липсва, извън града 
   await tiles.tile(12, 2300, 1500);
   await assert.rejects(tiles.tile(...VITOSHA), /503/);
   const city = await tiles.tile(...CITY);
-  assert.ok(city.data.length === 512 * 512 * 4);
+  assert.ok(city.data.data.length === 512 * 512 * 4);
+});
+
+test('Равната земя е временна: MapLibre я иска пак все по-рядко и получава истинската', async (t) => {
+  let now = 1000, up = false;
+  t.mock.method(performance, 'now', () => now);
+  globalThis.fetch = async () => {
+    asked++;
+    if (!up) throw new TypeError('Failed to fetch');
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+  };
+  const tiles = createTerrainTiles(canvas, { transfer: true }), pauses = [];
+  for (let i = 0; i < 6; i++) {
+    const { cacheControl } = await tiles.tile(...CITY);
+    pauses.push(Number(cacheControl.replace('max-age=', '')));
+    now += 1000 * pauses.at(-1);
+  }
+  assert.deepEqual(pauses, [4, 8, 16, 32, 60, 60]);
+  up = true;
+  const real = await tiles.tile(...CITY);
+  assert.ok(Math.abs(height(real) - 550) > 1, 'равната земя не е запомнена');
+  assert.equal(real.cacheControl, 'max-age=86400');
+  const before = asked;
+  await tiles.tile(...CITY);
+  assert.equal(asked, before, 'истинската се помни');
 });

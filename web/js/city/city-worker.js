@@ -8,6 +8,7 @@
 // При грешка отговорът е { id, error }.
 import { buildBase, buildDetails } from './build.js';
 import { decode, LAWN } from './format.js';
+import { fetchAgain } from '../retry.js';
 
 const tiles = new Map();
 
@@ -48,7 +49,7 @@ function under(points) {
 const buffers = (mesh) => [mesh.position, mesh.normal, mesh.color, mesh.uv, mesh.extra, mesh.index].map((a) => a.buffer);
 
 async function tile({ key, url, size, offset }) {
-  const response = await fetch(url);
+  const response = await fetchAgain(url);
   if (!response.ok) throw new Error(`Плочка ${key}: HTTP ${response.status}`);
   const { buildings, trees: found } = decode(await response.arrayBuffer(), size);
   // Дърветата са след сградите: номерът им продължава техните.

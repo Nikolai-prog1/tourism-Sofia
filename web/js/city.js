@@ -7,6 +7,7 @@
 import { insideRing } from './geom.js';
 import { tr } from './i18n.js';
 import { cityShade } from './city-shade.js';
+import { fetchAgain } from './retry.js';
 
 const CHOICE = 'sofia-city-look';
 const LOOK = 'city-look';
@@ -37,7 +38,7 @@ export function modeledPartPoints(map, ids) {
 
 export async function loadCity() {
   try {
-    const response = await fetch('data/city/manifest.json', { cache: 'no-cache' });
+    const response = await fetchAgain('data/city/manifest.json', { cache: 'no-cache' });
     if (response.ok) return await response.json();
   } catch (error) {
     console.warn('Кадастрален слой:', error);

@@ -1,6 +1,7 @@
 // Фотограметрични модели (GLB с POSITION + COLOR_0 + индекси), поставени по data/scans.json.
 // Минимален четец на GLB, без GLTFLoader: файловете се генерират от scripts/decimate_scan.py.
 import * as THREE from '../vendor/three/three.module.js';
+import { fetchAgain } from './retry.js';
 
 const srgbToLinear = (c) => (c < 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4));
 // При 8-битов цвят има само 256 различни стойности на канал.
@@ -25,7 +26,7 @@ function parseGlb(buf) {
 
 /** Зарежда един модел и го връща като група: начало = anchor, X изток, Y север, Z нагоре, в метри. */
 export async function loadScan(s) {
-  const buf = await fetch(s.version ? `${s.file}?v=${s.version}` : s.file).then((r) => { if (!r.ok) throw new Error(`${s.file}: ${r.status}`); return r.arrayBuffer(); });
+  const buf = await fetchAgain(s.version ? `${s.file}?v=${s.version}` : s.file).then((r) => { if (!r.ok) throw new Error(`${s.file}: ${r.status}`); return r.arrayBuffer(); });
   const { pos, col, idx } = parseGlb(buf);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos.array, 3));

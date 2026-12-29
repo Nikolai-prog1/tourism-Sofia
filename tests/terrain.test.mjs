@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { mercX, mercY, sampleTerrarium, smoothUrbanTile } from '../web/js/terrain-smooth.js';
 import { createTerrain } from '../web/js/terrain.js';
@@ -191,4 +192,28 @@ test('копията се наместват по клетки, а матриц�
   scene.frame();
   assert.deepEqual([values[14], values[30]], [611.5, 612.5]);
   assert.equal(instanceMatrix.version, 2);
+});
+
+test('когато на мястото на равната земя дойде истинската, се сменят ръбовете и от двете страни', () => {
+  const library = readFileSync(new URL('../web/vendor/maplibre/maplibre-gl.js', import.meta.url), 'utf8');
+  for (const name of ['getIds()', 'getTileByID(e)', 'backfillBorder(t,e,n)']) assert.ok(library.includes(name + '{'), name);
+  for (const name of ['refreshedUponExpiration=!0', 'neighboringTiles=', 'needsTerrainPrepare=!0', 'needsHillshadePrepare=!0']) {
+    assert.ok(library.includes(name), name);
+  }
+  const listeners = [], mended = [];
+  const tileAt = (x, y, near) => {
+    const key = `${x}/${y}`;
+    return { tileID: { key, canonical: { x, y } }, neighboringTiles: Object.fromEntries(near.map((k) => [k, {}])),
+      dem: { key, backfillBorder(from, dx, dy) { mended.push(`${key} взема от ${from.key} (${dx}, ${dy})`); } } };
+  };
+  const tiles = Object.fromEntries([tileAt(1, 1, ['2/1']), tileAt(2, 1, ['1/1']), tileAt(5, 5, [])].map((tile) => [tile.tileID.key, tile]));
+  const manager = { getIds: () => Object.keys(tiles), getTileByID: (key) => tiles[key] };
+  createTerrain({ on: (name, listener) => listeners.push(listener), style: { tileManagers: { 'mapterhorn-dem': manager } } }, { x: 0, y: 0 }, 1);
+  const arrive = () => listeners.forEach((listener) => listener({ sourceId: 'mapterhorn-dem', tile: tiles['1/1'] }));
+  arrive();
+  assert.deepEqual(mended, [], 'първия път ръбовете ги взема MapLibre');
+  tiles['1/1'].refreshedUponExpiration = true;
+  arrive();
+  assert.deepEqual(mended, ['2/1 взема от 1/1 (-1, 0)', '1/1 взема от 2/1 (1, 0)']);
+  assert.ok(tiles['2/1'].needsTerrainPrepare && tiles['2/1'].needsHillshadePrepare);
 });

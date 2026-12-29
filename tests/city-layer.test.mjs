@@ -18,6 +18,12 @@ globalThis.Worker = class {
   postMessage(data) { queueMicrotask(() => self.onmessage({ data })); }
 };
 globalThis.document = { baseURI: web.href };
+// Изчакването до следващия опит за паднала плочка не задържа края на теста.
+const wait = globalThis.setTimeout;
+globalThis.setTimeout = (run, ms, ...args) => {
+  const timer = wait(run, ms, ...args);
+  return ms < 10000 ? timer : timer.unref();
+};
 let broken = false;
 globalThis.fetch = async (url) => {
   const { pathname, href } = new URL(url, web);
@@ -190,12 +196,21 @@ test('липсваща плочка не спира картата и се ис�
   assert.ok(view.city.plain().length > 100);
 });
 
-test('ако нишката не тръгне, градският изглед се отказва и остават сивите сгради', async (t) => {
+test('ако нишката не тръгне, опитва още една, а после остават сивите сгради', async (t) => {
   const real = globalThis.Worker;
   t.after(() => { globalThis.Worker = real; });
-  const view = setup();
-  globalThis.Worker = class {
-    postMessage() { queueMicrotask(() => this.onerror({ message: 'няма модулни нишки', preventDefault() {} })); }
+  let started = 0, good = Infinity;
+  globalThis.Worker = class extends real {
+    constructor(...args) { super(...args); this.number = ++started; }
+    terminate() {}
+    postMessage(message) {
+      if (this.number >= good) super.postMessage(message);
+      else queueMicrotask(() => this.onerror({ message: 'файлът не дойде', preventDefault() {} }));
+    }
   };
-  await assert.rejects(view.city.open(), /няма модулни нишки/);
+  await assert.rejects(setup().city.open(), /файлът не дойде/);
+  assert.equal(started, 2);
+  good = 4;
+  await setup().city.open();
+  assert.equal(started, 4);
 });
