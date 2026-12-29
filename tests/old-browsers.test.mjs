@@ -1,5 +1,5 @@
-// По-старите браузъри, с които картата трябва да работи: Safari на iPhone с iOS 15 (15.4) и Firefox 115,
-// последният за Windows 7 и 8. Една грешка в тях при зареждане спира цялата карта.
+// По-старите браузъри, с които картата трябва да работи: Safari на iPhone с iOS 15 (15.4), Firefox 115, последният
+// за Windows 7 и 8, и Chrome 95–106 на Android 5 и 6. Една грешка в тях при зареждане спира цялата карта.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -23,6 +23,11 @@ test('Модулите се внасят с адрес: import map няма в S
 test('Скриптовете не търсят с :has(): във Firefox преди 121 това е грешка, а не празен резултат', () => {
   const found = scripts.filter(([, text]) => /(?:querySelector(?:All)?|closest|matches)\([^)\n]*:has\(/.test(text)).map(([name]) => name);
   assert.deepEqual(found, []);
+});
+
+test('Скриптовете не ползват методи, които ги няма в тези браузъри', () => {
+  const late = /\.(?:findLast|findLastIndex|toSorted|toReversed|toSpliced|isSubsetOf|isSupersetOf)\(|\b(?:Object|Map)\.groupBy\(|\bstructuredClone\(|\bPromise\.withResolvers\(|\bAbortSignal\.(?:any|timeout)\(/;
+  assert.deepEqual(scripts.filter(([, text]) => late.test(text)).map(([name]) => name), []);
 });
 
 test('Височината е в --dvh: без заместител в Chrome преди 108 картичката покрива целия екран', () => {

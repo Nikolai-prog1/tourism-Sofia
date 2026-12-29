@@ -119,7 +119,7 @@ export function vehicleMarkers(map) {
     hits.push(...labels);
   }
   function hitAt({ x, y }) {
-    return hits.findLast((h) => Math.abs(h.x - x) <= h.half + 2 && Math.abs(h.y - y) <= h.r + 2)?.f;
+    return hits.filter((h) => Math.abs(h.x - x) <= h.half + 2 && Math.abs(h.y - y) <= h.r + 2).pop()?.f;
   }
   return { draw, hitAt };
 }
