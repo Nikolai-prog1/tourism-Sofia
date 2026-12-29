@@ -11,8 +11,8 @@ self.onmessage = async ({ data: { id, method, args, cancel } }) => {
   pending.add(id);
   try {
     const result = await tiles[method](...args);
-    if (pending.delete(id)) self.postMessage({ id, result }, method === 'tile' ? [result.data] : []);
-    else if (method === 'tile') result.data.close();
+    if (pending.delete(id)) self.postMessage({ id, result }, method === 'tile' ? [result] : []);
+    else if (method === 'tile') result.close();
   } catch (error) {
     if (pending.delete(id)) self.postMessage({ id, error: error.message });
   }

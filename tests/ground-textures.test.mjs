@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BUDGET, HOOKS, STALE, calmGround, drawnIn, renew } from '../web/js/ground-textures.js';
+import { BUDGET, HOOKS, STALE, calmGround, drawnIn } from '../web/js/ground-textures.js';
 
 const library = readFileSync(new URL('../web/vendor/maplibre/maplibre-gl.js', import.meta.url), 'utf8');
 
@@ -28,9 +28,6 @@ test('плочка без плоски слоеве не променя земя
   assert.equal(drawnIn({ buckets }, layers), first);
   assert.notEqual(drawnIn({ buckets: { park: {} } }, layers), first, 'презаредена');
   assert.ok(drawnIn({ dem: {} }, layers) > 0, 'релеф за сенките по склоновете');
-  const dem = {}, old = drawnIn({ dem }, layers);
-  renew(dem);
-  assert.notEqual(drawnIn({ dem }, layers), old, 'сменен на място');
 });
 
 /* ---------- картата с тези части от MapLibre, които се закачат ---------- */

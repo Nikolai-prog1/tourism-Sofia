@@ -13,7 +13,10 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import numpy as np  # noqa: E402
+
 import build_layers  # noqa: E402
+import build_terrain  # noqa: E402
 import build_transport  # noqa: E402
 import inputs  # noqa: E402
 import safe_write  # noqa: E402
@@ -87,6 +90,17 @@ class Layers(Folder):
         self.assertEqual(reused_ids("x", old, [feature(1, "Нова", 23.30)]), [])
         self.assertEqual(reused_ids("x", old, [feature(1, "Стара", 23.35)]), [])
         self.assertEqual(len(reused_ids("x", old, [feature(1, "Нова", 23.35)])), 1)
+
+
+class Terrain(unittest.TestCase):
+    def test_roof_is_removed_up_to_the_edge_and_only_in_the_city(self):
+        x, y = (int(v * 2 ** 12) for v in build_terrain.mercator(23.35, 42.6965))
+        around = [[np.full((8, 8), (640 + 32768) * 256) for _ in range(3)] for _ in range(3)]
+        around[1][1][3, 7] = (1280 + 32768) * 256
+        metres = build_terrain.smooth(around, 12, x, y) / 256 - 32768
+        self.assertTrue(567 < metres[1, 1] < 568)  # подножията слизат към котата на центъра
+        self.assertTrue(0 <= metres[3, 7] - metres[1, 1] <= 2)
+        self.assertTrue((build_terrain.smooth(around, 12, x - 20, y) == around[1][1]).all())
 
 
 class Overpass(Folder):

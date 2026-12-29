@@ -26,8 +26,6 @@ export const DRAPED = new Set(['background', 'fill', 'line', 'raster', 'hillshad
 const versions = new WeakMap();
 let count = 0;
 const versionOf = (object) => versions.get(object) ?? (versions.set(object, ++count), count);
-/** Обектът е сменен на място (ръбът на релефа в terrain.js): текстурите с него се рисуват наново. */
-export const renew = (object) => versions.delete(object);
 
 /** Номер на това, което плочката рисува върху земята; 0, ако в нея няма нищо за плоските слоеве. */
 export function drawnIn(tile, layers) {

@@ -1,108 +1,64 @@
-// Плочките на релефа, когато Mapterhorn не отговаря (web/js/terrain-tiles.js): градът пак има земя.
-import { beforeEach, test } from 'node:test';
+// Плочките на релефа (web/js/terrain-tiles.js): готовите при сайта и тези от Mapterhorn.
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTerrainTiles } from '../web/js/terrain-tiles.js';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { REGION } from '../web/js/terrain.js';
+import { createTerrainTiles, DEM_MAX_ZOOM, DEM_TILE_SIZE, mercX, mercY, ours } from '../web/js/terrain-tiles.js';
 
+const folder = new URL('../web/data/terrain/', import.meta.url);
 const CITY = [12, 2313, 1510], VITOSHA = [12, 2312, 1513];
-globalThis.ImageData = class { constructor(data) { this.data = data; } };
-globalThis.createImageBitmap = async (source) => ({ source, close() {} });
-const canvas = () => ({
-  getContext() { return { putImageData: (image) => { this.image = image; }, clearRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(512 * 512 * 4).fill(130) }) }; },
-  transferToImageBitmap() { return this.image; },
-});
-const height = ({ data: { data } }, i = 0) => data[i] * 256 + data[i + 1] + data[i + 2] / 256 - 32768;
-let asked;
-beforeEach(() => { asked = 0; });
 
-test('Без Mapterhorn земята е равна на котата на центъра и не се пита за всяка плочка', async () => {
-  globalThis.fetch = async () => { asked++; throw new TypeError('Failed to fetch'); };
-  const tiles = createTerrainTiles(canvas, { transfer: true });
-  const city = await tiles.tile(...CITY);
-  assert.equal(city.data.data.length, 512 * 512 * 4);
-  assert.ok(Math.abs(height(city) - 550) < 1 && Math.abs(height(city, 4 * 100000) - 550) < 1);
-  const before = asked;
-  assert.ok(Math.abs(height(await tiles.tile(...VITOSHA)) - 550) < 1);
-  assert.equal(asked, before, 'след първия отказ не се чака пак');
-});
-
-const settle = () => new Promise((resolve) => setImmediate(resolve));
-
-test('Градът не чака закъсняла плочка, а тя продължава да идва и не се тегли отначало', async (t) => {
-  let now = 1000;
-  t.mock.method(performance, 'now', () => now);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const pass = async (ms) => { await settle(); now += ms; t.mock.timers.tick(ms); await settle(); };
-  const arrive = [];
-  globalThis.fetch = (url, { signal }) => new Promise((resolve, reject) => {
-    asked++;
-    signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
-    arrive.push(() => resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }));
-  });
-  const tiles = createTerrainTiles(canvas, { transfer: true });
-  const first = tiles.tile(...CITY);
-  await pass(8000);
-  const flat = await first, requests = asked;
-  assert.ok(Math.abs(height(flat) - 550) < 1);
-  assert.equal(flat.cacheControl, 'max-age=10');
-  const second = tiles.tile(...CITY);
-  await pass(1000);
-  assert.equal((await second).cacheControl, 'max-age=10', 'след първата закъсняла се чака само секунда');
-  assert.equal(asked, requests, 'същите заявки, без нови');
-  for (const done of arrive) done();
-  await pass(0);
-  const real = await tiles.tile(...CITY);
-  assert.equal(real.cacheControl, 'max-age=86400');
-  assert.ok(Math.abs(height(real) - 550) > 1);
-  assert.equal(asked, requests);
-});
-
-test('Увиснала заявка се отказва след две минути и сайтът не се пита често', async (t) => {
-  let now = 1000;
-  t.mock.method(performance, 'now', () => now);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const pass = async (ms) => { await settle(); now += ms; t.mock.timers.tick(ms); await settle(); };
-  globalThis.fetch = (url, { signal }) => new Promise((resolve, reject) => { asked++; signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))); });
-  const tiles = createTerrainTiles(canvas, { transfer: true });
-  const first = tiles.tile(...VITOSHA);
-  await pass(8000);
-  assert.ok(Math.abs(height(await first) - 550) < 1);
-  await pass(112000);
-  assert.equal((await tiles.tile(...VITOSHA)).cacheControl, 'max-age=60');
-  assert.equal(asked, 1);
-});
-
-test('Ако само една плочка липсва, извън града остава грешка, а в града земята е равна', async () => {
-  globalThis.fetch = async (url) => {
-    asked++;
-    return url.includes('/2312/1513') || url.includes('/2313/1510') ? { ok: false, status: 503 } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
-  };
-  const tiles = createTerrainTiles(canvas, { transfer: true });
-  await tiles.tile(12, 2300, 1500);
-  await assert.rejects(tiles.tile(...VITOSHA), /503/);
-  const city = await tiles.tile(...CITY);
-  assert.ok(city.data.data.length === 512 * 512 * 4);
-});
-
-test('Равната земя е временна: MapLibre я иска пак все по-рядко и получава истинската', async (t) => {
-  let now = 1000, up = false;
-  t.mock.method(performance, 'now', () => now);
-  globalThis.fetch = async () => {
-    asked++;
-    if (!up) throw new TypeError('Failed to fetch');
-    return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
-  };
-  const tiles = createTerrainTiles(canvas, { transfer: true }), pauses = [];
-  for (let i = 0; i < 6; i++) {
-    const { cacheControl } = await tiles.tile(...CITY);
-    pauses.push(Number(cacheControl.replace('max-age=', '')));
-    now += 1000 * pauses.at(-1);
+test('При сайта са точно плочките, които страницата търси там', () => {
+  const [[west, south], [east, north]] = REGION, wanted = [];
+  for (let z = 0; z <= DEM_MAX_ZOOM; z++) {
+    for (let x = Math.floor(mercX(west) * 2 ** z); x <= mercX(east) * 2 ** z; x++) {
+      for (let y = Math.floor(mercY(north) * 2 ** z); y <= mercY(south) * 2 ** z; y++) if (ours(z, x, y)) wanted.push(`${z}/${x}/${y}.webp`);
+    }
   }
-  assert.deepEqual(pauses, [4, 8, 16, 32, 60, 60]);
-  up = true;
-  const real = await tiles.tile(...CITY);
-  assert.ok(Math.abs(height(real) - 550) > 1, 'равната земя не е запомнена');
-  assert.equal(real.cacheControl, 'max-age=86400');
-  const before = asked;
-  await tiles.tile(...CITY);
-  assert.equal(asked, before, 'истинската се помни');
+  const found = readdirSync(folder, { recursive: true }).map((name) => name.replaceAll('\\', '/')).filter((name) => name.endsWith('.webp'));
+  assert.deepEqual(found.sort(), wanted.sort(), 'пусни python scripts/build_terrain.py');
+  for (const name of found) {
+    const file = readFileSync(new URL(name, folder)), sides = file.readUInt32LE(21);
+    assert.equal(file.toString('latin1', 8, 16), 'WEBPVP8L', `${name}: само без загуби, иначе височините са грешни`);
+    assert.deepEqual([(sides & 0x3fff) + 1, (sides >> 14 & 0x3fff) + 1], [DEM_TILE_SIZE, DEM_TILE_SIZE], name);
+  }
+});
+
+/** Платно, на което всеки пиксел е на височина 550 м. */
+function tiles(answer, options) {
+  const asked = [];
+  globalThis.ImageData = class { constructor(data) { this.data = data; } };
+  globalThis.createImageBitmap = async () => ({ width: DEM_TILE_SIZE, height: DEM_TILE_SIZE, close() {} });
+  globalThis.fetch = async (url) => { asked.push(String(url)); return answer(); };
+  const ground = new Uint8ClampedArray(DEM_TILE_SIZE ** 2 * 4);
+  for (let i = 0; i < ground.length; i += 4) ground.set([130, 38, 0, 255], i);
+  const canvas = () => ({
+    getContext() { return { putImageData: (image) => { this.image = image; }, clearRect() {}, drawImage() {}, getImageData: () => ({ data: ground }) }; },
+    transferToImageBitmap() { return this.image; },
+  });
+  return { asked, ground, ...createTerrainTiles(canvas, options) };
+}
+const good = () => ({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) });
+
+test('Градът и хоризонтът идват от сайта, останалото от Mapterhorn, и нищо не се тегли два пъти', async () => {
+  const { tile, groundAt, asked, ground } = tiles(good, { transfer: true });
+  assert.equal((await tile(...CITY)).data, ground);
+  await tile(...CITY);
+  await tile(5, 18, 11);
+  await tile(...VITOSHA);
+  assert.equal(await groundAt([23.3297, 42.63]), 550 * 1.25);
+  assert.deepEqual(asked.map((url) => url.replace(folder.href, '')), ['12/2313/1510.webp', '5/18/11.webp', 'https://tiles.mapterhorn.com/12/2312/1513.webp']);
+  assert.ok(existsSync(new URL(asked[0])));
+});
+
+test('Без нишка MapLibre получава самия файл', async () => {
+  const { tile } = tiles(good);
+  assert.ok(await tile(...CITY) instanceof ArrayBuffer);
+});
+
+test('Липсваща плочка е грешка: MapLibre показва по-едрата, а retry.js я иска пак', async () => {
+  const { tile, asked } = tiles(() => ({ ok: false, status: 404 }), { transfer: true });
+  await assert.rejects(tile(...VITOSHA), /404/);
+  await assert.rejects(tile(...VITOSHA), /404/);
+  assert.equal(asked.length, 2, 'неуспехът не се помни');
 });
