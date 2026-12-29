@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { phone } from './phone.js';
+import { light } from './phone.js';
 import { groundShade } from './sun.js';
 import { pointAt, toGeo } from './vehicle-motion.js';
 import { destinationBoards, vehicleGeometry } from './vehicle-models.js';
@@ -87,7 +87,7 @@ export function createVehicles(map, scene, project, terrain) {
     mesh.name = 'gtfs-' + kind;
     mesh.count = 0;
     mesh.frustumCulled = false;
-    mesh.receiveShadow = !phone && kind !== 'boards';
+    mesh.receiveShadow = !light && kind !== 'boards';
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     meshes.set(kind, mesh);
     scene.add(mesh);

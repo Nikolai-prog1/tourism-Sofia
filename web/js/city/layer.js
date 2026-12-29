@@ -1,6 +1,6 @@
 // Обикновените сгради в 3D сцената: кои плочки се зареждат, кога имат детайли и къде е земята им.
 //
-//   const city = createCity({ map, origin, terrain, phone, still, compile });
+//   const city = createCity({ map, origin, terrain, light, still, compile });
 //   scene.add(city.group);
 //   await city.open();                 // чете data/city/models.json; грешка, ако няма как да се построят
 //   city.show(true);
@@ -23,19 +23,19 @@ const FADE_MS = 450;
 const LAND_MS = 3;           // толкова от кадъра може да заеме наместването върху релефа
 const PARTS = 16;            // квадрати с детайли в плочката
 // reach, small и detail са в метри на пиксел: докъде се виждат сградите, дърветата с бараките и детайлите.
-// На телефон small стига да е зелен и началният изглед. keep и parts са колко плочки (около 1,5 MB) и
+// LIGHT е за лекия режим (phone.js); на телефон small стига да е зелен и началният изглед. keep и parts са колко плочки (около 1,5 MB) и
 // квадрати с детайли (около 0,5 MB) остават в паметта: колкото да стигнат за едно завъртане на картата,
 // иначе сградите биха израствали наново. upload е колко байта се качват в един кадър.
-const DESKTOP = { reach: 3.6, small: 1.8, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6 };
-const PHONE = { reach: 2.5, small: 2, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6 };
+const FULL = { reach: 3.6, small: 1.8, detail: 0.85, keep: 110, parts: 140, upload: 2.5e6 };
+const LIGHT = { reach: 2.5, small: 2, detail: 0.6, keep: 40, parts: 24, upload: 1.5e6 };
 const LOADING = 8;           // толкова плочки се теглят наведнъж
 const RETRY_MS = 10000;      // след толкова паднала плочка се иска отново
 const DETAIL_SHADOWS = 0.55; // метри в пиксел в средата: по-отдалеч сянката на комин или балкон не личи
 
 const drop = function () { this.array = null; };
 
-export function createCity({ map, origin, terrain, phone = false, still = false, compile }) {
-  const limits = phone ? PHONE : DESKTOP;
+export function createCity({ map, origin, terrain, light = false, still = false, compile }) {
+  const limits = light ? LIGHT : FULL;
   const scale = origin.meterInMercatorCoordinateUnits();
   const group = new THREE.Group();
   group.name = 'city';

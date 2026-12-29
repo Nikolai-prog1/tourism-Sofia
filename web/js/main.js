@@ -23,7 +23,7 @@ import { addOverview } from './overview.js';
 import { addLocate } from './locate.js';
 import { bindViewLink, readView, viewHash } from './view-link.js';
 import { keepVisit, lastVisit } from './visit.js';
-import { phone, phoneView, restAfterTouch, tuneMap } from './phone.js';
+import { lightView, phone, restAfterTouch, tuneMap } from './phone.js';
 import { createVehicles } from './vehicles.js';
 import { FAITH, fillFacts, fillLinks, poiCard, poiCamera, templeCamera, templeCard } from './details.js';
 
@@ -131,7 +131,7 @@ const map = new maplibregl.Map({
   minZoom: 8,
   antialias: true,
   attributionControl: { compact: true },
-  ...phoneView(),
+  ...lightView(),
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 addLocate(map, (text) => message($('#map-status'), text, Boolean(text)));

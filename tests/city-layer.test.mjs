@@ -136,7 +136,7 @@ test('под подробния модел обикновената сграда
 });
 
 test('отдалечените плочки и детайли се освобождават, а загубеният контекст зарежда всичко наново', async () => {
-  const view = setup({ phone: true });
+  const view = setup({ light: true });
   await view.city.open();
   view.city.show(true);
   for (let i = 0; i < 12; i++) {

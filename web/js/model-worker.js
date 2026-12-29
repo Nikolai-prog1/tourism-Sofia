@@ -7,7 +7,7 @@
 // При грешка отговорът е { id, error } и страницата строи модела сама.
 
 // phone.js пита за вида на екрана, а надписите се рисуват върху платно. Нишката няма нито едното, нито другото.
-globalThis.matchMedia ??= () => ({ matches: self.name === 'phone' });
+globalThis.matchMedia ??= () => ({ matches: self.name === 'light' });
 globalThis.document ??= { createElement: () => new OffscreenCanvas(1, 1) };
 
 const LOADING = 6; // файла на сгради наведнъж: близките да не чакат кода на всички останали

@@ -1,6 +1,6 @@
 import { createTerrainTiles } from './terrain-tiles.js';
 
-const tiles = createTerrainTiles((size) => new OffscreenCanvas(size, size), { transfer: true, phone: self.name === 'phone' });
+const tiles = createTerrainTiles((size) => new OffscreenCanvas(size, size), { transfer: true, light: self.name === 'light' });
 const pending = new Set();
 
 self.onmessage = async ({ data: { id, method, args, cancel } }) => {

@@ -15,11 +15,11 @@
 import { fitChurchTerrain } from './buildings/boyana-ground.js';
 import { packModel, unpackModel } from './model-pack.js';
 import { recipeFor } from './model-recipes.js';
-import { phone } from './phone.js';
+import { light } from './phone.js';
 
-const IDLE = phone ? 4_000 : 30_000; // мс без работа, след които нишката се затваря и паметта ѝ се освобождава
+const IDLE = light ? 4_000 : 30_000; // мс без работа, след които нишката се затваря и паметта ѝ се освобождава
 const URGENT = -1;
-const AHEAD = phone ? 4 : Infinity;
+const AHEAD = light ? 4 : Infinity;
 const HELD = 10_000; // мс, след които взет или невзет модел вече не задържа следващите
 const entries = new Map(); // задача → { id, job, order, model, done, view }
 const held = new Set(); // задачите, които заемат място от AHEAD
@@ -42,7 +42,7 @@ function send() {
     if (held.size >= AHEAD && entry.order !== URGENT) return;
     entry.queued = false;
     held.add(entry);
-    worker.postMessage({ id: entry.id, job: entry.job, order: entry.order, merge: !phone });
+    worker.postMessage({ id: entry.id, job: entry.job, order: entry.order, merge: !light });
   }
 }
 
@@ -99,7 +99,7 @@ function open() {
   if (worker || broken) return worker;
   if (typeof Worker !== 'function') return null;
   try {
-    worker = new Worker(new URL('./model-worker.js', import.meta.url), { type: 'module', name: phone ? 'phone' : '' });
+    worker = new Worker(new URL('./model-worker.js', import.meta.url), { type: 'module', name: light ? 'light' : '' });
     worker.onmessage = receive;
     worker.onerror = stop;
   } catch (error) {
@@ -138,13 +138,13 @@ export function takeModel(job) {
     return model;
   }
   const group = unpacked(model);
-  if (phone) Object.assign(group, { settled: () => letGo(entry), rebuild: () => rebuild(job) });
+  if (light) Object.assign(group, { settled: () => letGo(entry), rebuild: () => rebuild(job) });
   return group;
 }
 
 /** На телефон и построеният на страницата модел става като от нишката, за да може да се освобождава (lod.js). */
 function portable(model) {
-  if (!phone || !model?.isObject3D) return model;
+  if (!light || !model?.isObject3D) return model;
   try {
     return packModel(model).packed;
   } catch (error) {

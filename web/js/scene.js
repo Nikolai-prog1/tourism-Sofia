@@ -22,7 +22,7 @@ import { addLights, refreshEnvironment } from './lights.js';
 import { createLod } from './lod.js';
 import { requestModel, takeModel } from './model-builder.js';
 import { templeJob } from './model-recipes.js';
-import { lightPool, phone } from './phone.js';
+import { light, lightPool } from './phone.js';
 import { nearest, obstacles, screenRay, shell } from './pick.js';
 import { addTerrainFoundation, PLACES_ZOOM } from './places.js';
 import { createSun } from './sun.js';
@@ -57,11 +57,11 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
   let plain = null; // обикновените сгради в изгледа; събират се при първото посочване
   const highlighter = createHighlight(hoverColor);
   const city = createCity({
-    map, origin, terrain, phone,
+    map, origin, terrain, light,
     compile: async (object) => { await layer.lightsReady; return compile(object); },
     still: Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
   });
-  const lod = phone ? createLod({ onReady: () => map.triggerRepaint(), prepare: compile }) : null;
+  const lod = light ? createLod({ onReady: () => map.triggerRepaint(), prepare: compile }) : null;
   let ground = 0; // височината на релефа в центъра на изгледа, за равнината на сенките
 
   /** MapLibre custom layer със собствена three.js сцена, в метри спрямо началото на сцената. */
@@ -83,7 +83,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       this.renderer.autoClear = false;
       this.scene.add(...modelGroups, city.group);
       this.lightsReady = addLights(this.scene, this.renderer, (sun) => {
-        this.sun = createSun(this.scene, this.renderer, sun, { quality: phone ? 'low' : 'high' });
+        this.sun = createSun(this.scene, this.renderer, sun, { quality: light ? 'low' : 'high' });
       });
       this.sun.mark(this.scene);
       this.lightsReady.then(() => m.triggerRepaint());
@@ -155,7 +155,7 @@ export function createScene({ map, origin, project, terrain, places, hoverColor 
       }
       restoring = false;
       if (meshSize && map.terrain) map.terrain.meshSize = meshSize;
-      if (phone) lightPool(map);
+      if (light) lightPool(map);
       cityFilter = '';
       updateFilter();
     });

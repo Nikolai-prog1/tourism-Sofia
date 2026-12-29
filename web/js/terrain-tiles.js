@@ -30,9 +30,9 @@ function cacheTiles(load, limit = 24) {
 }
 
 /** Плочките за релефа, сенчестия релеф и височината на камерата ползват едни и същи кешове. */
-export function createTerrainTiles(createCanvas, { transfer = false, phone = false } = {}) {
-  // Разчетена плочка е 1 MB; на телефон остават по-малко, а свалените байтове стигат да се разчете пак.
-  const [decodedLimit, correctedLimit] = phone ? [12, 6] : [24, 24];
+export function createTerrainTiles(createCanvas, { transfer = false, light = false } = {}) {
+  // Разчетена плочка е 1 MB; в лекия режим остават по-малко, а свалените байтове стигат да се разчете пак.
+  const [decodedLimit, correctedLimit] = light ? [12, 6] : [24, 24];
   let decodeContext;
   const rawTile = cacheTiles(async (z, x, y) => {
     const response = await fetch(`https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`);

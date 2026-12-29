@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
-import { drapedMoves, lightPool, lowerRatio, phone } from '../web/js/phone.js';
+import { drapedMoves, enoughRatio, light, lightPool, lightView, phone, ratioSteps, slowGraphics, weakGraphics } from '../web/js/phone.js';
 
 register('./support/three-hooks.mjs', import.meta.url);
 const THREE = await import('three');
@@ -47,17 +47,59 @@ test('слой, включен по-късно, застава под конту
   assert.equal(flags.lastIndexOf(true) + 1, flags.filter(Boolean).length);
 });
 
-test('резолюцията пада само когато бави видеокартата', () => {
-  const frames = (ms) => Array(60).fill(ms);
-  assert.equal(lowerRatio(2, frames(16.7), frames(8)), null);
-  assert.equal(lowerRatio(2, frames(50), frames(9)), 1.5);
-  assert.equal(lowerRatio(1.5, frames(50), frames(9)), null, 'под 1,5 не слиза');
-  assert.equal(lowerRatio(2, frames(34), frames(22)), null, 'бави процесорът');
-  assert.equal(lowerRatio(2, Array(10).fill(80), Array(10).fill(5)), null, 'твърде малко кадри');
+const frames = (ms, count = 60) => Array(count).fill(ms);
+
+test('бавна е видеокартата, а не процесорът', () => {
+  assert.equal(slowGraphics(frames(16.7), frames(8)), false);
+  assert.equal(slowGraphics(frames(50), frames(9)), true);
+  assert.equal(slowGraphics(frames(34), frames(22)), false, 'бави процесорът');
+  assert.equal(slowGraphics(frames(80, 10), frames(5, 10)), false, 'твърде малко кадри');
+  assert.equal(slowGraphics(frames(200, 12), frames(9, 12)), true, 'при 5 кадъра в секунда стигат две секунди');
+});
+
+test('резолюцията слиза по стъпки, докато помага', () => {
+  const next = ratioSteps([2, 1.5, 1]);
+  assert.equal(next(2, frames(16.7), frames(8)), null, 'смогва');
+  assert.equal(next(2, frames(80), frames(9)), 1.5);
+  assert.equal(next(1.5, frames(50), frames(9)), 1);
+  assert.equal(next(1, frames(33), frames(9)), null, 'по-ниско не слиза');
+  const phoneSteps = ratioSteps([2, 1.5]);
+  assert.equal(phoneSteps(2, frames(50), frames(9)), 1.5);
+  assert.equal(phoneSteps(1.5, frames(30), frames(9)), null, 'под 1,5 не слиза');
+});
+
+test('ако по-ниската резолюция не помага, се връща предишната и не се опитва пак', () => {
+  const next = ratioSteps([2, 1.5]); // телефон в режим за пестене на батерията: 30 кадъра в секунда
+  assert.equal(next(2, frames(33.3), frames(6)), 1.5);
+  assert.equal(next(1.5, frames(16.7, 5), frames(6, 5)), null, 'чака достатъчно кадри');
+  assert.equal(next(1.5, frames(33.3), frames(6)), 2);
+  assert.equal(next(2, frames(33.3), frames(6)), null);
+});
+
+test('лек режим имат вградените и старите видеокарти', () => {
+  const names = {
+    true: ['ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'Intel(R) HD Graphics 400, or similar',
+      'ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'AMD Radeon(TM) Vega 8 Graphics',
+      'ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'NVIDIA GeForce MX250', 'NVIDIA GeForce 940M',
+      'Mali-G52', 'Adreno (TM) 618', 'ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11)', 'llvmpipe (LLVM 15.0.7)'],
+    false: ['ANGLE (AMD, Radeon RX 580 Series (0x000067DF) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11)',
+      'ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar', 'ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB Direct3D11)',
+      'NVIDIA GeForce RTX 3060 Laptop GPU', 'ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics (0x000056A0) Direct3D11)', 'Apple GPU', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1)', ''],
+  };
+  for (const [weak, list] of Object.entries(names)) for (const name of list) assert.equal(String(weakGraphics(name)), weak, name);
+});
+
+test('на слаба видеокарта голям екран с висока плътност се рисува с около 2,5 млн. пиксела', () => {
+  assert.equal(enoughRatio(2560 * 1440), 1);
+  assert.ok(enoughRatio(1920 * 1080) > 1 && enoughRatio(1920 * 1080) < 1.2);
+  assert.ok(enoughRatio(1366 * 768) > 1.5);
 });
 
 test('извън браузър и на компютър олекотяването е изключено', () => {
   assert.equal(phone, false);
+  assert.equal(light, false);
+  assert.deepEqual(lightView(), {});
 });
 
 function shadows(quality) {
