@@ -58,7 +58,8 @@ export function addCityLayer(map, atlas) {
   const limit = 1024 * 1024;
   let bytes = 0;
   window.maplibregl.addProtocol('kais-tile', async ({ url }, controller) => {
-    const key = new URL(url).pathname.slice(1);
+    // Без new URL: Firefox и Chrome отпреди 2024 г. не разчитат адрес с непозната схема и сградите изчезват.
+    const key = url.replace('kais-tile://buildings/', '');
     if (!tiles.has(key)) return { data: new ArrayBuffer(0) };
     const cached = recent.get(key);
     if (cached) {

@@ -25,6 +25,11 @@ test('Скриптовете не търсят с :has(): във Firefox пре�
   assert.deepEqual(found, []);
 });
 
+test('Адрес с наша схема не се чете с new URL: преди Chrome 130 и във Firefox до 2024 г. името на сайта остава в пътя', () => {
+  const found = scripts.filter(([, text]) => /addProtocol\(/.test(text) && /new URL\(url\)/.test(text)).map(([name]) => name);
+  assert.deepEqual(found, []);
+});
+
 test('Табелката на превозно средство се рисува и без roundRect', () => {
   const calls = [];
   const note = (name) => (...args) => calls.push([name, ...args]);
