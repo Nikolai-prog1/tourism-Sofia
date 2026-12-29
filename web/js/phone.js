@@ -14,6 +14,7 @@
 import { DRAPED, calmGround } from './ground-textures.js';
 import { calmLabels } from './labels.js';
 import { rememberLookups } from './map-memory.js';
+import { restLabels } from './still.js';
 
 export const phone = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches || globalThis.navigator?.userAgentData?.mobile);
 
@@ -192,6 +193,7 @@ export function tuneMap(map) {
   rememberLookups(map);
   calmLabels(map);
   calmGround(map);
+  restLabels(map);
   if (light) lightPool(map);
   watchSpeed(map);
 }

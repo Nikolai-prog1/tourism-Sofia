@@ -189,7 +189,7 @@ export function createVehicles(map, scene, project, terrain) {
   };
   map.on?.('moveend', () => { drawn = null; }); // камерата може да е прескочила на друго място
   /** getFrame() дава колите за кадъра, а lines са имената на всички линии за табелите. */
-  return (getFrame, lines) => {
+  function show(getFrame, lines) {
     source = getFrame;
     if (source && !boards) {
       boards = destinationBoards(lines);
@@ -199,5 +199,8 @@ export function createVehicles(map, scene, project, terrain) {
       draw([]);
       map.triggerRepaint?.();
     }
-  };
+  }
+  /** Има ли в последния кадър модел на екрана или близо до него. */
+  show.shown = () => [...meshes.values()].some((mesh) => mesh.count > 0);
+  return show;
 }
