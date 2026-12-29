@@ -18,7 +18,7 @@ import { createHover } from './hover.js';
 import { preferredKey } from './pick.js';
 import { once, readJSON } from './data.js';
 import { askAgain, fetchAgain } from './retry.js';
-import { releaseOnLeave } from './leave.js';
+import { dropKeptMaps, releaseOnLeave } from './leave.js';
 import { createFinder } from './finder.js';
 import { createObjLists } from './objlist.js';
 import { addOverview } from './overview.js';
@@ -36,6 +36,7 @@ const $ = (s) => document.querySelector(s);
 
 const HOME = { center: [23.32965, 42.69542], zoom: 16.8, pitch: 51, bearing: 101 };
 const visit = lastVisit(REGION);
+dropKeptMaps();
 
 const C = {
   land: cssVar('--map-land'), land2: cssVar('--map-land-2'), park: cssVar('--map-park'), water: cssVar('--map-water'),
