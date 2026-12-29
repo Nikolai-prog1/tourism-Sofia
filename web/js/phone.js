@@ -18,7 +18,7 @@ import { restLabels } from './still.js';
 
 export const phone = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches || globalThis.navigator?.userAgentData?.mobile);
 
-// Вградените и старите видеокарти рисуват пълната сцена с 10–30 кадъра в секунда. Intel Arc е отделна и смогва.
+// По сметка вградените и старите видеокарти рисуват пълната сцена с 10–30 кадъра в секунда. Intel Arc е отделна и смогва.
 const WEAK = /Intel(?!.*\bArc\b)|Radeon[^,]*Graphics|GeForce (GT |MX|[89]\d\dM)|Mali|Adreno|PowerVR|VideoCore|Basic Render|SwiftShader|llvmpipe/i;
 export const weakGraphics = (name) => WEAK.test(name);
 

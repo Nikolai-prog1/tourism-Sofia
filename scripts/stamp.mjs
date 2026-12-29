@@ -11,7 +11,7 @@ import { join, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const tag = (url, version) => `${url.replace(/\?v=[^'"`)]*$/, '')}?v=${version}`;
-// В импортите на JS относителен е само адрес с ./ или ../ (иначе е голо име от import map, например three).
+// В импортите на JS относителен е само адрес с ./ или ../ (иначе е голо име, а такива няма: tests/old-browsers.test.mjs).
 const moduleUrl = (url) => /^\.\.?\//.test(url) && !url.includes('/vendor/');
 // В src/href на HTML относителен е всеки адрес без схема и без vendor/.
 const pageUrl = (url) => !/^[a-z]+:|^\/\//i.test(url) && !/(^|\/)vendor\//.test(url);
