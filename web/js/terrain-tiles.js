@@ -1,3 +1,4 @@
+import { pixelReader } from './pixels.js';
 import { DEM_TILE_SIZE, flatTile, intersectsCity, mercX, mercY, sampleTerrarium, smoothUrbanTile } from './terrain-smooth.js';
 
 export const DEM_MAX_ZOOM = 12;
@@ -35,7 +36,8 @@ function cacheTiles(load, limit = 24) {
 export function createTerrainTiles(createCanvas, { transfer = false, light = false } = {}) {
   // Разчетена плочка е 1 MB; в лекия режим остават по-малко, а свалените байтове стигат да се разчете пак.
   const [decodedLimit, correctedLimit] = light ? [12, 6] : [24, 24];
-  let decodeContext, reached = false, silentUntil = 0;
+  const read = pixelReader(createCanvas, size);
+  let reached = false, silentUntil = 0;
   const rawTile = cacheTiles(async (z, x, y) => {
     if (performance.now() < silentUntil) throw new Error('Mapterhorn не отговаря');
     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), ANSWER_MS);
@@ -64,10 +66,7 @@ export function createTerrainTiles(createCanvas, { transfer = false, light = fal
     }
     const bitmap = await createImageBitmap(new Blob([bytes]), bitmapOptions);
     try {
-      decodeContext ??= createCanvas(size).getContext('2d', { willReadFrequently: true });
-      decodeContext.clearRect(0, 0, size, size);
-      decodeContext.drawImage(bitmap, 0, 0);
-      return decodeContext.getImageData(0, 0, size, size).data;
+      return await read(bitmap);
     } finally {
       bitmap.close();
     }

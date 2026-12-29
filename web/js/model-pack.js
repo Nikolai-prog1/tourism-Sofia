@@ -14,6 +14,7 @@
 // и се строи на страницата. Тестове: tests/model-pack.test.mjs.
 import * as THREE from '../vendor/three/three.module.js';
 import { saving } from './phone.js';
+import { hidesPixels } from './pixels.js';
 import { isUsual, painted, WORN } from './surface.js';
 
 export const BLOCK = 256; // триъгълника
@@ -70,10 +71,13 @@ function makeMaterial({ type, values, weathered, shader }, textures) {
 const TEXTURE = ['name', 'mapping', 'channel', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'format', 'internalFormat',
   'type', 'colorSpace', 'generateMipmaps', 'premultiplyAlpha', 'flipY', 'unpackAlignment', 'rotation'];
 
+let hidden; // браузърът крие пикселите: моделът се строи на страницата, където платното отива цяло на видеокартата
+
 /** Пикселите и настройките. Платното се чете в RGBA, а готовите данни остават в своя вид. */
 function describeTexture(texture) {
   const { image, offset, repeat, center } = texture;
   const canvas = image?.getContext?.('2d');
+  if (canvas && (hidden ??= hidesPixels((size) => new OffscreenCanvas(size, size)))) throw new Unpackable('скрити пиксели');
   const data = canvas ? new Uint8Array(canvas.getImageData(0, 0, image.width, image.height).data) : image?.data?.slice?.();
   if (!data || texture.mipmaps?.length) throw new Unpackable('текстура без пиксели');
   return { data, width: image.width, height: image.height, offset: offset.toArray(), repeat: repeat.toArray(), center: center.toArray(),
