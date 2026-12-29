@@ -69,10 +69,16 @@ function clearSearch() {
 }
 
 function screen(home) {
-  if (home === isOpen()) return;
+  // Натиснат преди този скрипт, бутонът вече е сменил изгледа (index.html), но останалото е за тук.
+  if (home === isOpen() && root.hidden === !home) return;
   document.body.classList.toggle('is-intro', home);
   root.hidden = !home;
   stage.inert = home;
+  // При бавна връзка недотеглените снимки на началната страница бавят картата; при връщане идват отново.
+  for (const img of strip.querySelectorAll('img')) {
+    if (home && !img.hasAttribute('src')) img.src = img.dataset.src;
+    else if (!home && !img.complete) img.removeAttribute('src');
+  }
   clearSearch();
   input.value = '';
   window.scrollTo(0, 0);
@@ -102,6 +108,13 @@ function showList(box, items) {
 // MapLibre и three.js са нужни едва при отваряне на картата.
 let mapPage;
 const loadMap = once(async () => {
+  // Теглят се заедно с MapLibre, а не едно след друго: при бавна връзка картата идва по-рано.
+  for (const href of [new URL('./main.js', import.meta.url), 'vendor/three/three.module.js']) {
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = href;
+    document.head.append(link);
+  }
   await new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = 'vendor/maplibre/maplibre-gl.js';
@@ -372,7 +385,7 @@ function startHome() {
     card.type = 'button';
     const img = document.createElement('img');
     img.loading = 'lazy';
-    img.src = photo;
+    img.src = img.dataset.src = photo;
     img.alt = '';
     const name = document.createElement('span');
     name.textContent = title;
@@ -413,6 +426,8 @@ function startHome() {
   const outside = (e) => { if (!e.target.closest('.intro__search') && !results.hidden) clearSearch(); };
   document.addEventListener('pointerdown', outside);
   document.addEventListener('focusin', outside);
+  // Написаното, преди скриптът да дойде.
+  if (document.activeElement === input) search();
 }
 
 startHome();

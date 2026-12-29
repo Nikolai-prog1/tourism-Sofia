@@ -79,6 +79,31 @@ def check(browser):
     expect(page.locator("#map-status button")).to_have_count(0)
     page.close()
 
+    # При бавна връзка бутонът се вижда преди скрипта на страницата: натиснат тогава, не се губи.
+    page = browser.new_page()
+    held = []
+    page.route("**/js/intro.js*", lambda route: held.append(route))
+    page.goto(SITE, wait_until="commit")
+    page.click(".hero .intro__open")
+    expect(page.locator(".map-wait")).to_be_visible()
+    held[0].continue_()
+    page.wait_for_selector(".map:not(.is-loading) canvas")
+    page.close()
+
+    # Недотеглените снимки на началната страница не бавят картата и идват пак при връщане.
+    page = browser.new_page()
+    photo = page.locator('.intro__card img[data-src$="park.webp"]')
+    page.route("**/images/park.webp", lambda route: None)
+    page.goto(SITE, wait_until="commit")
+    expect(photo).to_have_attribute("src", "images/park.webp")
+    page.click(".hero .intro__open")
+    expect(photo).not_to_have_attribute("src", "images/park.webp")
+    page.unroute("**/images/park.webp")
+    page.wait_for_selector(".map:not(.is-loading) canvas")
+    page.click(".wordmark")
+    expect(photo).to_have_attribute("src", "images/park.webp")
+    page.close()
+
     for path in ["js/photos.js", "data/start.json", "style/osm-liberty.json", "vendor/maplibre/maplibre-gl.js"]:
         page = browser.new_page()
         pattern = "**/" + path + "*"

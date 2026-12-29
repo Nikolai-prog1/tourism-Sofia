@@ -17,6 +17,14 @@
   <link rel="alternate" hreflang="bg" href="https://nikolai-prog1.github.io/tourism-Sofia/">
   <link rel="alternate" hreflang="en" href="https://nikolai-prog1.github.io/tourism-Sofia/en.html">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  
+  <script>
+    addEventListener('click', (event) => {
+      if (event.defaultPrevented || !event.target.closest?.('.intro__open')) return;
+      location.hash = 'stage';
+      document.body.classList.remove('is-intro');
+    });
+  </script>
   <link href="vendor/fonts/fonts.css" rel="stylesheet">
   <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet">
   <link href="css/app.css" rel="stylesheet">
